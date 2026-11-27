@@ -37,39 +37,34 @@ A chapter and catch-queue helper userscript for [Poke'Catch](https://pokecatch-o
 2. Click **[Install Catch Compass](https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js)** and confirm in the page your manager opens.
 3. Open [Poke'Catch](https://pokecatch-online.app/). A Poké Ball button appears in the bottom-right corner.
 
-Updates arrive automatically through your manager. The button sits right next to [Egg Stargazing](https://github.com/SeaL773/pokecatch-egg-stargazing)'s, and whichever panel you used last stays on top.
+Updates arrive automatically through your manager. The button sits next to [Egg Stargazing](https://github.com/SeaL773/pokecatch-egg-stargazing)'s, and whichever panel you used last stays on top.
 
 > [!TIP]
 > On Chrome or Edge, if nothing happens after installing, open the extension's details page and turn on **Allow User Scripts**.
 
-## Chapter tab
+## What you see
 
-Everything the current chapter can give you, checked against the time of day and the weather right now.
-
-| Part | Shows |
+| Section | Shows |
 | --- | --- |
-| **Header** | Chapter name, current step, time of day, and the weather at this step. |
-| **Species grid** | Every Pokémon the chapter spawns right now. A green dot means it is not in your Pokédex yet; faded ones are already caught. |
-| **Second row** | Pokémon that need another time of day or weather, with the condition as an icon. |
-| **Route** | Every step of this run. Grey steps can spawn something, gold steps can spawn a target, the outlined step is where you are, and the green underline marks the replay point. |
+| **Chapter** | The chapter you are in, the current step, the time of day, and the weather at this step. |
+| **Catchable now** | Every Pokémon the chapter spawns right now. A green dot means it is not in your Pokédex yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. |
+| **Route** | Every step of this run, and how many steps are left until the last target. |
+| **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 
-Click a Pokémon to make it a target and click it again to drop it. The line under the route says how many steps are left until the last target.
+Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card. Drag the ⋮⋮ handle to reorder; the top goes first.
 
-## Queue tab
+## Reading the panel
 
-A priority list of Pokémon you want, across every chapter you have unlocked.
-
-- **Add** by searching a name or Pokédex number (Enter adds the first match), or with **+ Add to queue** on any Pokédex card.
-- **Reorder** by dragging the ⋮⋮ handle. The top of the list goes first.
-- **Remove** with ✕, or clear every caught one at once with **Clear caught**.
-
-| Row says | Meaning |
-| --- | --- |
-| **▶ Chapter** in gold | Being hunted right now. |
-| **Chapter** in green | Catchable there right now. |
-| 🌙 **Chapter** | Spawns there, but only at that time of day or weather. |
-| **—** | Not in any chapter you have unlocked. |
-| **✓** | Caught. |
+| Mark | Where | Means |
+| --- | :---: | --- |
+| ![Target](https://img.shields.io/badge/Target-f4c430?style=flat-square) | Route | This step can spawn a target. |
+| ![Catchable](https://img.shields.io/badge/Catchable-333a52?style=flat-square) | Route | This step can spawn something, but no target. |
+| ![Replay point](https://img.shields.io/badge/Replay%20point-4cc96a?style=flat-square) | Route | The run restarts after this step. |
+| **▶ Chapter** | Queue | Being hunted right now. |
+| **Chapter** in green | Queue | Catchable there right now. |
+| 🌙 **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
+| **—** | Queue | Not in any chapter you have unlocked. |
+| **✓** | Queue | Caught. |
 
 ## Automation
 
@@ -77,35 +72,16 @@ Both switches are off until you turn them on.
 
 | Switch | What it does |
 | --- | --- |
-| **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, and pauses if several runs in a row had no target in them. |
-| **Hunt the queue automatically** | Works down the queue: goes to the best chapter for the first Pokémon that can be caught right now, replays there until it is caught, then moves on. With nothing catchable, it heads back to your newest chapter to keep progressing. |
+| **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, and pauses if several runs in a row had no target. |
+| **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now, replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
 
-```mermaid
-flowchart TD
-  Q[Walk the queue from the top] --> F{Uncaught and catchable<br>right now somewhere?}
-  F -->|yes| G[Go to the best chapter for it]
-  G --> R[Play to the last step with a target<br>plus a few extra steps]
-  R --> P[Replay the chapter]
-  P --> C{Caught?}
-  C -->|no| R
-  C -->|yes| Q
-  F -->|nothing| N[Head back to the newest chapter]
-```
-
-- **Keep going for N–M more steps** plays a random number of extra steps after the last target, rolled again every run.
-- It stays in the current chapter unless another one gives the target more than twice as often.
-- It never pulls you off your newest chapter mid-run. Switching chapters resets the run, so it finishes the run first.
-- A chapter that keeps giving runs without the target is skipped for 10 minutes.
-- Every move waits 1.5 to 4 seconds and only happens on the Adventure screen.
-- The queue needs the game's own **auto capture** turned on; the panel tells you when it is off.
-
-When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and comes after a random **N–M** extra steps past the last target. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
 ## How it works
 
-At boot, Poke'Catch gathers its modules into one object and freezes it with `Object.freeze`. Catch Compass runs before the game, keeps a reference to that object as it goes by, and puts the native `Object.freeze` straight back.
+At boot, Poke'Catch gathers its modules into one object and freezes it with `Object.freeze`. Catch Compass runs before the game, keeps a reference to that object as it goes by, and puts the native `Object.freeze` straight back. From then on it asks the game itself: its encounter tables for what each step spawns, its clock for the time of day, and its weather system for each step's weather. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons.
 
-From there it asks the game itself: its encounter tables for what each step spawns, its clock for the time of day, and its weather system for each step's weather. So the panel shows what the game would actually roll, not a copy of the tables that goes stale. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons.
+**Planning tip:** When you unlock a new chapter, queue everything it offers that you have not caught and turn on **Hunt the queue automatically**. It works through the list and goes back to pushing the story by itself.
 
 ## Privacy
 
