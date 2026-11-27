@@ -47,11 +47,11 @@ Updates arrive automatically through your manager. The button sits next to [Egg 
 | Section | Shows |
 | --- | --- |
 | **Chapter** | The chapter you are in, the current step, the time of day, and the weather at this step. |
-| **Catchable now** | Every Pokémon the chapter spawns right now. A green dot means it is not in your Pokédex yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. |
+| **Catchable now** | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. |
 | **Route** | Every step of this run, and how many steps are left until the last target. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 
-Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card. Drag the ⋮⋮ handle to reorder; the top goes first.
+Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in, and the queue never crosses regions.
 
 ## Reading the panel
 
@@ -63,7 +63,8 @@ Click a Pokémon in the **Chapter** tab to make it a target; click it again to d
 | **▶ Chapter** | Queue | Being hunted right now. |
 | **Chapter** in green | Queue | Catchable there right now. |
 | 🌙 **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
-| **—** | Queue | Not in any chapter you have unlocked. |
+| **—** | Queue | Not in any chapter you have unlocked in this region. |
+| **Region** | Queue | Queued for another region; waits until you are back there. |
 | **✓** | Queue | Caught. |
 
 ## Automation
@@ -77,6 +78,8 @@ Both switches are off until you turn them on.
 
 Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and comes after a random **N–M** extra steps past the last target. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
+**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while a hunt is running in an older chapter, Catch Compass points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run.
+
 ## How it works
 
 At boot, Poke'Catch gathers its modules into one object and freezes it with `Object.freeze`. Catch Compass runs before the game, keeps a reference to that object as it goes by, and puts the native `Object.freeze` straight back. From then on it asks the game itself: its encounter tables for what each step spawns, its clock for the time of day, and its weather system for each step's weather. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons.
@@ -85,7 +88,7 @@ At boot, Poke'Catch gathers its modules into one object and freezes it with `Obj
 
 ## Privacy
 
-- **No direct save edits.** It only reads the running game's state. The one thing it changes is which chapter you play, through the game's own chapter switch and replay.
+- **No direct save edits.** It only reads the running game's state. What it changes goes through the game's own controls: which chapter you play, and while the tab is hidden, the chapter loop, which it puts back when you return.
 - **Own keys only.** Settings and the queue live under `cc-*` keys. Pokémon names are cached under `eggq-names-*`, shared with Egg Stargazing.
 - **No third parties.** Pokémon names come from the game's own language files on the same site. No analytics, no external requests.
 - **Scoped.** `@grant none`, and it only runs on `pokecatch-online.app` and `pokecatch-online.pages.dev`.
