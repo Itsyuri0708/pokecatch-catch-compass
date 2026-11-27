@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.1.0
+// @version      2.1.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -367,11 +367,11 @@
       if (c && Object.keys(c).length > 100) { nameDict[l] = c; return Promise.resolve(); }
     } catch {}
     if (loading[l]) return loading[l];
+    const srcs = [...document.scripts].map((s) => s.src);
+    const boot = srcs.find((s) => /boot\.js/.test(s));
+    const app = srcs.find((s) => /bundle\/app\./.test(s));
+    if (!boot || !app) return Promise.resolve();   // game bundles not on the page yet; a later render tries again
     return (loading[l] = (async () => {
-      const srcs = [...document.scripts].map((s) => s.src);
-      const boot = srcs.find((s) => /boot\.js/.test(s));
-      const app = srcs.find((s) => /bundle\/app\./.test(s));
-      if (!boot || !app) return;
       const bt = await fetch(boot).then((r) => r.text());
       const file = (bt.match(new RegExp(`lang-${key.replace('-', '\\-')}\\.[0-9a-f]+\\.js`)) || [])[0];
       if (!file) return;
@@ -884,7 +884,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     statEl.classList.toggle('cc-gold', !!notice);
     syncControls();
     if (!panel.classList.contains('cc-open') || dragging != null) return;
-    if (!nameDict[lang]) loadNames(lang).then(() => render(true));
+    if (!nameDict[lang]) loadNames(lang).then(() => { if (nameDict[lang]) render(true); });
 
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
