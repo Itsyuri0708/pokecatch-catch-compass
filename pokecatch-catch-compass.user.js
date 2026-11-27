@@ -433,11 +433,11 @@
       if (c && Object.keys(c).length > 100) { nameDict[l] = c; return Promise.resolve(); }
     } catch {}
     if (loading[l]) return loading[l];
+    const srcs = [...document.scripts].map((s) => s.src);
+    const boot = srcs.find((s) => /boot\.js/.test(s));
+    const app = srcs.find((s) => /bundle\/app\./.test(s));
+    if (!boot || !app) return Promise.resolve();   // game bundles not on the page yet; a later render tries again
     return (loading[l] = (async () => {
-      const srcs = [...document.scripts].map((s) => s.src);
-      const boot = srcs.find((s) => /boot\.js/.test(s));
-      const app = srcs.find((s) => /bundle\/app\./.test(s));
-      if (!boot || !app) return;
       const bt = await fetch(boot).then((r) => r.text());
       const file = (bt.match(new RegExp(`lang-${key.replace('-', '\\-')}\\.[0-9a-f]+\\.js`)) || [])[0];
       if (!file) return;
@@ -958,7 +958,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     statEl.classList.toggle('cc-gold', !!fresh);
     syncControls();
     if (!panel.classList.contains('cc-open') || dragging != null) return;
-    if (!nameDict[lang]) loadNames(lang).then(() => render(true));
+    if (!nameDict[lang]) loadNames(lang).then(() => { if (nameDict[lang]) render(true); });
 
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
