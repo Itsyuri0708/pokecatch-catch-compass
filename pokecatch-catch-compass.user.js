@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.1.1
+// @version      2.3.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -61,9 +61,9 @@
       qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
       qNeed: (w, c) => `要 ${w} · ${c}`, qNowhere: '已解锁的地图里抓不到',
       qHunting: (n, c) => `正在抓${n} · ${c}`, qWaitFront: (n) => `推图中，这一轮打完再去抓${n}`,
-      qIdle: '队列里现在没有能抓的，回最新地图推图', qAllDone: '队列都抓完了，回最新地图推图',
+      qIdle: '队列里暂时没有能抓的，推最新章节中', qAllDone: '队列都抓完了，推最新章节中', qOtherReg: (r) => `在${r}，不会跨地区去抓`, qFrontOther: '最新章节在别的地区，先留在这里',
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
-      qGotAll: (n) => `抓到了${n}！队列都抓完了，回最新地图推图`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
+      qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
       dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
     },
     en: {
@@ -85,7 +85,7 @@
       qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
       qNeed: (w, c) => `Needs ${w} · ${c}`, qNowhere: 'Not in any unlocked chapter',
       qHunting: (n, c) => `Hunting ${n} · ${c}`, qWaitFront: (n) => `Finishing this run first, then ${n}`,
-      qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qAllDone: 'Queue done, pushing the newest chapter',
+      qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qAllDone: 'Queue done, pushing the newest chapter', qOtherReg: (r) => `Queued for ${r}; won't cross regions`, qFrontOther: 'The newest chapter is in another region, staying here',
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
       dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
@@ -115,6 +115,12 @@
   const special = (adv) => !!(adv.event || adv.zone || adv.league || adv.tower);
   const onAdventure = () => NS.App?.current === 'adventure';
   const inDex = (id) => { try { return !!NS.Game.inDex(id); } catch { return false; } };
+  // Each region keeps its own Pokédex and box; the game's auto capture only skips species owned in the current region
+  const regionOfCh = (ch) => { try { return NS.STORY.regionOf(ch)?.key || null; } catch { return null; } };
+  const curRegion = () => regionOfCh(ADV().chapter);
+  const regionName = (reg) => tr(NS.STORY.REGIONS?.find((r) => r.key === reg)?.name || reg || '');
+  const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
+  const caughtHere = (id) => regCaught(id, curRegion());
   const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
 
   function poolOfNode(node, ch) {
@@ -144,18 +150,18 @@
 
   // Where each wanted species can be caught, across every unlocked chapter (cached per minute)
   let spotCache = { key: '', map: new Map() };
-  function spotIndex(ids) {
+  function spotIndex(ids, reg) {
     const adv = ADV();
     const unlocked = adv.unlocked | 0;
     let phase = '';
     try { phase = NS.DAYTIME.phase().key; } catch {}
-    const key = [unlocked, adv.chapter, phase, Math.floor(Date.now() / 60000), [...ids].sort((a, b) => a - b).join(',')].join('|');
+    const key = [reg, unlocked, adv.chapter, phase, Math.floor(Date.now() / 60000), [...ids].sort((a, b) => a - b).join(',')].join('|');
     if (spotCache.key === key) return spotCache.map;
     const want = new Set(ids);
     const map = new Map();
     const CH = NS.STORY.CHAPTERS;
     for (let ch = 0; ch <= unlocked && ch < CH.length; ch++) {
-      if (!CH[ch] || CH[ch].league) continue;
+      if (!CH[ch] || CH[ch].league || regionOfCh(ch) !== reg) continue;
       const steps = (CH[ch].steps || []).filter((s) => s.kind === 'route');
       steps.forEach((step, i) => {
         if (step.wild === 0) return;
@@ -204,12 +210,22 @@
   }
 
   // ---------- Queue planning ----------
-  const pendingQueue = () => queue.filter((id) => !inDex(id));
+  // Queue entries are { id, reg }: the species and the region it should be caught in
+  function normQueue() {
+    if (!queue.some((e) => typeof e !== 'object')) return;
+    const reg = curRegion();
+    queue = queue.map((e) => (typeof e === 'object' ? e : { id: +e, reg }));
+    saveQueue();
+  }
+  const isDone = (e) => regCaught(e.id, e.reg);
+  const inQueue = (id, reg) => queue.some((e) => e.id === id && e.reg === reg);
+  const pendingQueue = () => queue.filter((e) => !isDone(e));
   const skipUntil = new Map();   // `${id}:${ch}` -> time; set when a chapter keeps giving runs without the target
   function queuePlan() {
-    const pending = pendingQueue();
+    const reg = curRegion();
+    const pending = pendingQueue().filter((e) => e.reg === reg).map((e) => e.id);
     if (!pending.length) return { pending, idx: new Map(), pick: null };
-    const idx = spotIndex(pending);
+    const idx = spotIndex(pending, reg);
     const curCh = ADV().chapter;
     for (const id of pending) {
       const spots = (idx.get(id) || []).filter((r) => r.on && !((skipUntil.get(id + ':' + r.ch) || 0) > Date.now()));
@@ -262,7 +278,8 @@
     lastPlan = plan;
     const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
     if (!plan.pick) {
-      status = plan.pending.length ? T().qIdle : T().qAllDone;
+      status = pendingQueue().length ? T().qIdle : T().qAllDone;
+      if (adv.chapter !== frontier && regionOfCh(frontier) !== regionOfCh(adv.chapter)) { status = T().qFrontOther; return; }
       if (adv.chapter !== frontier && !NS.STORY.CHAPTERS[frontier]?.league) {
         if (!onAdventure()) { status = T().waitScreen; return; }
         if (Date.now() - lastSwitch > 15000) schedule('go', frontier, () => ADV().chapter !== frontier && !queuePlan().pick);
@@ -301,24 +318,28 @@
   // ---------- Catch watcher ----------
   // The game fires no catch event, so watch the save: a species counts as caught when
   // more of it shows up in the box, or it gets newly registered in the Pokédex.
-  let notice = '', toastEl = null, titleBefore = null;
+  let notice = '', noticeAt = 0, toastEl = null, titleBefore = null;
   const catchBase = new Map();
   function countOf(S, id) { let n = 0; for (const mm of S.mons) if (mm && mm.id === id) n++; return n; }
   function checkCatch() {
     const S = NS?.Game?.S;
-    if (!S || !Array.isArray(S.mons)) return;
-    const watch = new Set([...picks, ...queue]);
-    for (const id of watch) {
-      const now = { n: countOf(S, id), dex: inDex(id) };
-      const prev = catchBase.get(id);
-      catchBase.set(id, now);
-      if (prev && (now.n > prev.n || (now.dex && !prev.dex))) onCaught(id);
+    if (!S || !Array.isArray(S.mons) || !ADV()) return;
+    normQueue();
+    const here = curRegion();
+    const watch = new Map();
+    if (!qauto) for (const id of picks) watch.set(id + ':' + here, { id, reg: here, queued: false });   // chapter picks only matter outside queue mode
+    for (const e of queue) watch.set(e.id + ':' + e.reg, { ...e, queued: true });
+    for (const [k, w] of watch) {
+      const now = { n: countOf(S, w.id), dex: regCaught(w.id, w.reg) };
+      const prev = catchBase.get(k);
+      catchBase.set(k, now);
+      if (prev && ((now.dex && !prev.dex) || (w.reg === here && now.n > prev.n))) onCaught(w.id, w.queued);
     }
-    for (const id of [...catchBase.keys()]) if (!watch.has(id)) catchBase.delete(id);
+    for (const k of [...catchBase.keys()]) if (!watch.has(k)) catchBase.delete(k);
   }
-  function onCaught(id) {
+  function onCaught(id, isQueued) {
     let msg;
-    if (queue.includes(id)) {
+    if (isQueued) {
       const left = pendingQueue().length;
       msg = left ? T().qGot(rawName(id), left) : T().qGotAll(rawName(id));
       spotCache.key = '';
@@ -328,6 +349,7 @@
       if (queued) { clearTimeout(queued); queued = null; }
     }
     notice = msg;
+    noticeAt = Date.now();
     showToast(msg);
     if (document.hidden) {
       if (titleBefore == null) titleBefore = document.title;
@@ -352,6 +374,50 @@
     showToast.t = setTimeout(() => toastEl.classList.remove('cc-show'), 8000);
   }
 
+  // ---------- Background mode ----------
+  // While the tab is hidden the game pauses its live loop and simulates the time away when you come back,
+  // so nothing can replay at the right step. Before the tab hides, point the game's own chapter loop (the ↻
+  // button on the map) at the chapter being hunted, and put your loops back once the catch-up has run.
+  const LOOP_KEY = 'loopsBackup';
+  function huntingChapter() {
+    const adv = ADV();
+    if (!adv || special(adv)) return null;
+    let ch = null;
+    if (qauto) { const plan = queuePlan(); if (plan.pick && plan.pick.ch === adv.chapter) ch = adv.chapter; }
+    else if (auto && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
+    return ch != null && ch !== (adv.unlocked | 0) ? ch : null;
+  }
+  function setLoops(list) {
+    const A = NS.Adventure;
+    for (const c of [...(ADV().loops || [])]) if (!list.includes(c)) A.toggleLoop(c);
+    for (const c of list) if (!A.isLooping(c)) A.toggleLoop(c);
+    try { NS.Game.save(); } catch {}
+  }
+  function onHide() {
+    if (!NS || !ADV() || store.get(LOOP_KEY, null)) return;
+    let ch = null;
+    try { ch = huntingChapter(); } catch {}
+    if (ch == null) return;
+    try { store.set(LOOP_KEY, [...(ADV().loops || [])]); setLoops([ch]); } catch {}
+  }
+  let restoring = false;
+  async function restoreLoops() {
+    const backup = store.get(LOOP_KEY, null);
+    if (!backup || restoring || !NS || !ADV()) return;
+    restoring = true;
+    await new Promise((r) => setTimeout(r, 1500));
+    for (let i = 0; i < 1200; i++) {   // wait for the game's catch-up to finish first
+      if (document.hidden) { restoring = false; return; }
+      const C = NS.CatchUp;
+      if (!C || !(C.held || C.pending || C.busy)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    try { setLoops(backup); localStorage.removeItem('cc-' + LOOP_KEY); } catch {}
+    restoring = false;
+    tick(true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) onHide(); else restoreLoops(); });
+
   // ---------- Pokémon names, read from the game's own language packs ----------
   const NAME_LANG = { zh: 'zh-Hans', en: 'en' };
   const nameDict = {}, loading = {};
@@ -367,11 +433,11 @@
       if (c && Object.keys(c).length > 100) { nameDict[l] = c; return Promise.resolve(); }
     } catch {}
     if (loading[l]) return loading[l];
-    const srcs = [...document.scripts].map((s) => s.src);
-    const boot = srcs.find((s) => /boot\.js/.test(s));
-    const app = srcs.find((s) => /bundle\/app\./.test(s));
-    if (!boot || !app) return Promise.resolve();   // game bundles not on the page yet; a later render tries again
     return (loading[l] = (async () => {
+      const srcs = [...document.scripts].map((s) => s.src);
+      const boot = srcs.find((s) => /boot\.js/.test(s));
+      const app = srcs.find((s) => /bundle\/app\./.test(s));
+      if (!boot || !app) return;
       const bt = await fetch(boot).then((r) => r.text());
       const file = (bt.match(new RegExp(`lang-${key.replace('-', '\\-')}\\.[0-9a-f]+\\.js`)) || [])[0];
       if (!file) return;
@@ -610,12 +676,12 @@
       const act = e.target.closest('[data-act]');
       if (act) {
         if (act.dataset.act === 'clear') { picks.clear(); store.set('picks', []); }
-        if (act.dataset.act === 'cleardone') { queue = queue.filter((id) => !inDex(id)); saveQueue(); }
+        if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
         tick(true);
         return;
       }
       const del = e.target.closest('[data-qdel]');
-      if (del) { queue = queue.filter((id) => id !== +del.dataset.qdel); saveQueue(); tick(true); return; }
+      if (del) { queue.splice(+del.dataset.qdel, 1); saveQueue(); tick(true); return; }
       const mon = e.target.closest('.cc-mon[data-id]');
       if (mon) {
         const id = +mon.dataset.id;
@@ -677,7 +743,7 @@
     body.addEventListener('dragstart', (e) => {
       const li = e.target.closest('.cc-qi');
       if (!li) return;
-      dragging = +li.dataset.qid;
+      dragging = +li.dataset.qi;
       li.classList.add('cc-dragging');
       e.dataTransfer.effectAllowed = 'move';
       try { e.dataTransfer.setData('text/plain', String(dragging)); } catch {}
@@ -695,12 +761,14 @@
       if (dragging == null) return;
       const li = e.target.closest('.cc-qi');
       e.preventDefault();
-      if (li && +li.dataset.qid !== dragging) {
+      if (li && +li.dataset.qi !== dragging) {
         const before = li.classList.contains('cc-before');
-        const rest = queue.filter((id) => id !== dragging);
-        let at = rest.indexOf(+li.dataset.qid);
+        const moved = queue[dragging];
+        const target = queue[+li.dataset.qi];
+        const rest = queue.filter((_, i) => i !== dragging);
+        let at = rest.indexOf(target);
         if (!before) at += 1;
-        rest.splice(at, 0, dragging);
+        rest.splice(at, 0, moved);
         queue = rest;
         saveQueue();
       }
@@ -727,7 +795,7 @@
         if (String(d[k]).toLowerCase().includes(q) || String(id) === q) hits.push(id);
         if (hits.length >= 8) break;
       }
-      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${queue.includes(id) ? T().dexIn : inDex(id) ? T().caught : ''}</small></button>`).join('');
+      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${inQueue(id, curRegion()) ? T().dexIn : caughtHere(id) ? T().caught : ''}</small></button>`).join('');
       sugEl.hidden = !hits.length;
       hydrate(sugEl);
     };
@@ -747,9 +815,10 @@
     });
     document.addEventListener('mousedown', (e) => { if (!qtop.contains(e.target)) sugEl.hidden = true; });
   }
-  function addToQueue(id) { if (!queue.includes(id)) { queue.push(id); saveQueue(); spotCache.key = ''; } tick(true); }
+  function addToQueue(id) { const reg = curRegion(); if (!inQueue(id, reg)) { queue.push({ id, reg }); saveQueue(); spotCache.key = ''; } tick(true); }
   function toggleQueue(id) {
-    if (queue.includes(id)) queue = queue.filter((x) => x !== id); else queue.push(id);
+    const reg = curRegion();
+    if (inQueue(id, reg)) queue = queue.filter((e) => !(e.id === id && e.reg === reg)); else queue.push({ id, reg });
     saveQueue();
     spotCache.key = '';
     tick(true);
@@ -765,7 +834,7 @@
     return n || null;
   }
   function paintDexBtn(b) {
-    const inQ = queue.includes(+b.dataset.id);
+    const inQ = !!NS && !!ADV() && inQueue(+b.dataset.id, curRegion());
     b.textContent = inQ ? T().dexIn : T().dexAdd;
     b.classList.toggle('cc-in', inQ);
   }
@@ -795,7 +864,7 @@
 
   // ---------- Rendering ----------
   const monCell = (s, targets) => {
-    const tgt = targets.has(s.id), got = inDex(s.id);
+    const tgt = targets.has(s.id), got = caughtHere(s.id);
     const w = !s.on && s.when.size ? [...s.when].map((k) => cond(k).icon).join('') : '';
     const tip = `${nameOf(s.id)} · ${got ? T().caught : T().uncaught}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
     return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
@@ -844,12 +913,16 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
 
   function queueHTML() {
     const t = T();
+    normQueue();
     if (!queue.length) return `<div class="cc-sec cc-empty">${t.qEmpty}</div>`;
     const plan = queuePlan();
+    const here = curRegion();
     const active = qauto && plan.pick ? plan.pick.id : null;
-    const rows = queue.map((id) => {
-      let line, cls = '', tip = t.drag;
-      if (inDex(id)) { line = '<small>✓</small>'; cls = ' cc-done'; tip = t.qDone; }
+    const rows = queue.map((e, qi) => {
+      const id = e.id;
+      let line, cls = '', tip = `${regionName(e.reg)} · ${t.drag}`;
+      if (isDone(e)) { line = '<small>✓</small>'; cls = ' cc-done'; tip = `${regionName(e.reg)} · ${t.qDone}`; }
+      else if (e.reg !== here) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qOtherReg(regionName(e.reg)); }
       else {
         const spots = plan.idx.get(id) || [];
         const on = spots.filter((r) => r.on).sort((a, b) => b.pct - a.pct);
@@ -861,10 +934,10 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
           tip = t.qNeed([...sp.when].map((k) => cond(k).name).join(' / '), chapterName(sp.ch));
         } else { line = '<small>—</small>'; tip = t.qNowhere; }
       }
-      return `<li class="cc-qi${cls}" draggable="true" data-qid="${id}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
-<span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${id}" aria-label="remove">✕</button></li>`;
+      return `<li class="cc-qi${cls}" draggable="true" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
+<span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${qi}" aria-label="remove">✕</button></li>`;
     }).join('');
-    const doneCount = queue.filter((id) => inDex(id)).length;
+    const doneCount = queue.filter(isDone).length;
     return `<div class="cc-sec"><ol class="cc-q">${rows}</ol>${doneCount ? `<div class="cc-acts cc-end"><button data-act="cleardone">${t.qClearDone}</button></div>` : ''}</div>`;
   }
 
@@ -880,11 +953,12 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     if (qauto) els.autoRow.hidden = true;
     searchEl.placeholder = t.qSearch;
     els.extra.style.opacity = auto || qauto ? '1' : '.5';
-    statEl.textContent = notice || status || (replays ? t.restarted(replays) : '');
-    statEl.classList.toggle('cc-gold', !!notice);
+    const fresh = notice && Date.now() - noticeAt < 20000;
+    statEl.textContent = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
+    statEl.classList.toggle('cc-gold', !!fresh);
     syncControls();
     if (!panel.classList.contains('cc-open') || dragging != null) return;
-    if (!nameDict[lang]) loadNames(lang).then(() => { if (nameDict[lang]) render(true); });
+    if (!nameDict[lang]) loadNames(lang).then(() => render(true));
 
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
@@ -896,6 +970,9 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   function tick(force) {
     status = '';
     if (NS && ADV() && NS.STORY?.CHAPTERS) {
+      normQueue();
+      if (!document.hidden && !restoring && store.get(LOOP_KEY, null)) restoreLoops();
+      if (restoring) { render(force === true); return; }
       try {
         if (qauto) queueTick();
         else if (auto) {
