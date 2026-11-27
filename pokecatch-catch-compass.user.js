@@ -1,0 +1,920 @@
+// ==UserScript==
+// @name         Catch Compass
+// @name:zh-CN   按图索骥
+// @namespace    seal.pokecatch.catchcompass
+// @version      2.1.0
+// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
+// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
+// @license      MIT
+// @author       SeaL773
+// @match        https://pokecatch-online.app/*
+// @match        https://pokecatch-online.pages.dev/*
+// @icon         https://pokecatch-online.app/assets/items/poke-ball.png
+// @grant        none
+// @run-at       document-start
+// @homepageURL  https://github.com/SeaL773/pokecatch-catch-compass
+// @supportURL   https://github.com/SeaL773/pokecatch-catch-compass/issues
+// @downloadURL  https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js
+// @updateURL    https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js
+// ==/UserScript==
+
+(function () {
+  'use strict';
+  if (window.__catchCompass) return;
+  window.__catchCompass = true;
+
+  // ---------- Read-only handle on the game's module table ----------
+  // At boot the game collects its modules into one object and calls Object.freeze on it.
+  // We keep a reference to that object, then put the native Object.freeze straight back.
+  let NS = null;
+  const nativeFreeze = Object.freeze;
+  const isNamespace = (o) => !!o && typeof o === 'object' &&
+    'STORY' in o && 'Adventure' in o && 'Game' in o && 'DAYTIME' in o && 'WEATHER' in o;
+  Object.freeze = function freeze(o) {
+    if (!NS && isNamespace(o)) {
+      NS = o;
+      Object.freeze = nativeFreeze;
+      if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS;
+    }
+    return nativeFreeze(o);
+  };
+  setTimeout(() => { if (Object.freeze !== nativeFreeze) Object.freeze = nativeFreeze; }, 60000);
+
+  // ---------- Text ----------
+  const TEXT = {
+    zh: {
+      title: '按图索骥', tabChapter: '本章', tabQueue: '队列',
+      step: (a, b) => `第 ${a}/${b} 步`, indoor: '室内', clear: '无特殊天气',
+      now: '本章现在能抓', other: '换时间或天气才有', route: '本轮路线',
+      clearPicks: '清空', uncaught: '未收录', pickHint: '点宝可梦设为目标，再点一次取消',
+      last: (s, n) => `目标最后在第 ${s} 步，还剩 ${n} 步`, lastHere: '这一步是最后的目标',
+      noneAhead: '后面没有目标了', noneChapter: '这个时间和天气下本章没有目标', noPicks: '点上面的宝可梦设为目标',
+      auto: '过了目标自动重玩本章', extra: '目标之后再打', extraUnit: '步',
+      willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
+      waitScreen: '回到冒险界面后继续', special: '活动、联盟、塔和传说区域里不计算',
+      loading: '等游戏加载…', noHook: '没接上游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
+      caught: '已收录', target: '目标', replayAt: '重玩点',
+      got: (n) => `抓到了${n}！已关闭自动重玩，游戏会接着往下打`,
+      types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆' },
+      qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
+      qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
+      qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
+      qNeed: (w, c) => `要 ${w} · ${c}`, qNowhere: '已解锁的地图里抓不到',
+      qHunting: (n, c) => `正在抓${n} · ${c}`, qWaitFront: (n) => `推图中，这一轮打完再去抓${n}`,
+      qIdle: '队列里现在没有能抓的，回最新地图推图', qAllDone: '队列都抓完了，回最新地图推图',
+      qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
+      qGotAll: (n) => `抓到了${n}！队列都抓完了，回最新地图推图`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
+      dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
+    },
+    en: {
+      title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue',
+      step: (a, b) => `Step ${a}/${b}`, indoor: 'Indoors', clear: 'No weather',
+      now: 'Catchable here now', other: 'Needs another time or weather', route: 'This run',
+      clearPicks: 'Clear', uncaught: 'Not caught', pickHint: 'Click a Pokémon to target it, click again to drop it',
+      last: (s, n) => `Last target at step ${s}, ${n} to go`, lastHere: 'This is the last target step',
+      noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon above to target it',
+      auto: 'Replay the chapter after the targets', extra: 'Keep going for', extraUnit: 'more steps',
+      willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
+      waitScreen: 'Continues when you return to Adventure', special: 'Not tracked in events, leagues, the tower or legend zones',
+      loading: 'Waiting for the game…', noHook: 'Could not attach to the game. Reload the page.', paused: 'Several runs in a row had no targets, so auto replay is paused',
+      caught: 'Caught', target: 'Target', replayAt: 'Replay point',
+      got: (n) => `Caught ${n}! Auto replay is off, the run carries on`,
+      types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym' },
+      qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
+      qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
+      qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
+      qNeed: (w, c) => `Needs ${w} · ${c}`, qNowhere: 'Not in any unlocked chapter',
+      qHunting: (n, c) => `Hunting ${n} · ${c}`, qWaitFront: (n) => `Finishing this run first, then ${n}`,
+      qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qAllDone: 'Queue done, pushing the newest chapter',
+      qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
+      qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
+      dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
+    },
+  };
+
+  // ---------- Settings ----------
+  const store = {
+    get: (k, d) => { try { const v = localStorage.getItem('cc-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set: (k, v) => { try { localStorage.setItem('cc-' + k, JSON.stringify(v)); } catch {} },
+  };
+  let lang = store.get('lang', /^zh/.test(localStorage.getItem('pokecatch.lang') || navigator.language) ? 'zh' : 'en');
+  let tab = store.get('tab', 'chapter');
+  let picks = new Set(store.get('picks', []));
+  let queue = store.get('queue', []);
+  let auto = store.get('auto', false);
+  let qauto = store.get('qauto', false);
+  let extraMin = store.get('extraMin', 0);
+  let extraMax = store.get('extraMax', 2);
+  const T = () => TEXT[lang];
+  const saveQueue = () => store.set('queue', queue);
+
+  // ---------- Game helpers ----------
+  const tr = (s) => { try { return NS._t ? NS._t(s) : s; } catch { return s; } };
+  const CATCH_TYPES = new Set(['wild', 'static']);
+  const ADV = () => NS?.Game?.S?.adv;
+  const special = (adv) => !!(adv.event || adv.zone || adv.league || adv.tower);
+  const onAdventure = () => NS.App?.current === 'adventure';
+  const inDex = (id) => { try { return !!NS.Game.inDex(id); } catch { return false; } };
+  const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
+
+  function poolOfNode(node, ch) {
+    if (!node) return [];
+    if (node.type === 'static') return node.id ? [{ id: node.id, on: true }] : [];
+    if (node.type !== 'wild') return [];
+    try { return NS.Adventure.zonePool(node, ch, true, null, true) || []; } catch { return []; }
+  }
+  function stepPool(ch, steps, i) {
+    try { return NS.Adventure.zonePool({ ...steps[i], lv: NS.STORY.routeBand(ch, i, steps.length) }, ch, true, null, true) || []; } catch { return []; }
+  }
+
+  // Every species one chapter can give, with whether it shows up right now
+  function chapterSpecies(ch) {
+    const steps = (NS.STORY.CHAPTERS[ch]?.steps || []).filter((s) => s.kind === 'route');
+    const out = new Map();
+    steps.forEach((step, i) => {
+      if (step.wild === 0) return;
+      for (const e of stepPool(ch, steps, i)) {
+        const m = out.get(e.id) || { id: e.id, on: false, when: new Set() };
+        if (e.on) m.on = true; else (e.when || []).forEach((w) => m.when.add(w));
+        out.set(e.id, m);
+      }
+    });
+    return [...out.values()];
+  }
+
+  // Where each wanted species can be caught, across every unlocked chapter (cached per minute)
+  let spotCache = { key: '', map: new Map() };
+  function spotIndex(ids) {
+    const adv = ADV();
+    const unlocked = adv.unlocked | 0;
+    let phase = '';
+    try { phase = NS.DAYTIME.phase().key; } catch {}
+    const key = [unlocked, adv.chapter, phase, Math.floor(Date.now() / 60000), [...ids].sort((a, b) => a - b).join(',')].join('|');
+    if (spotCache.key === key) return spotCache.map;
+    const want = new Set(ids);
+    const map = new Map();
+    const CH = NS.STORY.CHAPTERS;
+    for (let ch = 0; ch <= unlocked && ch < CH.length; ch++) {
+      if (!CH[ch] || CH[ch].league) continue;
+      const steps = (CH[ch].steps || []).filter((s) => s.kind === 'route');
+      steps.forEach((step, i) => {
+        if (step.wild === 0) return;
+        for (const e of stepPool(ch, steps, i)) {
+          if (!want.has(e.id)) continue;
+          const list = map.get(e.id) || [];
+          let r = list.find((x) => x.ch === ch);
+          if (!r) { r = { ch, on: false, pct: 0, when: new Set() }; list.push(r); map.set(e.id, list); }
+          if (e.on) { r.on = true; r.pct = Math.max(r.pct, e.pct || 0); } else (e.when || []).forEach((w) => r.when.add(w));
+        }
+      });
+    }
+    spotCache = { key, map };
+    return map;
+  }
+
+  function weatherAt(node, ch) {
+    if (!node) return null;
+    const step = (NS.STORY.CHAPTERS[ch]?.steps || []).find((s) => s.kind === 'route' && s.name === node.name);
+    try {
+      return NS.WEATHER.current({ ch, name: node.name, bg: node.bg, climate: step?.climate, indoor: step?.indoor, areas: node.areas });
+    } catch { return null; }
+  }
+  const cond = (k) => { try { const c = NS.DAYTIME.cond(k); return { icon: c.icon, name: tr(c.name) }; } catch { return { icon: '', name: k }; } };
+  const weatherInfo = (k) => { try { const i = NS.WEATHER.info(k); return { key: k, icon: i.icon, name: tr(i.name) }; } catch { return { key: k, ...cond(k) }; } };
+
+  // Extra steps to play after the last target, picked once per run
+  const runExtra = new WeakMap();
+  const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  function extraFor(nodes) {
+    if (!runExtra.has(nodes)) runExtra.set(nodes, randInt(Math.min(extraMin, extraMax), Math.max(extraMin, extraMax)));
+    return runExtra.get(nodes);
+  }
+
+  // The current run, measured against a set of target species
+  function runInfo(targets) {
+    const adv = ADV();
+    const ch = adv.chapter;
+    const nodes = Array.isArray(adv.nodes) ? adv.nodes : [];
+    const cur = Math.max(0, adv.node | 0);
+    const pools = nodes.map((n) => poolOfNode(n, ch));
+    const hits = pools.map((p) => p.filter((e) => e.on && targets.has(e.id)).map((e) => e.id));
+    let last = -1;
+    hits.forEach((h, i) => { if (h.length) last = i; });
+    return { adv, ch, nodes, cur, pools, hits, last, extra: extraFor(nodes) };
+  }
+
+  // ---------- Queue planning ----------
+  const pendingQueue = () => queue.filter((id) => !inDex(id));
+  const skipUntil = new Map();   // `${id}:${ch}` -> time; set when a chapter keeps giving runs without the target
+  function queuePlan() {
+    const pending = pendingQueue();
+    if (!pending.length) return { pending, idx: new Map(), pick: null };
+    const idx = spotIndex(pending);
+    const curCh = ADV().chapter;
+    for (const id of pending) {
+      const spots = (idx.get(id) || []).filter((r) => r.on && !((skipUntil.get(id + ':' + r.ch) || 0) > Date.now()));
+      if (!spots.length) continue;
+      const best = spots.slice().sort((a, b) => b.pct - a.pct || a.ch - b.ch)[0];
+      const here = spots.find((r) => r.ch === curCh);
+      const ch = here && here.pct >= best.pct * 0.5 ? curCh : best.ch;   // stay put unless another chapter is much better
+      return { pending, idx, pick: { id, ch } };
+    }
+    return { pending, idx, pick: null };
+  }
+  // Queued species that are catchable right now in a given chapter
+  const queueTargetsIn = (plan, ch) => new Set(plan.pending.filter((id) => (plan.idx.get(id) || []).some((r) => r.ch === ch && r.on)));
+
+  // ---------- Automatic moves ----------
+  let replays = 0, emptyRuns = 0, pausedByGuard = false, status = '', queued = null, lastSwitch = 0, lastPlan = null;
+  function schedule(kind, ch, stillValid) {
+    if (queued) return;
+    queued = setTimeout(() => {
+      queued = null;
+      if (!onAdventure() || !stillValid()) return;
+      try {
+        if (kind === 'go') NS.Screens.adventure.goChapter(ch);
+        else NS.Screens.adventure.restartChapter(ch);
+        replays++;
+        lastSwitch = Date.now();
+      } catch {}
+    }, randInt(1500, 4000));
+  }
+
+  function chapterTick(m) {
+    if (!auto || !m || m.special || m.adv.paused || pausedByGuard || !m.targetNow) return;
+    const after = m.last + m.extra;
+    if (m.cur <= after) { if (m.last >= 0) emptyRuns = 0; status = T().willReplay(after + 1); return; }
+    if (!onAdventure()) { status = T().waitScreen; return; }
+    const nodes = m.nodes, ch = m.ch;
+    schedule('restart', ch, () => {
+      const r = runInfo(picks);
+      if (r.nodes !== nodes || r.ch !== ch || r.cur <= r.last + r.extra) return false;
+      if (r.last === -1 && ++emptyRuns > 5) { pausedByGuard = true; status = T().paused; return false; }
+      return true;
+    });
+  }
+
+  function queueTick() {
+    const adv = ADV();
+    if (special(adv)) { status = T().special; return; }
+    if (adv.capture && adv.capture.on === false) { status = T().qCaptureOff; return; }
+    const plan = queuePlan();
+    lastPlan = plan;
+    const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
+    if (!plan.pick) {
+      status = plan.pending.length ? T().qIdle : T().qAllDone;
+      if (adv.chapter !== frontier && !NS.STORY.CHAPTERS[frontier]?.league) {
+        if (!onAdventure()) { status = T().waitScreen; return; }
+        if (Date.now() - lastSwitch > 15000) schedule('go', frontier, () => ADV().chapter !== frontier && !queuePlan().pick);
+      }
+      return;
+    }
+    const { id, ch } = plan.pick;
+    const name = rawName(id), cname = chapterName(ch);
+    if (adv.chapter !== ch) {
+      // Never pull you off the newest chapter mid-run: switching chapters resets the run to step 1
+      if (adv.chapter === frontier && (adv.node | 0) > 0) { status = T().qWaitFront(name); return; }
+      status = T().qHunting(name, cname);
+      if (!onAdventure()) { status = T().waitScreen; return; }
+      if (Date.now() - lastSwitch < 15000) return;
+      schedule('go', ch, () => ADV().chapter !== ch);
+      return;
+    }
+    // In the right chapter: replay after the last step that still has something from the queue
+    const targets = queueTargetsIn(plan, ch);
+    const r = runInfo(targets);
+    const after = r.last + r.extra;
+    status = T().qHunting(name, cname);
+    if (r.cur <= after) { if (r.last >= 0) emptyRuns = 0; return; }
+    if (!onAdventure()) { status = T().waitScreen; return; }
+    const nodes = r.nodes;
+    schedule('restart', ch, () => {
+      const a = ADV();
+      if (a.nodes !== nodes || a.chapter !== ch) return false;
+      const rr = runInfo(targets);
+      if (rr.cur <= rr.last + rr.extra) return false;
+      if (rr.last === -1 && ++emptyRuns > 5) { skipUntil.set(id + ':' + ch, Date.now() + 10 * 60000); emptyRuns = 0; return false; }
+      return true;
+    });
+  }
+
+  // ---------- Catch watcher ----------
+  // The game fires no catch event, so watch the save: a species counts as caught when
+  // more of it shows up in the box, or it gets newly registered in the Pokédex.
+  let notice = '', toastEl = null, titleBefore = null;
+  const catchBase = new Map();
+  function countOf(S, id) { let n = 0; for (const mm of S.mons) if (mm && mm.id === id) n++; return n; }
+  function checkCatch() {
+    const S = NS?.Game?.S;
+    if (!S || !Array.isArray(S.mons)) return;
+    const watch = new Set([...picks, ...queue]);
+    for (const id of watch) {
+      const now = { n: countOf(S, id), dex: inDex(id) };
+      const prev = catchBase.get(id);
+      catchBase.set(id, now);
+      if (prev && (now.n > prev.n || (now.dex && !prev.dex))) onCaught(id);
+    }
+    for (const id of [...catchBase.keys()]) if (!watch.has(id)) catchBase.delete(id);
+  }
+  function onCaught(id) {
+    let msg;
+    if (queue.includes(id)) {
+      const left = pendingQueue().length;
+      msg = left ? T().qGot(rawName(id), left) : T().qGotAll(rawName(id));
+      spotCache.key = '';
+    } else {
+      msg = T().got(rawName(id));
+      if (auto) { auto = false; store.set('auto', false); }
+      if (queued) { clearTimeout(queued); queued = null; }
+    }
+    notice = msg;
+    showToast(msg);
+    if (document.hidden) {
+      if (titleBefore == null) titleBefore = document.title;
+      document.title = '★ ' + msg;
+    }
+    syncControls();
+    render(true);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && titleBefore != null) { document.title = titleBefore; titleBefore = null; }
+  });
+  function showToast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'cc-toast';
+      toastEl.setAttribute('role', 'status');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.classList.add('cc-show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toastEl.classList.remove('cc-show'), 8000);
+  }
+
+  // ---------- Pokémon names, read from the game's own language packs ----------
+  const NAME_LANG = { zh: 'zh-Hans', en: 'en' };
+  const nameDict = {}, loading = {};
+  function loadNames(l) {
+    const key = NAME_LANG[l];
+    const live = window.I18N_DATA?.[key]?.pokemon;
+    if (live) {
+      if (!nameDict[l]) { const d = {}; for (const k in live) d[k] = live[k][0]; nameDict[l] = d; }
+      return Promise.resolve();
+    }
+    try {
+      const c = JSON.parse(localStorage.getItem('eggq-names-' + key) || 'null');
+      if (c && Object.keys(c).length > 100) { nameDict[l] = c; return Promise.resolve(); }
+    } catch {}
+    if (loading[l]) return loading[l];
+    return (loading[l] = (async () => {
+      const srcs = [...document.scripts].map((s) => s.src);
+      const boot = srcs.find((s) => /boot\.js/.test(s));
+      const app = srcs.find((s) => /bundle\/app\./.test(s));
+      if (!boot || !app) return;
+      const bt = await fetch(boot).then((r) => r.text());
+      const file = (bt.match(new RegExp(`lang-${key.replace('-', '\\-')}\\.[0-9a-f]+\\.js`)) || [])[0];
+      if (!file) return;
+      const txt = await fetch(app.replace(/app\.[^/]+$/, file)).then((r) => r.text());
+      const out = {};
+      const st = txt.indexOf('pokemon:{');
+      if (st < 0) return;
+      const re = /(\d+):\["((?:[^"\\]|\\.)*)"/g;
+      re.lastIndex = st;
+      let mm, lastI = st;
+      while ((mm = re.exec(txt))) {
+        if (mm.index - lastI > 3000) break;
+        try { out[mm[1]] = JSON.parse(`"${mm[2]}"`); } catch {}
+        lastI = mm.index;
+      }
+      localStorage.setItem('eggq-names-' + key, JSON.stringify(out));
+      nameDict[l] = out;
+    })().catch(() => {}));
+  }
+  const baseId = (id) => (id >= 10000 ? Math.floor(id / 100) : id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rawName = (id) => { const d = nameDict[lang]; return (d && (d[id] || d[baseId(id)])) || `#${id}`; };
+  const nameOf = (id) => esc(rawName(id));
+
+  // ---------- Static sprites: trim transparent padding so they render larger ----------
+  const sprites = new Map(), spriteJobs = new Map();
+  function crop(src) {
+    if (spriteJobs.has(src)) return spriteJobs.get(src);
+    const job = new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth, h = img.naturalHeight;
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const d = ctx.getImageData(0, 0, w, h).data;
+          let x0 = w, y0 = h, x1 = -1, y1 = -1;
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+          }
+          if (x1 < 0) return resolve({ url: src, w, h });
+          const o = document.createElement('canvas');
+          o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+          o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+          resolve({ url: o.toDataURL(), w: o.width, h: o.height });
+        } catch { resolve({ url: src, w: img.naturalWidth, h: img.naturalHeight }); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    }).then((s) => { if (s) sprites.set(src, s); return s; });
+    spriteJobs.set(src, job);
+    return job;
+  }
+  function paint(img, s) {
+    if (!s) { img.style.visibility = 'hidden'; return; }
+    const bw = +img.dataset.w || 30, bh = +img.dataset.h || 26;
+    const k = Math.min(bw / s.w, bh / s.h);
+    img.src = s.url;
+    img.style.width = Math.round(s.w * k) + 'px';
+    img.style.height = Math.round(s.h * k) + 'px';
+  }
+  function hydrate(root) {
+    root.querySelectorAll('img[data-spr]').forEach((img) => {
+      const src = img.dataset.spr;
+      if (sprites.has(src)) paint(img, sprites.get(src));
+      else crop(src).then((s) => paint(img, s));
+    });
+  }
+  const spr = (id, w = 30, h = 26) => `<img data-spr="assets/pokemon/${id}.png" data-w="${w}" data-h="${h}" alt="">`;
+
+  // ---------- UI ----------
+  const ICON = { ball: 'assets/items/poke-ball.png' };
+  const CSS = `
+#cc-btn{position:fixed;right:76px;bottom:18px;z-index:99998;width:48px;height:48px;padding:0;border-radius:10px;border:1px solid #333a52;background:#1c2030;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#cc-btn:hover{border-color:#f4c430}
+#cc-btn:focus-visible{outline:2px solid #f4c430;outline-offset:2px}
+#cc-btn>img{width:30px;height:30px;image-rendering:pixelated}
+#cc-btn.cc-on::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#4cc96a;border:2px solid #141826}
+#cc-panel{position:fixed;right:76px;bottom:76px;z-index:99999;width:356px;max-height:calc(100vh - 96px);overflow:auto;display:none;background:#141826;color:#eef1f8;border:1px solid #333a52;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);font:13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left}
+#cc-panel.cc-open{display:block}
+#cc-panel *{box-sizing:border-box}
+#cc-panel img{image-rendering:pixelated}
+#cc-panel button{font:inherit;color:inherit}
+#cc-panel button:focus-visible{outline:2px solid #f4c430;outline-offset:1px}
+#cc-panel .cc-head{display:flex;align-items:center;gap:6px;height:38px;padding:0 6px 0 10px;border-bottom:1px solid #333a52;cursor:move;user-select:none}
+#cc-panel .cc-head>img{width:20px;height:20px}
+#cc-panel .cc-title{font:600 13px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#c3c9d8;letter-spacing:.5px;margin-right:6px}
+#cc-panel .cc-gap{flex:1}
+#cc-panel .cc-head button{background:none;border:0;color:#9aa3bb;font:600 12px/1 system-ui;padding:6px 5px;cursor:pointer}
+#cc-panel .cc-head button.cc-sel{color:#eef1f8;box-shadow:inset 0 -2px 0 #f4c430}
+#cc-panel .cc-head .cc-x{font-size:15px;margin-left:2px}
+#cc-panel .cc-sec{padding:8px 10px;border-bottom:1px solid #252a3d}
+#cc-panel .cc-where{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#cc-panel .cc-ch{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-stepn{font:18px/1 "Jersey 10",system-ui;color:#c3c9d8;white-space:nowrap}
+#cc-panel .cc-cond{display:flex;gap:14px;margin-top:4px;font-size:12px;color:#c3c9d8}
+#cc-panel .cc-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#9aa3bb;margin-bottom:4px}
+#cc-panel .cc-acts{display:flex;gap:10px}
+#cc-panel .cc-acts.cc-end{justify-content:flex-end;margin-top:6px}
+#cc-panel .cc-acts button{background:none;border:0;padding:0;font-size:12px;color:#9aa3bb;cursor:pointer;text-decoration:underline;text-decoration-color:#333a52;text-underline-offset:3px}
+#cc-panel .cc-acts button:hover{color:#eef1f8}
+#cc-panel .cc-mons{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+#cc-panel .cc-mon{position:relative;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#1c2030;border:1px solid transparent;cursor:pointer;padding:0}
+#cc-panel .cc-mon:hover{border-color:#333a52}
+#cc-panel .cc-mon img,#cc-panel .cc-qi img,#cc-panel .cc-sug img{max-width:none;max-height:none;flex:none}
+#cc-panel .cc-mon.cc-got img{opacity:.45}
+#cc-panel .cc-mon.cc-new::before{content:"";position:absolute;top:3px;left:3px;width:5px;height:5px;border-radius:50%;background:#4cc96a}
+#cc-panel .cc-mon.cc-tgt{border-color:#f4c430;background:rgba(244,196,48,.12)}
+#cc-panel .cc-mon.cc-tgt img{opacity:1}
+#cc-panel .cc-mon .cc-w{position:absolute;right:1px;bottom:0;font-size:9px;line-height:1}
+#cc-panel .cc-sub{margin-top:6px;font-size:11px;color:#9aa3bb}
+#cc-panel .cc-off{margin-top:6px;padding-top:6px;border-top:1px dashed #252a3d}
+#cc-panel .cc-off .cc-mon{background:transparent;border-color:#252a3d}
+#cc-panel .cc-route{display:grid;grid-template-columns:repeat(14,1fr);gap:2px}
+#cc-panel .cc-n{height:20px;display:grid;place-items:center;border-radius:3px;background:#1c2030;color:#5b6482;font:14px/1 "Jersey 10",system-ui}
+#cc-panel .cc-n.cc-catch{background:#333a52;color:#c3c9d8}
+#cc-panel .cc-n.cc-hit{background:#f4c430;color:#141826}
+#cc-panel .cc-n.cc-past{opacity:.35}
+#cc-panel .cc-n.cc-cur{outline:1px solid #eef1f8;outline-offset:1px}
+#cc-panel .cc-n.cc-end{box-shadow:inset 0 -2px 0 #4cc96a}
+#cc-panel .cc-sum{margin-top:6px;font-size:12px}
+#cc-panel .cc-sum b{color:#f4c430;font-weight:600}
+#cc-panel .cc-empty{font-size:12px;color:#9aa3bb;padding:4px 0}
+#cc-panel .cc-qtop{position:relative;padding:8px 10px 0}
+#cc-panel .cc-search{width:100%;height:28px;padding:0 8px;background:#1c2030;border:1px solid #333a52;border-radius:6px;color:#eef1f8;font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+#cc-panel .cc-search:focus{outline:none;border-color:#f4c430}
+#cc-panel .cc-sugs{position:absolute;left:10px;right:10px;top:38px;z-index:2;background:#1c2030;border:1px solid #333a52;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.5);overflow:hidden}
+#cc-panel .cc-sug{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;background:none;border:0;cursor:pointer;text-align:left}
+#cc-panel .cc-sug:hover,#cc-panel .cc-sug:focus-visible{background:#252a3d;outline:none}
+#cc-panel .cc-sug .cc-sp{width:28px;display:flex;justify-content:center}
+#cc-panel .cc-sug small{margin-left:auto;font-size:11px;color:#9aa3bb}
+#cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+#cc-panel .cc-qi{display:grid;grid-template-columns:14px 34px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:38px;padding:2px 4px 2px 2px;border-radius:6px;background:#1c2030;border:1px solid transparent}
+#cc-panel .cc-qi.cc-active{border-color:#f4c430}
+#cc-panel .cc-qi.cc-done{opacity:.5}
+#cc-panel .cc-qi.cc-dragging{opacity:.4}
+#cc-panel .cc-qi.cc-before{box-shadow:inset 0 2px 0 #f4c430}
+#cc-panel .cc-qi.cc-after{box-shadow:inset 0 -2px 0 #f4c430}
+#cc-panel .cc-grip{cursor:grab;color:#5b6482;font-size:12px;line-height:1;text-align:center;user-select:none}
+#cc-panel .cc-qi .cc-sp{display:flex;justify-content:center}
+#cc-panel .cc-qn{min-width:0}
+#cc-panel .cc-qn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-qn small{display:block;font-size:11px;color:#9aa3bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-qn small.cc-ok{color:#4cc96a}
+#cc-panel .cc-qn small.cc-hunt{color:#f4c430}
+#cc-panel .cc-qx{background:none;border:0;color:#5b6482;cursor:pointer;padding:4px;font-size:13px}
+#cc-panel .cc-qx:hover{color:#eef1f8}
+#cc-panel .cc-foot{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+#cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12px;color:#c3c9d8}
+#cc-panel .cc-line>span:first-child{flex:1}
+#cc-panel .cc-switch{position:relative;width:30px;height:16px;flex:none}
+#cc-panel .cc-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:#333a52;transition:background .15s}
+#cc-panel .cc-switch i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#9aa3bb;transition:transform .15s}
+#cc-panel .cc-switch input:checked+i{background:#f4c430}
+#cc-panel .cc-switch input:checked+i::after{transform:translateX(14px);background:#141826}
+#cc-panel .cc-switch input:focus-visible+i{outline:2px solid #f4c430;outline-offset:2px}
+#cc-panel .cc-switch input:disabled{cursor:not-allowed}
+#cc-panel .cc-line.cc-dis{opacity:.45}
+#cc-panel .cc-num{width:34px;height:22px;padding:0 4px;text-align:center;background:#1c2030;border:1px solid #333a52;border-radius:5px;color:#eef1f8;font:16px/1 "Jersey 10",system-ui;-moz-appearance:textfield}
+#cc-panel .cc-num::-webkit-outer-spin-button,#cc-panel .cc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#cc-panel .cc-num:focus{outline:none;border-color:#f4c430}
+#cc-panel .cc-dim{color:#9aa3bb}
+#cc-panel .cc-stat{font-size:11px;color:#9aa3bb;min-height:15px}
+#cc-panel .cc-stat.cc-gold{color:#f4c430;font-weight:600}
+#cc-panel [hidden]{display:none!important}
+#cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:8px 14px;border-radius:10px;background:#1c2030;border:1px solid #f4c430;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
+#cc-toast.cc-show{opacity:1;transform:translate(-50%,0)}
+.dexcard .cc-dexadd{margin-right:6px;padding:4px 9px;border:1px solid #333a52;border-radius:6px;background:#1c2030;color:#eef1f8;font:600 12px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap}
+.dexcard .cc-dexadd:hover{border-color:#f4c430}
+.dexcard .cc-dexadd.cc-in{border-color:#f4c430;color:#f4c430}
+@media (prefers-reduced-motion:reduce){#cc-panel .cc-switch i,#cc-panel .cc-switch i::after,#cc-toast{transition:none}}
+`;
+
+  let btn, panel, body, statEl, qtop, sugEl, searchEl;
+  const els = {};
+  function mountUI() {
+    if (btn) return;
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.appendChild(style);
+    btn = document.createElement('button');
+    btn.id = 'cc-btn';
+    btn.innerHTML = `<img src="${ICON.ball}" alt="">`;
+    panel = document.createElement('div');
+    panel.id = 'cc-panel';
+    panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt=""><span class="cc-title"></span>
+<button data-tab="chapter" data-t="tabChapter"></button><button data-tab="queue" data-t="tabQueue"></button><span class="cc-gap"></span>
+<button data-l="zh">中</button><button data-l="en">EN</button><button class="cc-x" data-x aria-label="close">✕</button></div>
+<div class="cc-qtop" data-for="queue"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
+<div class="cc-body"></div>
+<div class="cc-foot">
+  <label class="cc-line" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
+  <label class="cc-line" data-for="queue"><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
+  <div class="cc-line" data-extra><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
+  <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
+  <div class="cc-stat"></div>
+</div>`;
+    document.body.append(btn, panel);
+    body = panel.querySelector('.cc-body');
+    statEl = panel.querySelector('.cc-stat');
+    qtop = panel.querySelector('.cc-qtop');
+    sugEl = panel.querySelector('.cc-sugs');
+    searchEl = panel.querySelector('.cc-search');
+    els.auto = panel.querySelector('[data-auto]');
+    els.autoRow = panel.querySelector('[data-autorow]');
+    els.qauto = panel.querySelector('[data-qauto]');
+    els.min = panel.querySelector('[data-min]');
+    els.max = panel.querySelector('[data-max]');
+    els.extra = panel.querySelector('[data-extra]');
+    els.min.value = extraMin;
+    els.max.value = extraMax;
+    syncControls();
+
+    const keepOnScreen = () => {
+      if (!panel.style.left) return;
+      const w = panel.offsetWidth || 356, h = panel.offsetHeight || 200;
+      const x = Math.max(0, Math.min(innerWidth - w, parseFloat(panel.style.left) || 0));
+      const y = Math.max(0, Math.min(innerHeight - Math.min(h, 120), parseFloat(panel.style.top) || 0));
+      Object.assign(panel.style, { left: x + 'px', top: y + 'px' });
+    };
+    const toFront = () => { window.__pcZ = (window.__pcZ || 100000) + 1; panel.style.zIndex = window.__pcZ; };
+    addEventListener('resize', keepOnScreen);
+    panel.addEventListener('mousedown', toFront);
+    const setOpen = (on) => { panel.classList.toggle('cc-open', on); store.set('open', on); if (on) toFront(); render(true); keepOnScreen(); };
+    btn.onclick = () => setOpen(!panel.classList.contains('cc-open'));
+    panel.querySelector('[data-x]').onclick = () => setOpen(false);
+    panel.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => {
+      lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
+    }));
+    panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); render(true); }));
+
+    body.addEventListener('click', (e) => {
+      const act = e.target.closest('[data-act]');
+      if (act) {
+        if (act.dataset.act === 'clear') { picks.clear(); store.set('picks', []); }
+        if (act.dataset.act === 'cleardone') { queue = queue.filter((id) => !inDex(id)); saveQueue(); }
+        tick(true);
+        return;
+      }
+      const del = e.target.closest('[data-qdel]');
+      if (del) { queue = queue.filter((id) => id !== +del.dataset.qdel); saveQueue(); tick(true); return; }
+      const mon = e.target.closest('.cc-mon[data-id]');
+      if (mon) {
+        const id = +mon.dataset.id;
+        picks.has(id) ? picks.delete(id) : picks.add(id);
+        store.set('picks', [...picks]);
+        tick(true);
+      }
+    });
+    wireDrag();
+    wireSearch();
+
+    els.auto.addEventListener('change', () => { auto = els.auto.checked; pausedByGuard = false; emptyRuns = 0; if (auto) notice = ''; store.set('auto', auto); syncControls(); tick(true); });
+    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; emptyRuns = 0; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
+    const clampNum = (el) => Math.max(0, Math.min(20, Math.floor(+el.value || 0)));
+    const onExtra = () => {
+      extraMin = clampNum(els.min); extraMax = clampNum(els.max);
+      store.set('extraMin', extraMin); store.set('extraMax', extraMax);
+      const adv = NS && ADV();
+      if (adv && Array.isArray(adv.nodes)) runExtra.delete(adv.nodes);   // re-roll the current run with the new range
+      tick(true);
+    };
+    els.min.addEventListener('change', onExtra);
+    els.max.addEventListener('change', onExtra);
+
+    const pos = store.get('pos', null);
+    if (pos) Object.assign(panel.style, { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' });
+    panel.querySelector('.cc-head').addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      const move = (ev) => Object.assign(panel.style, {
+        left: Math.max(0, Math.min(innerWidth - 80, ev.clientX - dx)) + 'px',
+        top: Math.max(0, Math.min(innerHeight - 40, ev.clientY - dy)) + 'px', right: 'auto', bottom: 'auto',
+      });
+      const up = () => {
+        removeEventListener('mousemove', move); removeEventListener('mouseup', up);
+        const r2 = panel.getBoundingClientRect();
+        store.set('pos', { x: r2.left, y: r2.top });
+      };
+      addEventListener('mousemove', move); addEventListener('mouseup', up);
+      e.preventDefault();
+    });
+    if (store.get('open', false)) { panel.classList.add('cc-open'); requestAnimationFrame(keepOnScreen); }
+    loadNames(lang);
+    watchDex();
+  }
+
+  function syncControls() {
+    if (!els.auto) return;
+    els.auto.checked = auto;
+    els.auto.disabled = qauto;
+    els.autoRow.classList.toggle('cc-dis', qauto);
+    els.qauto.checked = qauto;
+    btn.classList.toggle('cc-on', auto || qauto);
+  }
+
+  // ---------- Queue: drag to reorder ----------
+  let dragging = null;
+  function wireDrag() {
+    body.addEventListener('dragstart', (e) => {
+      const li = e.target.closest('.cc-qi');
+      if (!li) return;
+      dragging = +li.dataset.qid;
+      li.classList.add('cc-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', String(dragging)); } catch {}
+    });
+    body.addEventListener('dragover', (e) => {
+      if (dragging == null) return;
+      const li = e.target.closest('.cc-qi');
+      if (!li) return;
+      e.preventDefault();
+      body.querySelectorAll('.cc-before,.cc-after').forEach((x) => x.classList.remove('cc-before', 'cc-after'));
+      const r = li.getBoundingClientRect();
+      li.classList.add(e.clientY < r.top + r.height / 2 ? 'cc-before' : 'cc-after');
+    });
+    body.addEventListener('drop', (e) => {
+      if (dragging == null) return;
+      const li = e.target.closest('.cc-qi');
+      e.preventDefault();
+      if (li && +li.dataset.qid !== dragging) {
+        const before = li.classList.contains('cc-before');
+        const rest = queue.filter((id) => id !== dragging);
+        let at = rest.indexOf(+li.dataset.qid);
+        if (!before) at += 1;
+        rest.splice(at, 0, dragging);
+        queue = rest;
+        saveQueue();
+      }
+      endDrag();
+      tick(true);
+    });
+    body.addEventListener('dragend', () => { endDrag(); render(true); });
+  }
+  function endDrag() {
+    dragging = null;
+    body.querySelectorAll('.cc-dragging,.cc-before,.cc-after').forEach((x) => x.classList.remove('cc-dragging', 'cc-before', 'cc-after'));
+  }
+
+  // ---------- Queue: search to add ----------
+  function wireSearch() {
+    const show = () => {
+      const q = searchEl.value.trim().toLowerCase();
+      const d = nameDict[lang];
+      if (!q || !d) { sugEl.hidden = true; sugEl.innerHTML = ''; return; }
+      const hits = [];
+      for (const k in d) {
+        const id = +k;
+        if (!id || id > 9999) continue;
+        if (String(d[k]).toLowerCase().includes(q) || String(id) === q) hits.push(id);
+        if (hits.length >= 8) break;
+      }
+      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${queue.includes(id) ? T().dexIn : inDex(id) ? T().caught : ''}</small></button>`).join('');
+      sugEl.hidden = !hits.length;
+      hydrate(sugEl);
+    };
+    searchEl.addEventListener('input', show);
+    searchEl.addEventListener('focus', show);
+    searchEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { searchEl.value = ''; show(); }
+      if (e.key === 'Enter') { const first = sugEl.querySelector('[data-add]'); if (first) first.click(); }
+    });
+    sugEl.addEventListener('mousedown', (e) => e.preventDefault());
+    sugEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-add]');
+      if (!b) return;
+      addToQueue(+b.dataset.add);
+      searchEl.value = '';
+      show();
+    });
+    document.addEventListener('mousedown', (e) => { if (!qtop.contains(e.target)) sugEl.hidden = true; });
+  }
+  function addToQueue(id) { if (!queue.includes(id)) { queue.push(id); saveQueue(); spotCache.key = ''; } tick(true); }
+  function toggleQueue(id) {
+    if (queue.includes(id)) queue = queue.filter((x) => x !== id); else queue.push(id);
+    saveQueue();
+    spotCache.key = '';
+    tick(true);
+  }
+
+  // ---------- Pokédex: "add to queue" button on the species card ----------
+  function dexIdOf(card) {
+    for (const img of card.querySelectorAll('.dc-hero img')) {
+      const m = (img.getAttribute('src') || '').match(/assets\/pokemon\/(?:[\w-]+\/)*(\d+)\.(?:png|gif)/);
+      if (m) return +m[1];
+    }
+    const n = parseInt((card.querySelector('.dc-sum b')?.textContent || '').replace(/\D/g, ''), 10);
+    return n || null;
+  }
+  function paintDexBtn(b) {
+    const inQ = queue.includes(+b.dataset.id);
+    b.textContent = inQ ? T().dexIn : T().dexAdd;
+    b.classList.toggle('cc-in', inQ);
+  }
+  let dexRaf = 0;
+  function decorateDex() {
+    dexRaf = 0;
+    document.querySelectorAll('.dexcard-modal:not(.pl-modal):not(.mon-modal) .dexcard').forEach((card) => {
+      const sum = card.querySelector('.dc-head .dc-sum');
+      const id = dexIdOf(card);
+      if (!sum || !id) return;
+      let b = sum.querySelector('.cc-dexadd');
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cc-dexadd';
+        b.onclick = (e) => { e.stopPropagation(); toggleQueue(+b.dataset.id); paintDexBtn(b); };
+        sum.insertBefore(b, sum.querySelector('.dc-x'));
+      }
+      if (b.dataset.id !== String(id)) b.dataset.id = id;
+      paintDexBtn(b);
+    });
+  }
+  function watchDex() {
+    new MutationObserver(() => { if (!dexRaf) dexRaf = requestAnimationFrame(decorateDex); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+
+  // ---------- Rendering ----------
+  const monCell = (s, targets) => {
+    const tgt = targets.has(s.id), got = inDex(s.id);
+    const w = !s.on && s.when.size ? [...s.when].map((k) => cond(k).icon).join('') : '';
+    const tip = `${nameOf(s.id)} · ${got ? T().caught : T().uncaught}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
+    return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
+  };
+
+  function chapterHTML() {
+    const t = T();
+    const adv = ADV();
+    if (special(adv)) return `<div class="cc-sec cc-empty">${t.special}</div>`;
+    const ch = adv.chapter;
+    const species = chapterSpecies(ch);
+    // In queue mode the route shows what the queue is after here; otherwise your own picks
+    const targets = qauto ? queueTargetsIn(lastPlan || queuePlan(), ch) : picks;
+    const r = runInfo(targets);
+    const targetNow = species.some((s) => s.on && targets.has(s.id));
+    let phase = null;
+    try { const p = NS.DAYTIME.phase(); phase = { icon: p.icon, name: tr(p.name) }; } catch {}
+    const wKey = weatherAt(r.nodes[r.cur], ch);
+    let indoor = false;
+    try { indoor = !!NS.DAYTIME.indoorNode(r.nodes[r.cur]); } catch {}
+    const weather = wKey ? weatherInfo(wKey) : null;
+
+    const now = species.filter((s) => s.on), off = species.filter((s) => !s.on);
+    const where = `<div class="cc-sec"><div class="cc-where"><span class="cc-ch">${esc(chapterName(ch))}</span><span class="cc-stepn">${t.step(r.cur + 1, r.nodes.length)}</span></div>
+<div class="cc-cond">${phase ? `<span>${phase.icon} ${esc(phase.name)}</span>` : ''}<span>${weather ? `${weather.icon} ${esc(weather.name)}` : indoor ? t.indoor : t.clear}</span></div></div>`;
+    const mons = `<div class="cc-sec"><div class="cc-mons">${now.map((s) => monCell(s, targets)).join('')}</div>
+${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s) => monCell(s, targets)).join('')}</div>` : ''}</div>`;
+
+    const end = (qauto || auto) && targetNow ? r.last + r.extra : -2;
+    const cells = r.nodes.map((n, i) => {
+      const catchable = CATCH_TYPES.has(n.type) && r.pools[i].some((e) => e.on);
+      const hit = r.hits[i].length > 0;
+      const cls = `cc-n${catchable ? ' cc-catch' : ''}${hit ? ' cc-hit' : ''}${i < r.cur ? ' cc-past' : ''}${i === r.cur ? ' cc-cur' : ''}${i === end ? ' cc-end' : ''}`;
+      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${hit ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
+      return `<span class="${cls}" title="${esc(tip)}">${i + 1}</span>`;
+    }).join('');
+    let sum;
+    if (!targets.size) sum = t.noPicks;
+    else if (!targetNow) sum = t.noneChapter;
+    else if (r.last < r.cur) sum = t.noneAhead;
+    else if (r.last === r.cur) sum = `<b>${t.lastHere}</b>`;
+    else sum = `<b>${t.last(r.last + 1, r.last - r.cur)}</b>`;
+    const route = `<div class="cc-sec"><div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div></div>`;
+    return where + mons + route;
+  }
+
+  function queueHTML() {
+    const t = T();
+    if (!queue.length) return `<div class="cc-sec cc-empty">${t.qEmpty}</div>`;
+    const plan = queuePlan();
+    const active = qauto && plan.pick ? plan.pick.id : null;
+    const rows = queue.map((id) => {
+      let line, cls = '', tip = t.drag;
+      if (inDex(id)) { line = '<small>✓</small>'; cls = ' cc-done'; tip = t.qDone; }
+      else {
+        const spots = plan.idx.get(id) || [];
+        const on = spots.filter((r) => r.on).sort((a, b) => b.pct - a.pct);
+        if (id === active) { line = `<small class="cc-hunt">▶ ${esc(chapterName(plan.pick.ch))}</small>`; cls = ' cc-active'; tip = t.qActive(chapterName(plan.pick.ch)); }
+        else if (on.length) { line = `<small class="cc-ok">${esc(chapterName(on[0].ch))}</small>`; tip = t.qNow(chapterName(on[0].ch)); }
+        else if (spots.length) {
+          const sp = spots[0];
+          line = `<small>${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(chapterName(sp.ch))}</small>`;
+          tip = t.qNeed([...sp.when].map((k) => cond(k).name).join(' / '), chapterName(sp.ch));
+        } else { line = '<small>—</small>'; tip = t.qNowhere; }
+      }
+      return `<li class="cc-qi${cls}" draggable="true" data-qid="${id}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
+<span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${id}" aria-label="remove">✕</button></li>`;
+    }).join('');
+    const doneCount = queue.filter((id) => inDex(id)).length;
+    return `<div class="cc-sec"><ol class="cc-q">${rows}</ol>${doneCount ? `<div class="cc-acts cc-end"><button data-act="cleardone">${t.qClearDone}</button></div>` : ''}</div>`;
+  }
+
+  let lastHtml = '';
+  function render(force) {
+    if (!panel) return;
+    const t = T();
+    panel.querySelector('.cc-title').textContent = t.title;
+    panel.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.l === lang));
+    panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.tab === tab));
+    panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
+    panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== tab; });
+    if (qauto) els.autoRow.hidden = true;
+    searchEl.placeholder = t.qSearch;
+    els.extra.style.opacity = auto || qauto ? '1' : '.5';
+    statEl.textContent = notice || status || (replays ? t.restarted(replays) : '');
+    statEl.classList.toggle('cc-gold', !!notice);
+    syncControls();
+    if (!panel.classList.contains('cc-open') || dragging != null) return;
+    if (!nameDict[lang]) loadNames(lang).then(() => render(true));
+
+    let html;
+    if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
+    else if (!ADV() || !NS.STORY?.CHAPTERS) html = `<div class="cc-sec cc-empty">${t.loading}</div>`;
+    else html = tab === 'queue' ? queueHTML() : chapterHTML();
+    if (force || html !== lastHtml) { body.innerHTML = html; lastHtml = html; hydrate(body); }
+  }
+
+  function tick(force) {
+    status = '';
+    if (NS && ADV() && NS.STORY?.CHAPTERS) {
+      try {
+        if (qauto) queueTick();
+        else if (auto) {
+          const adv = ADV();
+          const species = special(adv) ? [] : chapterSpecies(adv.chapter);
+          const r = runInfo(picks);
+          chapterTick({ ...r, special: special(adv), targetNow: species.some((s) => s.on && picks.has(s.id)) });
+        }
+      } catch (err) { /* keep the panel alive if the game changes shape */ }
+    }
+    render(force === true);
+  }
+
+  const start = () => {
+    mountUI();
+    tick(true);
+    setInterval(tick, 2000);
+    setInterval(() => { if (NS) checkCatch(); }, 700);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();
