@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.3.4
+// @version      2.3.5
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -41,17 +41,21 @@
   const verified = (url, script) => window.BUILD === BUILD &&
     (url.href === MAIN || (script && url.href === MAIN + '?r=' + BUILD));
   const warn = () => console.warn('[Catch Compass / 按图索骥] 已停用：游戏构建未验证、加载超时或脚本启动过晚。请更新插件并刷新。Disabled: unverified game build, load timeout or late injection. Update the userscript and reload.');
-  if (document.readyState !== 'loading' || [...document.scripts].some(mainURL)) { warn(); return; }
+  if ([...document.scripts].some(mainURL)) { warn(); return; }
 
   let settled = false;
   let observer = null;
   let deadline = 0;
-  const finish = (allowed) => {
+  const finish = (allowed, quiet) => {
     if (settled) return;
     settled = true;
     if (observer) observer.disconnect();
     clearTimeout(deadline);
-    if (allowed) start(); else warn();
+    if (allowed) start(); else if (!quiet) warn();
+  };
+  // Pages without the game's boot script (such as /privacy) are not the game: stop quietly.
+  const checkGamePage = () => {
+    if (window.BUILD === undefined && !document.querySelector('script[src*="/boot.js"]')) finish(false, true);
   };
   // Returns true once a verdict has been reached.
   const inspect = (nodes) => {
@@ -83,6 +87,8 @@
   });
   deadline = setTimeout(() => finish(false), MAX_WAIT_MS);
   observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href', 'rel', 'as'] });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkGamePage, { once: true });
+  else checkGamePage();
 })(function () {
   'use strict';
   if (window.__catchCompass) return;
@@ -100,12 +106,11 @@
       if (listening && isNamespace(result)) {
         NS = result;
         listening = false;
-        if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS;
+        try { if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS; } catch {}
       }
       return result;
     },
   });
-  setTimeout(() => { listening = false; }, 60000);
 
   // ---------- Text ----------
   const TEXT = {
@@ -164,7 +169,8 @@
     get: (k, d) => { try { const v = localStorage.getItem('cc-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set: (k, v) => { try { localStorage.setItem('cc-' + k, JSON.stringify(v)); } catch {} },
   };
-  let lang = store.get('lang', /^zh/.test(localStorage.getItem('pokecatch.lang') || navigator.language) ? 'zh' : 'en');
+  const gameLang = (() => { try { return localStorage.getItem('pokecatch.lang'); } catch { return null; } })();
+  let lang = store.get('lang', /^zh/.test(gameLang || navigator.language) ? 'zh' : 'en');
   let tab = store.get('tab', 'chapter');
   let picks = new Set(store.get('picks', []));
   let queue = store.get('queue', []);
@@ -313,7 +319,8 @@
     if (queued) return;
     queued = setTimeout(() => {
       queued = null;
-      if (!onAdventure() || !stillValid()) return;
+      // Re-check at fire time: the player may have hidden the tab or entered an event, league, tower or zone.
+      if (document.hidden || !onAdventure() || special(ADV()) || !stillValid()) return;
       try {
         if (kind === 'go') NS.Screens.adventure.goChapter(ch);
         else NS.Screens.adventure.restartChapter(ch);
@@ -322,6 +329,7 @@
       } catch {}
     }, randInt(1500, 4000));
   }
+  const cancelQueued = () => { clearTimeout(queued); queued = null; };
 
   function chapterTick(m) {
     if (!auto || !m || m.special || m.adv.paused || pausedByGuard || !m.targetNow) return;
@@ -760,8 +768,8 @@
     wireDrag();
     wireSearch();
 
-    els.auto.addEventListener('change', () => { auto = els.auto.checked; pausedByGuard = false; emptyRuns = 0; if (auto) notice = ''; store.set('auto', auto); syncControls(); tick(true); });
-    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; emptyRuns = 0; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
+    els.auto.addEventListener('change', () => { auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0; if (auto) notice = ''; store.set('auto', auto); syncControls(); tick(true); });
+    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
     const clampNum = (el) => Math.max(0, Math.min(20, Math.floor(+el.value || 0)));
     const onExtra = () => {
       extraMin = clampNum(els.min); extraMax = clampNum(els.max);
@@ -902,7 +910,8 @@
   }
   function paintDexBtn(b) {
     const inQ = !!NS && !!ADV() && inQueue(+b.dataset.id, curRegion());
-    b.textContent = inQ ? T().dexIn : T().dexAdd;
+    const label = inQ ? T().dexIn : T().dexAdd;
+    if (b.textContent !== label) b.textContent = label;   // identical writes would retrigger the page observer
     b.classList.toggle('cc-in', inQ);
   }
   let dexRaf = 0;
@@ -1040,6 +1049,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       normQueue();
       if (!document.hidden && !restoring && store.get(LOOP_KEY, null)) restoreLoops();
       if (restoring) { render(force === true); return; }
+      if (document.hidden) { render(force === true); return; }   // the game is paused; onHide hands over to its own loop
       try {
         if (qauto) queueTick();
         else if (auto) {

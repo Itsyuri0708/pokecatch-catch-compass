@@ -62,7 +62,7 @@ Click a Pokémon in the **Chapter** tab to make it a target; click it again to d
 | ![Replay point](https://img.shields.io/badge/Replay%20point-4cc96a?style=flat-square) | Route | The run restarts after this step. |
 | **▶ Chapter** | Queue | Being hunted right now. |
 | **Chapter** in green | Queue | Catchable there right now. |
-| 🌙 **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
+| Time or weather icon + **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
 | **—** | Queue | Not in any chapter you have unlocked in this region. |
 | **Region** | Queue | Queued for another region; waits until you are back there. |
 | **✓** | Queue | Caught. |
@@ -82,7 +82,7 @@ Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and com
 
 ## How it works
 
-**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. It only starts for the verified game v0.5.191: `window.BUILD === 'aca998a5ea'` and `https://pokecatch-online.app/bundle/app.355cbfe644.js`, with either no query or `?r=aca998a5ea`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
+**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.191: `window.BUILD === 'aca998a5ea'` and `https://pokecatch-online.app/bundle/app.355cbfe644.js`, with either no query or `?r=aca998a5ea`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
 
 After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, clock and weather system. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
 
