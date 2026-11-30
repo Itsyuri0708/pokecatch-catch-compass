@@ -82,7 +82,7 @@ Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and com
 
 ## How it works
 
-At boot, Poke'Catch gathers its modules into one object and freezes it with `Object.freeze`. Catch Compass runs before the game, keeps a reference to that object as it goes by, and puts the native `Object.freeze` straight back. From then on it asks the game itself: its encounter tables for what each step spawns, its clock for the time of day, and its weather system for each step's weather. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons.
+At boot, Poke'Catch gathers its modules into one object and freezes it with `Object.freeze`. Catch Compass forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, clock and weather system. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
 
 **Planning tip:** When you unlock a new chapter, queue everything it offers that you have not caught and turn on **Hunt the queue automatically**. It works through the list and goes back to pushing the story by itself.
 
@@ -98,6 +98,7 @@ At boot, Poke'Catch gathers its modules into one object and freezes it with `Obj
 - Events, leagues, the tower and legend zones are not tracked.
 - If the panel says it could not attach to the game, reload the page. The script has to load before the game does.
 - It relies on the game's internals. If an update breaks it, please [open an issue](https://github.com/SeaL773/pokecatch-catch-compass/issues).
+- The game can record browser modifications and extensions. This script does not change the game's checks, clear existing records, or guarantee that future versions will not record it.
 
 ## License
 

@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.3.1
+// @version      2.3.2
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -24,21 +24,23 @@
   window.__catchCompass = true;
 
   // ---------- Read-only handle on the game's module table ----------
-  // At boot the game collects its modules into one object and calls Object.freeze on it.
-  // We keep a reference to that object, then put the native Object.freeze straight back.
-  let NS = null;
-  const nativeFreeze = Object.freeze;
+  // Forward freeze unchanged and retain the module table once. Keep the same callable
+  // for this document: restoring it later would invalidate references held by the game.
+  let NS = null, listening = true;
   const isNamespace = (o) => !!o && typeof o === 'object' &&
     'STORY' in o && 'Adventure' in o && 'Game' in o && 'DAYTIME' in o && 'WEATHER' in o;
-  Object.freeze = function freeze(o) {
-    if (!NS && isNamespace(o)) {
-      NS = o;
-      Object.freeze = nativeFreeze;
-      if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS;
-    }
-    return nativeFreeze(o);
-  };
-  setTimeout(() => { if (Object.freeze !== nativeFreeze) Object.freeze = nativeFreeze; }, 60000);
+  Object.freeze = new Proxy(Object.freeze, {
+    apply(target, receiver, args) {
+      const result = Reflect.apply(target, receiver, args);
+      if (listening && isNamespace(result)) {
+        NS = result;
+        listening = false;
+        if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS;
+      }
+      return result;
+    },
+  });
+  setTimeout(() => { listening = false; }, 60000);
 
   // ---------- Text ----------
   const TEXT = {
@@ -366,7 +368,7 @@
       toastEl = document.createElement('div');
       toastEl.id = 'cc-toast';
       toastEl.setAttribute('role', 'status');
-      document.body.appendChild(toastEl);
+      panel.parentElement.appendChild(toastEl);
     }
     toastEl.textContent = msg;
     toastEl.classList.add('cc-show');
@@ -616,7 +618,7 @@
 
   let btn, panel, body, statEl, qtop, sugEl, searchEl;
   const els = {};
-  function mountUI() {
+  function mountUI(root) {
     if (btn) return;
     const style = document.createElement('style');
     style.textContent = CSS;
@@ -638,7 +640,7 @@
   <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
   <div class="cc-stat"></div>
 </div>`;
-    document.body.append(btn, panel);
+    root.append(btn, panel);
     body = panel.querySelector('.cc-body');
     statEl = panel.querySelector('.cc-stat');
     qtop = panel.querySelector('.cc-qtop');
@@ -987,10 +989,19 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   }
 
   const start = () => {
-    mountUI();
-    tick(true);
-    setInterval(tick, 2000);
-    setInterval(() => { if (NS) checkCatch(); }, 700);
+    const mount = () => {
+      const root = document.getElementById('app');
+      if (!root) return false;
+      mountUI(root);
+      tick(true);
+      setInterval(tick, 2000);
+      setInterval(() => { if (NS) checkCatch(); }, 700);
+      return true;
+    };
+    if (!mount()) {
+      const observer = new MutationObserver(() => { if (mount()) observer.disconnect(); });
+      observer.observe(document.body, { childList: true });
+    }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
