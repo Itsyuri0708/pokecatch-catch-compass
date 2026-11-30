@@ -35,7 +35,7 @@ A chapter and catch-queue helper userscript for [Poke'Catch](https://pokecatch-o
 
 1. Get a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. Click **[Install Catch Compass](https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js)** and confirm in the page your manager opens.
-3. Open [Poke'Catch](https://pokecatch-online.app/). A Poké Ball button appears in the bottom-right corner.
+3. Open or refresh [Poke'Catch](https://pokecatch-online.app/) after installing. On a supported game build, a Poké Ball button appears in the bottom-right corner.
 
 Updates arrive automatically through your manager. The button sits next to [Egg Stargazing](https://github.com/SeaL773/pokecatch-egg-stargazing)'s, and whichever panel you used last stays on top.
 
@@ -69,7 +69,7 @@ Click a Pokémon in the **Chapter** tab to make it a target; click it again to d
 
 ## Automation
 
-Both switches are off until you turn them on.
+Both switches are off until you turn them on. Saved switch settings are kept, but cannot activate automation when the build check rejects the page.
 
 | Switch | What it does |
 | --- | --- |
@@ -82,7 +82,9 @@ Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and com
 
 ## How it works
 
-At boot, Poke'Catch gathers its modules into one object and freezes it with `Object.freeze`. Catch Compass forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, clock and weather system. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
+**Build check (v2.3.3):** At `document-start`, Catch Compass uses a `MutationObserver` to wait up to 30 seconds for a newly inserted external main script. It only starts for the verified game v0.5.191: `window.BUILD === 'aca998a5ea'` and `https://pokecatch-online.app/bundle/app.355cbfe644.js`, with either no query or `?r=aca998a5ea`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
+
+After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, clock and weather system. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
 
 **Planning tip:** When you unlock a new chapter, queue everything it offers that you have not caught and turn on **Hunt the queue automatically**. It works through the list and goes back to pushing the story by itself.
 
@@ -96,9 +98,9 @@ At boot, Poke'Catch gathers its modules into one object and freezes it with `Obj
 ## Notes
 
 - Events, leagues, the tower and legend zones are not tracked.
-- If the panel says it could not attach to the game, reload the page. The script has to load before the game does.
-- It relies on the game's internals. If an update breaks it, please [open an issue](https://github.com/SeaL773/pokecatch-catch-compass/issues).
-- The game can record browser modifications and extensions. This script does not change the game's checks, clear existing records, or guarantee that future versions will not record it.
+- No button or panel after a game update? Unknown builds deliberately stay disabled until a compatible Catch Compass update arrives. Keep using the same install link above; your manager receives updates there. If the script was installed or injected after the game loaded, refresh so it can start before the main script. The browser console shows the rejection reason in English and Chinese; no warning appears inside the game.
+- It relies on the game's internals. If a supported build still fails after refreshing, please [open an issue](https://github.com/SeaL773/pokecatch-catch-compass/issues).
+- The guard checks build and script-URL/hash metadata, not the executed response bytes cryptographically. A server-side rewrite keeping the same filename and `BUILD` cannot be detected. The game can record browser modifications and extensions; this is not an undetectability guarantee. The script does not change the game's checks or clear existing records.
 
 ## License
 

@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.3.2
+// @version      2.3.3
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -18,7 +18,55 @@
 // @updateURL    https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js
 // ==/UserScript==
 
-(function () {
+(function runOnVerifiedBuild(start) {
+  'use strict';
+  // Only activate at the insertion of the verified main script, before it executes.
+  // BUILD and URL are deployment identifiers, not a digest of the response bytes.
+  const BUILD = 'aca998a5ea';
+  const MAIN = 'https://pokecatch-online.app/bundle/app.355cbfe644.js';
+  const mainURL = (node) => {
+    if (node.nodeType !== 1 || node.tagName !== 'SCRIPT' || !node.src) return null;
+    try {
+      const url = new URL(node.src);
+      return /^\/bundle\/app(?:[.-][^/]*)?\.js$/.test(url.pathname) ? url : null;
+    } catch { return null; }
+  };
+  const warn = () => console.warn('[Catch Compass / 按图索骥] 已停用：游戏构建未验证、加载超时或脚本启动过晚。请更新插件并刷新。Disabled: unverified game build, load timeout or late injection. Update the userscript and reload.');
+  if (location.origin !== 'https://pokecatch-online.app' || document.readyState !== 'loading' ||
+      [...document.scripts].some(mainURL)) { warn(); return; }
+
+  let settled = false;
+  const finish = (allowed) => {
+    if (settled) return;
+    settled = true;
+    observer.disconnect();
+    clearTimeout(deadline);
+    if (allowed) start(); else warn();
+  };
+  const observer = new MutationObserver((records) => {
+    const scripts = new Set();
+    for (const record of records) {
+      if (record.type === 'attributes') scripts.add(record.target);
+      else for (const node of record.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.tagName === 'SCRIPT') scripts.add(node);
+        node.querySelectorAll('script[src]').forEach((script) => scripts.add(script));
+      }
+    }
+    let found = false;
+    for (const script of scripts) {
+      if (!script.isConnected) continue;
+      const url = mainURL(script);
+      if (!url) continue;
+      if (found || window.BUILD !== BUILD ||
+          (url.href !== MAIN && url.href !== MAIN + '?r=' + BUILD)) { finish(false); return; }
+      found = true;
+    }
+    if (found) finish(true);
+  });
+  const deadline = setTimeout(() => finish(false), 30000);
+  observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+})(function () {
   'use strict';
   if (window.__catchCompass) return;
   window.__catchCompass = true;
@@ -1005,4 +1053,4 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
-})();
+});
