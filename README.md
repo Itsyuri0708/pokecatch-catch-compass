@@ -44,7 +44,7 @@ Updates arrive automatically through your manager. The button sits next to [Egg 
 
 ## What you see
 
-The top of every tab shows the same **current run** card, so switching tabs never hides where the hunt stands.
+The top of every tab shows the same **current run** card, so switching tabs never hides where the hunt stands. The panel keeps one fixed height (smaller only on short windows): tabs and live updates never resize it, and longer lists scroll inside it.
 
 | Section | Shows |
 | --- | --- |
@@ -104,6 +104,11 @@ Both switches are off until you turn them on. Saved switch settings are kept, bu
 Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while the game is not paused or catching up. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
+
+## v2.5.2 changes
+
+- The panel keeps a fixed height across tabs and updates; only the middle scrolls, with the switches and status line pinned at the bottom. The status line stays on one line (hover for the full text).
+- Removed the explanation text from the Roamers tab; this README covers it.
 
 ## v2.5.1 changes
 

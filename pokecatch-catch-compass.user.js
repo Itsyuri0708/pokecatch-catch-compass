@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.5.1
+// @version      2.5.2
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -141,7 +141,6 @@
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
       noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
       tabRoam: '游荡', roamNone: '还没有解锁游荡神兽：打败对应地区的冠军后才会出现',
-      roamHint: (lv, p) => `锁定后会自动去它所在的章节，过了它就重玩；它换地方后自动跟过去，刷新页面后也会继续。只在你当前所在的地区跟踪。要打赢 Lv.${lv} 的它，才有一次 ${p}% 的捕捉机会（捕捉加成会提高；有大师球时游戏会自动用掉）。`,
       roamLock: '锁定', roamLocked: '已锁定', roamAt: (c, m) => `${c} · 约 ${m} 分钟后换地方`, roamMoving: '正在换地方…',
       roamOtherReg: (r) => `在${r}，你到那个地区后才会跟踪`, roamHunting: (n, c) => `正在跟踪${n} · ${c}`,
       roamGoing: (n, c) => `${n}在${c}，正在跟过去`, roamFinish: (n) => `这一轮还会遇到${n}，打完再跟`,
@@ -178,7 +177,6 @@
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
       tabRoam: 'Roamers', roamNone: 'No roaming legendaries yet: they appear after you beat that region’s Champion',
-      roamHint: (lv, p) => `Locking sends you to its chapter and replays right after its step; when it moves, tracking follows it, also after a page reload. Only within your current region. Each win against it (Lv. ${lv}) gives one ${p}% catch chance (raised by capture boosts; the game uses a Master Ball automatically if you have one).`,
       roamLock: 'Lock', roamLocked: 'Locked', roamAt: (c, m) => `${c} · moves in about ${m} min`, roamMoving: 'Moving…',
       roamOtherReg: (r) => `In ${r}; tracking starts once you are there`, roamHunting: (n, c) => `Tracking ${n} · ${c}`,
       roamGoing: (n, c) => `${n} is in ${c}, following`, roamFinish: (n) => `${n} is still ahead in this run; following after it`,
@@ -826,8 +824,8 @@
 #cc-btn:focus-visible{outline:2px solid #f4c430;outline-offset:2px}
 #cc-btn>img{width:30px;height:30px;image-rendering:pixelated}
 #cc-btn.cc-on::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#4cc96a;border:2px solid #141826}
-#cc-panel{position:fixed;right:76px;bottom:76px;z-index:99999;width:356px;max-height:calc(100vh - 96px);overflow:auto;display:none;background:#141826;color:#eef1f8;border:1px solid #333a52;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);font:13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left}
-#cc-panel.cc-open{display:block}
+#cc-panel{position:fixed;right:76px;bottom:76px;z-index:99999;width:356px;height:480px;max-height:calc(100vh - 96px);overflow:hidden;display:none;flex-direction:column;background:#141826;color:#eef1f8;border:1px solid #333a52;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);font:13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left}
+#cc-panel.cc-open{display:flex}
 #cc-panel *{box-sizing:border-box}
 #cc-panel img{image-rendering:pixelated}
 #cc-panel button{font:inherit;color:inherit}
@@ -839,6 +837,9 @@
 #cc-panel .cc-head button.cc-sel{color:#eef1f8;box-shadow:inset 0 -2px 0 #f4c430}
 #cc-panel .cc-head .cc-x{font-size:15px;margin-left:2px}
 #cc-panel .cc-sec{padding:8px 10px;border-bottom:1px solid #252a3d}
+#cc-panel .cc-head,#cc-panel .cc-qtop,#cc-panel .cc-foot{flex:none}
+#cc-panel .cc-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#333a52 transparent}
+#cc-panel .cc-body>.cc-sec:last-child{border-bottom:0}
 #cc-panel .cc-where{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 #cc-panel .cc-ch{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cc-panel .cc-stepn{font:18px/1 "Jersey 10",system-ui;color:#c3c9d8;white-space:nowrap}
@@ -900,11 +901,10 @@
 #cc-panel .cc-qx{background:none;border:0;color:#5b6482;cursor:pointer;padding:4px;font-size:13px}
 #cc-panel .cc-qx:hover{color:#eef1f8}
 #cc-panel .cc-qi.cc-ri{grid-template-columns:34px minmax(0,1fr) auto}
-#cc-panel .cc-hint{margin:0 0 6px;font-size:11px;line-height:1.45;color:#9aa3bb}
 #cc-panel .cc-rlock{padding:4px 9px;border:1px solid #333a52;border-radius:6px;background:#141826;color:#eef1f8;font-size:12px;cursor:pointer;white-space:nowrap}
 #cc-panel .cc-rlock:hover{border-color:#f4c430}
 #cc-panel .cc-rlock.cc-in{border-color:#f4c430;color:#f4c430}
-#cc-panel .cc-foot{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+#cc-panel .cc-foot{padding:8px 10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #333a52}
 #cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12px;color:#c3c9d8}
 #cc-panel .cc-line>span:first-child{flex:1}
 #cc-panel .cc-switch{position:relative;width:30px;height:16px;flex:none}
@@ -920,7 +920,7 @@
 #cc-panel .cc-num::-webkit-outer-spin-button,#cc-panel .cc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #cc-panel .cc-num:focus{outline:none;border-color:#f4c430}
 #cc-panel .cc-dim{color:#9aa3bb}
-#cc-panel .cc-stat{font-size:11px;color:#9aa3bb;min-height:15px}
+#cc-panel .cc-stat{font-size:11px;color:#9aa3bb;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cc-panel .cc-stat.cc-gold{color:#f4c430;font-weight:600}
 #cc-panel [hidden]{display:none!important}
 #cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:8px 14px;border-radius:10px;background:#1c2030;border:1px solid #f4c430;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
@@ -987,7 +987,7 @@
     panel.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => {
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
     }));
-    panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); render(true); }));
+    panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); body.scrollTop = 0; render(true); }));
 
     body.addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]');
@@ -1301,9 +1301,6 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const t = T(), list = roamList();
     const card = runCard(speciesHere(), huntFocus());
     if (!list.length) return card + `<div class="cc-sec cc-empty">${t.roamNone}</div>`;
-    let lv = ROAM()?.MIN_LEVEL || 100;
-    try { lv = NS.Roaming.level(); } catch {}
-    const pct = Math.round((ROAM()?.CATCH || 0) * 100);
     const here = curRegion(), now = gameNow();
     const rows = list.map((r) => {
       const locked = roamLock === r.id;
@@ -1315,7 +1312,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       const btn = r.caught ? '' : `<button class="cc-rlock${locked ? ' cc-in' : ''}" data-roam="${r.id}">${locked ? t.roamLocked : t.roamLock}</button>`;
       return `<li class="cc-qi cc-ri${cls}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${locked ? ' class="cc-hunt"' : ''}>${locked ? '▶ ' : ''}${esc(line)}</small></span>${btn}</li>`;
     }).join('');
-    return card + `<div class="cc-sec"><p class="cc-hint">${esc(t.roamHint(lv, pct))}</p><ol class="cc-q">${rows}</ol></div>`;
+    return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
   }
 
   let lastHtml = '';
@@ -1333,7 +1330,9 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     searchEl.placeholder = t.qSearch;
     els.extra.style.opacity = auto || qauto || roamLock != null ? '1' : '.5';
     const fresh = notice && Date.now() - noticeAt < 20000;
-    statEl.textContent = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
+    const stat = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
+    statEl.textContent = stat;
+    statEl.title = stat;   // one line in the footer; the full text on hover
     statEl.classList.toggle('cc-gold', !!fresh);
     syncControls();
     if (!panel.classList.contains('cc-open') || dragging != null) return;
