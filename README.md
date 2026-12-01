@@ -47,7 +47,7 @@ Updates arrive automatically through your manager. The button sits next to [Egg 
 | Section | Shows |
 | --- | --- |
 | **Chapter** | The chapter you are in, the current step, the time of day, and the weather at this step. |
-| **Catchable now** | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. |
+| **Catchable now** | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. Pokémon only a phenomenon gives carry the phenomenon's icon. |
 | **Route** | Every step of this run, and how many steps are left until the last target. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 
@@ -60,12 +60,20 @@ Click a Pokémon in the **Chapter** tab to make it a target; click it again to d
 | ![Target](https://img.shields.io/badge/Target-f4c430?style=flat-square) | Route | This step can spawn a target. |
 | ![Catchable](https://img.shields.io/badge/Catchable-333a52?style=flat-square) | Route | This step can spawn something, but no target. |
 | ![Replay point](https://img.shields.io/badge/Replay%20point-4cc96a?style=flat-square) | Route | The run restarts after this step. |
+| Phenomenon icon | Route | A phenomenon on this step: bright for a wild Pokémon, faded for an item. Hover for the kind. |
 | **▶ Chapter** | Queue | Being hunted right now. |
 | **Chapter** in green | Queue | Catchable there right now. |
 | Time or weather icon + **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
 | **—** | Queue | Not in any chapter you have unlocked in this region. |
 | **Region** | Queue | Queued for another region; waits until you are back there. |
 | **✓** | Queue | Caught. |
+| Phenomenon icon + **Chapter** | Queue | Only a phenomenon gives it there. Rare. |
+
+## Phenomena
+
+Rustling grass, dust clouds, passing shadows and rippling water (Unova only for now). Every node of a run is fixed when the run starts, so a phenomenon is visible on the route from step 1. Hovering shows whether it is *Wild · Dust cloud* or *Item · Dust cloud*. Which Pokémon a wild phenomenon gives is only drawn when the battle starts; the icon cannot tell.
+
+Target a Pokémon only a phenomenon gives, such as Drilbur from dust clouds, and the automation follows the same routine you would: a run without a wild phenomenon of that kind, or with only an item one, replays right away; a run with one plays through it, then replays. In the game's settings, each step with wild Pokémon gets a phenomenon 5–10% of the time and one in five is an item; a wild dust cloud then gives Drilbur 5% and Excadrill 1% of the time. Like the game's Pokédex, only the species a phenomenon adds are tracked.
 
 ## Automation
 
@@ -73,18 +81,18 @@ Both switches are off until you turn them on. Saved switch settings are kept, bu
 
 | Switch | What it does |
 | --- | --- |
-| **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, and pauses if several runs in a row had no target. |
+| **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, and pauses after 5 runs in a row with no target (100 when the targets only come from phenomena). |
 | **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now, replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
 
-Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and comes after a random **N–M** extra steps past the last target. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and comes after a random **N–M** extra steps past the last target. A run with no target at all replays right away. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while a hunt is running in an older chapter, Catch Compass points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run.
 
 ## How it works
 
-**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.191: `window.BUILD === 'aca998a5ea'` and `https://pokecatch-online.app/bundle/app.355cbfe644.js`, with either no query or `?r=aca998a5ea`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
+**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.1921: `window.BUILD === '4821cb9322'` and `https://pokecatch-online.app/bundle/app.c6e894e455.js`, with either no query or `?r=4821cb9322`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
 
-After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, clock and weather system. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
+After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, phenomenon settings, clock and weather system, and reads phenomena from the nodes of the current run. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
 
 **Planning tip:** When you unlock a new chapter, queue everything it offers that you have not caught and turn on **Hunt the queue automatically**. It works through the list and goes back to pushing the story by itself.
 

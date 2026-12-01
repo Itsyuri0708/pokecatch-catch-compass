@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.3.5
+// @version      2.4.0
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -23,8 +23,8 @@
   'use strict';
   // Start only when the verified main script is inserted, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
-  const BUILD = 'aca998a5ea';
-  const MAIN = 'https://pokecatch-online.app/bundle/app.355cbfe644.js';
+  const BUILD = '4821cb9322';
+  const MAIN = 'https://pokecatch-online.app/bundle/app.c6e894e455.js';
   const GAME_ORIGIN = 'https://pokecatch-online.app';
   // Covers slow CSS, vendor and language downloads plus boot.js's bounded waits.
   const MAX_WAIT_MS = 180000;
@@ -137,6 +137,8 @@
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
       dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
+      phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
+      noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
     },
     en: {
       title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue',
@@ -161,6 +163,8 @@
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
       dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
+      phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
+      noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
     },
   };
 
@@ -200,13 +204,20 @@
     if (!node) return [];
     if (node.type === 'static') return node.id ? [{ id: node.id, on: true }] : [];
     if (node.type !== 'wild') return [];
-    try { return NS.Adventure.zonePool(node, ch, true, null, true) || []; } catch { return []; }
+    let pool = [];
+    try { pool = NS.Adventure.zonePool(node, ch, true, null, true) || []; } catch {}
+    if (!node.phenom) return pool;
+    // A wild phenomenon can also give its own species; which one is only drawn when the battle starts
+    const extra = [...phenomSpecies(node.phenom, node.phenomW, weatherAt(node, ch)).keys()]
+      .filter((id) => !pool.some((e) => e.on && e.id === id)).map((id) => ({ id, on: true, ph: node.phenom }));
+    return [...pool, ...extra];
   }
   function stepPool(ch, steps, i) {
     try { return NS.Adventure.zonePool({ ...steps[i], lv: NS.STORY.routeBand(ch, i, steps.length) }, ch, true, null, true) || []; } catch { return []; }
   }
 
-  // Every species one chapter can give, with whether it shows up right now
+  // Every species one chapter can give, with whether it shows up right now.
+  // ph marks species only a phenomenon adds here (rare).
   function chapterSpecies(ch) {
     const steps = (NS.STORY.CHAPTERS[ch]?.steps || []).filter((s) => s.kind === 'route');
     const out = new Map();
@@ -216,6 +227,22 @@
         const m = out.get(e.id) || { id: e.id, on: false, when: new Set() };
         if (e.on) m.on = true; else (e.when || []).forEach((w) => m.when.add(w));
         out.set(e.id, m);
+      }
+    });
+    steps.forEach((step) => {
+      const kind = phenomKind(step, ch);
+      if (!kind) return;
+      const add = (id, w) => {
+        let m = out.get(id);
+        if (m && m.on && !m.ph) return;   // a regular encounter here already gives it
+        if (!m) out.set(id, (m = { id, on: false, when: new Set(), ph: kind }));
+        if (w) { if (!m.on) m.when.add(w); return; }
+        m.on = true; m.ph = kind;
+      };
+      const now = weatherAt(step, ch);
+      for (const id of phenomSpecies(kind, step.phenom, now).keys()) add(id);
+      for (const [w, pool] of Object.entries(step.phenom || {})) {
+        if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0) add(+id, w);
       }
     });
     return [...out.values()];
@@ -246,6 +273,26 @@
           if (e.on) { r.on = true; r.pct = Math.max(r.pct, e.pct || 0); } else (e.when || []).forEach((w) => r.when.add(w));
         }
       });
+      // Phenomenon-only spots, used where no regular encounter gives the species
+      steps.forEach((step) => {
+        const kind = phenomKind(step, ch);
+        if (!kind) return;
+        const add = (id, share, w) => {
+          if (!want.has(id)) return;
+          const list = map.get(id) || [];
+          let r = list.find((x) => x.ch === ch);
+          if (r && r.on && !r.ph) return;
+          if (!r) { r = { ch, on: false, pct: 0, when: new Set(), ph: kind }; list.push(r); map.set(id, list); }
+          if (w) { if (!r.on) r.when.add(w); return; }
+          r.on = true; r.ph = kind;
+          r.pct = 1 - (1 - r.pct) * (1 - phenomRun() * share);   // rough chance per run, far below any regular spot
+        };
+        const now = weatherAt(step, ch);
+        for (const [id, share] of phenomSpecies(kind, step.phenom, now)) add(id, share);
+        for (const [w, pool] of Object.entries(step.phenom || {})) {
+          if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0) add(+id, 0, w);
+        }
+      });
     }
     spotCache = { key, map };
     return map;
@@ -260,6 +307,34 @@
   }
   const cond = (k) => { try { const c = NS.DAYTIME.cond(k); return { icon: c.icon, name: tr(c.name) }; } catch { return { icon: '', name: k }; } };
   const weatherInfo = (k) => { try { const i = NS.WEATHER.info(k); return { key: k, icon: i.icon, name: tr(i.name) }; } catch { return { key: k, ...cond(k) }; } };
+
+  // ---------- Phenomena: rustling grass, dust clouds, passing shadows, rippling water ----------
+  // Every node of a run is fixed when the run starts. In a phenomenon region, a step with wild Pokémon
+  // may turn one of its wild nodes into a phenomenon (node.phenom); some of those are items instead.
+  // The species is only drawn when the battle starts: the kind's own species, the step's weather extras,
+  // or the step's usual Pokémon. Like the game's Pokédex, only the species a phenomenon adds are tracked.
+  const PH_ICON = (k) => `assets/ui/phenom-${k}.svg`;
+  const PH_EMPTY_RUNS = 100;   // runs without a matching phenomenon are common; pause only after this many
+  const PHENOM = () => { try { return NS.CONFIG?.PHENOMENA || null; } catch { return null; } };
+  function phenomKind(step, ch) {
+    const P = PHENOM();
+    if (!P || !step?.wild || !P.REGIONS?.includes(regionOfCh(ch))) return null;
+    return Object.entries(P.KINDS || {}).find(([, v]) => v?.bg?.includes(step.bg))?.[0] || null;
+  }
+  // Species a phenomenon of this kind can add, with their share of its encounters
+  function phenomSpecies(kind, extra, weather) {
+    const P = PHENOM();
+    const all = [...Object.entries(P?.KINDS?.[kind]?.pool || {}), ...Object.entries((weather && extra?.[weather]) || {})];
+    const total = all.reduce((a, [, w]) => a + (+w || 0), 0) || 1;
+    const out = new Map();
+    for (const [k, w] of all) if (/^\d+$/.test(k) && +w > 0) out.set(+k, (out.get(+k) || 0) + w / total);
+    return out;
+  }
+  // Average chance that one step's phenomenon is a wild one
+  const phenomRun = () => { const P = PHENOM(); return P ? ((+P.CHANCE?.[0] || 0) + (+P.CHANCE?.[1] || 0)) / 2 * (1 - (+P.ITEM || 0)) : 0; };
+  const phIcon = (k, cls = 'cc-phq') => (k ? `<img class="${cls}" src="${PH_ICON(k)}" alt="">` : '');
+  // True when the targets catchable here right now only come from phenomena
+  const onlyPhenom = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length > 0 && hit.every((s) => s.ph); };
 
   // Extra steps to play after the last target, picked once per run
   const runExtra = new WeakMap();
@@ -281,6 +356,9 @@
     hits.forEach((h, i) => { if (h.length) last = i; });
     return { adv, ch, nodes, cur, pools, hits, last, extra: extraFor(nodes) };
   }
+  // A run with no target at all replays right away; otherwise after the last target plus the extra steps
+  const replayAt = (r) => (r.last < 0 ? -1 : r.last + r.extra);
+  const emptyLimit = (phenomOnly) => (phenomOnly ? PH_EMPTY_RUNS : 5);
 
   // ---------- Queue planning ----------
   // Queue entries are { id, reg }: the species and the region it should be caught in
@@ -305,8 +383,8 @@
       if (!spots.length) continue;
       const best = spots.slice().sort((a, b) => b.pct - a.pct || a.ch - b.ch)[0];
       const here = spots.find((r) => r.ch === curCh);
-      const ch = here && here.pct >= best.pct * 0.5 ? curCh : best.ch;   // stay put unless another chapter is much better
-      return { pending, idx, pick: { id, ch } };
+      const spot = here && here.pct >= best.pct * 0.5 ? here : best;   // stay put unless another chapter is much better
+      return { pending, idx, pick: { id, ch: spot.ch, ph: spot.ph || null } };
     }
     return { pending, idx, pick: null };
   }
@@ -333,14 +411,14 @@
 
   function chapterTick(m) {
     if (!auto || !m || m.special || m.adv.paused || pausedByGuard || !m.targetNow) return;
-    const after = m.last + m.extra;
+    const after = replayAt(m);
     if (m.cur <= after) { if (m.last >= 0) emptyRuns = 0; status = T().willReplay(after + 1); return; }
     if (!onAdventure()) { status = T().waitScreen; return; }
-    const nodes = m.nodes, ch = m.ch;
+    const nodes = m.nodes, ch = m.ch, limit = emptyLimit(m.phOnly);
     schedule('restart', ch, () => {
       const r = runInfo(picks);
-      if (r.nodes !== nodes || r.ch !== ch || r.cur <= r.last + r.extra) return false;
-      if (r.last === -1 && ++emptyRuns > 5) { pausedByGuard = true; status = T().paused; return false; }
+      if (r.nodes !== nodes || r.ch !== ch || r.cur <= replayAt(r)) return false;
+      if (r.last === -1 && ++emptyRuns > limit) { pausedByGuard = true; status = T().paused; return false; }
       return true;
     });
   }
@@ -375,17 +453,17 @@
     // In the right chapter: replay after the last step that still has something from the queue
     const targets = queueTargetsIn(plan, ch);
     const r = runInfo(targets);
-    const after = r.last + r.extra;
+    const after = replayAt(r);
     status = T().qHunting(name, cname);
     if (r.cur <= after) { if (r.last >= 0) emptyRuns = 0; return; }
     if (!onAdventure()) { status = T().waitScreen; return; }
-    const nodes = r.nodes;
+    const nodes = r.nodes, limit = emptyLimit(!!plan.pick.ph);
     schedule('restart', ch, () => {
       const a = ADV();
       if (a.nodes !== nodes || a.chapter !== ch) return false;
       const rr = runInfo(targets);
-      if (rr.cur <= rr.last + rr.extra) return false;
-      if (rr.last === -1 && ++emptyRuns > 5) { skipUntil.set(id + ':' + ch, Date.now() + 10 * 60000); emptyRuns = 0; return false; }
+      if (rr.cur <= replayAt(rr)) return false;
+      if (rr.last === -1 && ++emptyRuns > limit) { skipUntil.set(id + ':' + ch, Date.now() + 10 * 60000); emptyRuns = 0; return false; }
       return true;
     });
   }
@@ -629,12 +707,16 @@
 #cc-panel .cc-off{margin-top:6px;padding-top:6px;border-top:1px dashed #252a3d}
 #cc-panel .cc-off .cc-mon{background:transparent;border-color:#252a3d}
 #cc-panel .cc-route{display:grid;grid-template-columns:repeat(14,1fr);gap:2px}
-#cc-panel .cc-n{height:20px;display:grid;place-items:center;border-radius:3px;background:#1c2030;color:#5b6482;font:14px/1 "Jersey 10",system-ui}
+#cc-panel .cc-n{position:relative;height:20px;display:grid;place-items:center;border-radius:3px;background:#1c2030;color:#5b6482;font:14px/1 "Jersey 10",system-ui}
 #cc-panel .cc-n.cc-catch{background:#333a52;color:#c3c9d8}
 #cc-panel .cc-n.cc-hit{background:#f4c430;color:#141826}
 #cc-panel .cc-n.cc-past{opacity:.35}
 #cc-panel .cc-n.cc-cur{outline:1px solid #eef1f8;outline-offset:1px}
 #cc-panel .cc-n.cc-end{box-shadow:inset 0 -2px 0 #4cc96a}
+#cc-panel .cc-n .cc-phi{position:absolute;top:-5px;right:-4px;width:11px;height:11px;pointer-events:none}
+#cc-panel .cc-n .cc-phi.cc-phx{opacity:.4}
+#cc-panel .cc-mon .cc-ph{position:absolute;left:2px;bottom:2px;width:11px;height:11px}
+#cc-panel .cc-qn small img.cc-phq{width:11px;height:11px;vertical-align:-1px;margin-right:3px}
 #cc-panel .cc-sum{margin-top:6px;font-size:12px}
 #cc-panel .cc-sum b{color:#f4c430;font-weight:600}
 #cc-panel .cc-empty{font-size:12px;color:#9aa3bb;padding:4px 0}
@@ -942,8 +1024,9 @@
   const monCell = (s, targets) => {
     const tgt = targets.has(s.id), got = caughtHere(s.id);
     const w = !s.on && s.when.size ? [...s.when].map((k) => cond(k).icon).join('') : '';
-    const tip = `${nameOf(s.id)} · ${got ? T().caught : T().uncaught}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
-    return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
+    const ph = s.ph ? ` · ${T().phenom} · ${T().phKinds[s.ph] || s.ph} · ${T().rare}` : '';
+    const tip = `${nameOf(s.id)} · ${got ? T().caught : T().uncaught}${ph}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
+    return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${phIcon(s.ph, 'cc-ph')}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
   };
 
   function chapterHTML() {
@@ -956,6 +1039,7 @@
     const targets = qauto ? queueTargetsIn(lastPlan || queuePlan(), ch) : picks;
     const r = runInfo(targets);
     const targetNow = species.some((s) => s.on && targets.has(s.id));
+    const phOnly = onlyPhenom(species, targets);
     let phase = null;
     try { const p = NS.DAYTIME.phase(); phase = { icon: p.icon, name: tr(p.name) }; } catch {}
     const wKey = weatherAt(r.nodes[r.cur], ch);
@@ -969,17 +1053,20 @@
     const mons = `<div class="cc-sec"><div class="cc-mons">${now.map((s) => monCell(s, targets)).join('')}</div>
 ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s) => monCell(s, targets)).join('')}</div>` : ''}</div>`;
 
-    const end = (qauto || auto) && targetNow ? r.last + r.extra : -2;
+    const end = (qauto || auto) && targetNow ? replayAt(r) : -2;
     const cells = r.nodes.map((n, i) => {
       const catchable = CATCH_TYPES.has(n.type) && r.pools[i].some((e) => e.on);
       const hit = r.hits[i].length > 0;
+      // A phenomenon shows from the start of the run: wild (bright icon) or an item (faded icon)
+      const ph = typeof n.phenom === 'string' && n.phenom ? n.phenom : null;
       const cls = `cc-n${catchable ? ' cc-catch' : ''}${hit ? ' cc-hit' : ''}${i < r.cur ? ' cc-past' : ''}${i === r.cur ? ' cc-cur' : ''}${i === end ? ' cc-end' : ''}`;
-      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${hit ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
-      return `<span class="${cls}" title="${esc(tip)}">${i + 1}</span>`;
+      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${hit ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
+      return `<span class="${cls}" title="${esc(tip)}">${i + 1}${ph ? phIcon(ph, n.type === 'wild' ? 'cc-phi' : 'cc-phi cc-phx') : ''}</span>`;
     }).join('');
     let sum;
     if (!targets.size) sum = t.noPicks;
     else if (!targetNow) sum = t.noneChapter;
+    else if (r.last < 0 && phOnly) sum = t.noPhenom;
     else if (r.last < r.cur) sum = t.noneAhead;
     else if (r.last === r.cur) sum = `<b>${t.lastHere}</b>`;
     else sum = `<b>${t.last(r.last + 1, r.last - r.cur)}</b>`;
@@ -1002,11 +1089,11 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       else {
         const spots = plan.idx.get(id) || [];
         const on = spots.filter((r) => r.on).sort((a, b) => b.pct - a.pct);
-        if (id === active) { line = `<small class="cc-hunt">▶ ${esc(chapterName(plan.pick.ch))}</small>`; cls = ' cc-active'; tip = t.qActive(chapterName(plan.pick.ch)); }
-        else if (on.length) { line = `<small class="cc-ok">${esc(chapterName(on[0].ch))}</small>`; tip = t.qNow(chapterName(on[0].ch)); }
+        if (id === active) { line = `<small class="cc-hunt">▶ ${phIcon(plan.pick.ph)}${esc(chapterName(plan.pick.ch))}</small>`; cls = ' cc-active'; tip = plan.pick.ph ? t.qPhenom(t.phKinds[plan.pick.ph] || plan.pick.ph, chapterName(plan.pick.ch)) : t.qActive(chapterName(plan.pick.ch)); }
+        else if (on.length) { line = `<small class="cc-ok">${phIcon(on[0].ph)}${esc(chapterName(on[0].ch))}</small>`; tip = on[0].ph ? t.qPhenom(t.phKinds[on[0].ph] || on[0].ph, chapterName(on[0].ch)) : t.qNow(chapterName(on[0].ch)); }
         else if (spots.length) {
           const sp = spots[0];
-          line = `<small>${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(chapterName(sp.ch))}</small>`;
+          line = `<small>${phIcon(sp.ph)}${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(chapterName(sp.ch))}</small>`;
           tip = t.qNeed([...sp.when].map((k) => cond(k).name).join(' / '), chapterName(sp.ch));
         } else { line = '<small>—</small>'; tip = t.qNowhere; }
       }
@@ -1056,7 +1143,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
           const adv = ADV();
           const species = special(adv) ? [] : chapterSpecies(adv.chapter);
           const r = runInfo(picks);
-          chapterTick({ ...r, special: special(adv), targetNow: species.some((s) => s.on && picks.has(s.id)) });
+          chapterTick({ ...r, special: special(adv), targetNow: species.some((s) => s.on && picks.has(s.id)), phOnly: onlyPhenom(species, picks) });
         }
       } catch (err) { /* keep the panel alive if the game changes shape */ }
     }
