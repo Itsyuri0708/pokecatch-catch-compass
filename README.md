@@ -106,6 +106,11 @@ Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
 
+## v2.6.2 compatibility
+
+- Verified the encounter tables, chapter replay/switch interfaces, roaming state and module-table capture against game v0.5.1922 (`01dd294b96`, `app.f0f2fa4e23.js`). Only the supported-build gate changed; queue and replay behavior are unchanged.
+- Unknown builds still stay disabled. This is a compatibility update, not an anti-detection change: browser hooks, identifiers, game checks and reporting are untouched, and server-side enforcement cannot be verified from the public client.
+
 ## v2.6.1 fixes
 
 - Replay targets now use the same capture eligibility as queue planning. With auto capture off, ordinary Pokémon no longer extend a roamer hunt's replay point. A pending replay rechecks eligibility if capture is enabled during its delay.
@@ -139,7 +144,7 @@ Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra depen
 
 ## How it works
 
-**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.1921: `window.BUILD === '4821cb9322'` and `https://pokecatch-online.app/bundle/app.c6e894e455.js`, with either no query or `?r=4821cb9322`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
+**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.1922: `window.BUILD === '01dd294b96'` and `https://pokecatch-online.app/bundle/app.f0f2fa4e23.js`, with either no query or `?r=01dd294b96`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
 
 After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, phenomenon settings, clock and weather system, and reads phenomena from the nodes of the current run. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
 
