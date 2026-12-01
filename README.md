@@ -81,12 +81,22 @@ Both switches are off until you turn them on. Saved switch settings are kept, bu
 
 | Switch | What it does |
 | --- | --- |
-| **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, and pauses after 5 runs in a row with no target (100 when the targets only come from phenomena). |
+| **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, even if that species is also queued. Allows up to 5 consecutive empty-run replays (100 for phenomenon-only targets), then pauses if the next run is still empty. |
 | **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now, replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
 
-Every move waits 1.5 to 4 seconds, only happens on the Adventure screen, and comes after a random **N–M** extra steps past the last target. A run with no target at all replays right away. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while the game is not paused or catching up. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
-**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while a hunt is running in an older chapter, Catch Compass points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run.
+**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
+
+## v2.4.1 fixes
+
+- Cancel or reject stale replay/chapter-switch tasks after pauses, target edits, captures or run changes.
+- Stop chapter automation on capture even when the same species is also in the queue; preserve stop conditions when handing off to background loops.
+- Keep empty-run pause status visible. Respect whole-route day/night restrictions in chapter and queue lists, showing unavailable species with their condition.
+- A free roaming Pokémon takes precedence over regular and phenomenon encounters on its node.
+
+Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra dependencies). These cover automation state transitions and encounter selection, not server detection or account safety.
+
 
 ## How it works
 
