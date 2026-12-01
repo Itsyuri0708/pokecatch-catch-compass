@@ -56,7 +56,7 @@ The top of every tab shows the same **current run** card, so switching tabs neve
 
 Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in (a roaming legendary to its own region), and the queue never crosses regions.
 
-The preview is read-only and assumes you continue along this run. It recalculates from the current encounter counter, time, weather, Pokédex and boosts; a catch, buff expiry, time change or route switch can change later results. It does not advance the counter, start a battle, simulate the run or write the save. Evolution percentages are conditional on the predicted base encounter, not the whole route's spawn rates. It does not predict capture success or shiny status. Yellow route marks still mean a target is in the encounter pool, not that it will definitely appear; automation continues to use those pools, never the forecast.
+The preview is read-only and assumes you continue along this run. It recalculates from the current encounter counter, time, weather, Pokédex and boosts; a catch, buff expiry, time change or route switch can change later results. It does not advance the counter, start a battle, simulate the run or write the save itself. It reads the weather through the game's own lookup; like the game's weather refresh every 30 seconds, that lookup lets the game move a roaming legendary whose time is up, at most 30 seconds before the game's own refresh would. Evolution percentages are conditional on the predicted base encounter, not the whole route's spawn rates. It does not predict capture success or shiny status. Yellow route marks still mean a target is in the encounter pool, not that it will definitely appear; automation continues to use those pools, never the forecast.
 
 ## Reading the panel
 
@@ -109,6 +109,15 @@ Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
 
+Your original loops are saved under `cc-loopsBackup` together with the trainer they belong to. They are put back only for that trainer, and only while the loops are still the one Catch Compass set; if you changed them yourself in the meantime, yours stay. If you close the tab while it is hidden, or the next load is an unsupported build, the ↻ stays on that chapter until Catch Compass runs on a supported build again or you turn it off on the map.
+
+## v2.7.1 fixes
+
+- Security review. Save data and stored settings are checked before use: sprite paths take numeric ids only and phenomenon icons only the game's own kinds, so a crafted or imported save cannot inject markup into the panel. Malformed settings fall back to their defaults instead of breaking replays or the panel.
+- The background loop backup now records its trainer and the loop the handoff set, and is put back only under the conditions above. It no longer overwrites loops you changed yourself, or another save's. A backup left by v2.7.0 is put back only while a single loop is set.
+- Language files are fetched only from the game's own origin, using the game's language list, and names stay available when storage is full. The module-table hook can no longer throw into the game's `Object.freeze` call.
+- Reviewed the game's checks and reporting in v0.5.20 in full. Every 5 seconds the game checks that its clock and timer functions are native and writes any failure into the save. Every 5 minutes it reports session statistics: play time, Pokédex and badge counts, trainer tag and feed events. Cloud requests carry their reason, and the server can send a warning that names a tool and sets a ban date. Catch Compass changes none of these. An isolated test on v0.5.20 recorded no integrity flag and no warning, but the server's criteria are not visible from the client, so this is no guarantee against detection or bans.
+
 ## v2.7.0 changes
 
 - Added a read-only encounter preview to the shared run card, including deterministic ordinary/phenomenon draws, fixed encounters, roamers and conditional evolution probabilities. It handles an ongoing battle without consuming its encounter number again, and recalculates as conditions change.
@@ -148,7 +157,7 @@ Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while
 - Keep empty-run pause status visible. Respect whole-route day/night restrictions in chapter and queue lists, showing unavailable species with their condition.
 - A free roaming Pokémon takes precedence over regular and phenomenon encounters on its node.
 
-Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra dependencies). These cover automation state transitions and encounter selection, not server detection or account safety.
+Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra dependencies). These cover automation state transitions, encounter selection and input validation, not server detection or account safety.
 
 
 ## How it works
@@ -161,9 +170,11 @@ After this check passes, Catch Compass watches for Poke'Catch to gather its modu
 
 ## Privacy
 
-- **No direct save edits.** It only reads the running game's state. What it changes goes through the game's own controls: which chapter you play, and while the tab is hidden, the chapter loop, which it puts back when you return.
-- **Own keys only.** Settings and the queue live under `cc-*` keys. Pokémon names are cached under `eggq-names-*`, shared with Egg Stargazing.
-- **No third parties.** Pokémon names come from the game's own language files on the same site. No analytics, no external requests.
+- **No direct save edits.** It reads the running game's state and writes nothing to the save itself. What it changes goes through the game's own controls: which chapter you play, and while the tab is hidden, the chapter loop, which it puts back when you return. The preview's weather lookup can let the game move an overdue roamer, as described above.
+- **Own keys only.** Settings and the queue live under `cc-*` keys. Pokémon names are cached under `eggq-names-*`, shared with Egg Stargazing. It reads the game's language setting (`pokecatch.lang`) to pick its own default.
+- **Untrusted input.** Save data, including imported saves, and stored settings are checked before they reach the panel or the automation; anything malformed is skipped or falls back to its default.
+- **Same site only.** Pokémon names come from the game's own language files. When the panel's language is not the one the game loaded, it downloads that file from the game's own list, and only from `pokecatch-online.app`. Sprites and icons are the game's own images. No analytics, no other hosts.
+- **Debug flag.** With `cc-debug` set to `1` in this site's storage, the game's module table is exposed as `window.__ccNS` for development. Any script on the page could then reach the game's internals, so leave it unset.
 - **Scoped.** `@grant none`, and it only runs on `pokecatch-online.app` and `pokecatch-online.pages.dev`.
 
 ## Notes
@@ -171,7 +182,7 @@ After this check passes, Catch Compass watches for Poke'Catch to gather its modu
 - Events, leagues, the tower and legend zones are not tracked.
 - No button or panel after a game update? Unknown builds deliberately stay disabled until a compatible Catch Compass update arrives. Keep using the same install link above; your manager receives updates there. If the script was installed or injected after the game loaded, refresh so it can start before the main script. The browser console shows the rejection reason in English and Chinese; no warning appears inside the game.
 - It relies on the game's internals. If a supported build still fails after refreshing, please [open an issue](https://github.com/SeaL773/pokecatch-catch-compass/issues).
-- The guard checks build and script-URL/hash metadata, not the executed response bytes cryptographically. A server-side rewrite keeping the same filename and `BUILD` cannot be detected. The game can record browser modifications and extensions; this is not an undetectability guarantee. The script does not change the game's checks or clear existing records.
+- The guard checks build and script-URL/hash metadata, not the executed response bytes cryptographically. A server-side rewrite keeping the same filename and `BUILD` cannot be detected. The game can record browser modifications and extensions; this is not an undetectability guarantee. The script does not change the game's checks or clear existing records. Automation does not hide what it does: chapter changes, replays and catches end up in the save and in the session statistics the game reports.
 
 ## License
 

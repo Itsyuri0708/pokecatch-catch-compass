@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.7.0
+// @version      2.7.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -103,10 +103,15 @@
   Object.freeze = new Proxy(Object.freeze, {
     apply(target, receiver, args) {
       const result = Reflect.apply(target, receiver, args);
-      if (listening && isNamespace(result)) {
-        NS = result;
-        listening = false;
-        try { if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS; } catch {}
+      // The game's freeze already succeeded: nothing in this check may throw into its call
+      if (listening) {
+        try {
+          if (isNamespace(result)) {
+            NS = result;
+            listening = false;
+            if (localStorage.getItem('cc-debug') === '1') window.__ccNS = NS;
+          }
+        } catch {}
       }
       return result;
     },
@@ -192,17 +197,26 @@
   const store = {
     get: (k, d) => { try { const v = localStorage.getItem('cc-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set: (k, v) => { try { localStorage.setItem('cc-' + k, JSON.stringify(v)); } catch {} },
+    del: (k) => { try { localStorage.removeItem('cc-' + k); } catch {} },
   };
+  // Stored values reach timers and markup: anything malformed falls back to the default
+  const oneOf = (v, list, d) => (list.includes(v) ? v : d);
+  const clampExtra = (v, d) => { const n = Math.floor(+v); return Number.isFinite(n) ? Math.max(0, Math.min(20, n)) : d; };
+  const idList = (v) => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isInteger(n) && n > 0) : []);
+  const queueList = (v) => (Array.isArray(v) ? v.flatMap((e) => (e && typeof e === 'object'
+    ? (Number.isInteger(+e.id) && +e.id > 0 && typeof e.reg === 'string' ? [{ id: +e.id, reg: e.reg }] : [])
+    : (Number.isInteger(+e) && +e > 0 ? [+e] : []))) : []);
   const gameLang = (() => { try { return localStorage.getItem('pokecatch.lang'); } catch { return null; } })();
-  let lang = store.get('lang', /^zh/.test(gameLang || navigator.language) ? 'zh' : 'en');
-  let tab = store.get('tab', 'chapter');
-  let picks = new Set(store.get('picks', []));
-  let queue = store.get('queue', []);
-  let auto = store.get('auto', false);
-  let qauto = store.get('qauto', false);
-  let extraMin = store.get('extraMin', 0);
-  let extraMax = store.get('extraMax', 2);
-  let previewOpen = store.get('previewOpen', true);
+  const defaultLang = /^zh/.test(gameLang || navigator.language) ? 'zh' : 'en';
+  let lang = oneOf(store.get('lang', defaultLang), ['zh', 'en'], defaultLang);
+  let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'roam'], 'chapter');
+  let picks = new Set(idList(store.get('picks', [])));
+  let queue = queueList(store.get('queue', []));
+  let auto = store.get('auto', false) === true;
+  let qauto = store.get('qauto', false) === true;
+  let extraMin = clampExtra(store.get('extraMin', 0), 0);
+  let extraMax = clampExtra(store.get('extraMax', 2), 2);
+  let previewOpen = store.get('previewOpen', true) !== false;
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
   const T = () => TEXT[lang];
@@ -367,7 +381,8 @@
   }
   // Average chance that one step's phenomenon is a wild one
   const phenomRun = () => { const P = PHENOM(); return P ? ((+P.CHANCE?.[0] || 0) + (+P.CHANCE?.[1] || 0)) / 2 * (1 - (+P.ITEM || 0)) : 0; };
-  const phIcon = (k, cls = 'cc-phq') => (k ? `<img class="${cls}" src="${PH_ICON(k)}" alt="">` : '');
+  // Only the game's own phenomenon kinds become an icon path
+  const phIcon = (k, cls = 'cc-phq') => (k && Object.hasOwn(PHENOM()?.KINDS || {}, k) ? `<img class="${cls}" src="${PH_ICON(k)}" alt="">` : '');
   // True when the targets catchable here right now only come from phenomena
   const onlyPhenom = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length > 0 && hit.every((s) => s.ph); };
 
@@ -584,7 +599,7 @@
     if (legacyRoamLock != null && ROAM()) {
       const id = +legacyRoamLock, reg = ROAM().GROUPS?.find((g) => g.ids?.includes(id))?.regions?.[0];
       legacyRoamLock = null;
-      for (const k of ['roamLock', 'roamFrom', 'roamReturn']) localStorage.removeItem('cc-' + k);
+      for (const k of ['roamLock', 'roamFrom', 'roamReturn']) store.del(k);
       if (reg) {
         queue = [{ id, reg }, ...queue.filter((e) => !(typeof e === 'object' && e.id === id && e.reg === reg))];
         qauto = true; store.set('qauto', true);
@@ -859,6 +874,9 @@
     } else if (auto && !pausedByGuard && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
     return ch != null && ch !== (adv.unlocked | 0) ? ch : null;
   }
+  // Chapters the game can loop; a stored list is filtered before it reaches toggleLoop
+  const chapterList = (v) => (Array.isArray(v) ? v.filter((c) => Number.isInteger(c) && c >= 0 && c < NS.STORY.CHAPTERS.length) : null);
+  const trainerKey = () => { const t = NS.Game.S.trainer; return t ? `${t.since ?? ''}:${t.id ?? ''}` : ''; };
   function setLoops(list) {
     const A = NS.Adventure;
     for (const c of [...(ADV().loops || [])]) if (!list.includes(c)) A.toggleLoop(c);
@@ -871,7 +889,14 @@
     let ch = null;
     try { ch = huntingChapter(); } catch {}
     if (ch == null) return;
-    try { store.set(LOOP_KEY, [...(ADV().loops || [])]); setLoops([ch]); } catch {}
+    try { store.set(LOOP_KEY, { who: trainerKey(), loops: [...(ADV().loops || [])], set: [ch] }); setLoops([ch]); } catch {}
+  }
+  // A backup belongs to one trainer and is applied only while the loops are still what the hunt set.
+  // Up to v2.7.0 it was a bare list: restore that only while a single hunt loop is still set.
+  function backupFits(backup, loops) {
+    if (Array.isArray(backup)) return loops.length === 1;
+    return !!backup && typeof backup === 'object' && backup.who === trainerKey() && Array.isArray(backup.set) &&
+      loops.length === backup.set.length && loops.every((c) => backup.set.includes(c));
   }
   let restoring = false;
   async function restoreLoops() {
@@ -885,7 +910,11 @@
       if (!C || !(C.held || C.pending || C.busy)) break;
       await new Promise((r) => setTimeout(r, 500));
     }
-    try { setLoops(backup); localStorage.removeItem('cc-' + LOOP_KEY); } catch {}
+    try {
+      const loops = chapterList(Array.isArray(backup) ? backup : backup.loops);
+      if (loops && backupFits(backup, ADV().loops || [])) setLoops(loops);
+      store.del(LOOP_KEY);
+    } catch {}
     restoring = false;
     tick(true);
   }
@@ -906,15 +935,13 @@
       if (c && Object.keys(c).length > 100) { nameDict[l] = c; return Promise.resolve(); }
     } catch {}
     if (loading[l]) return loading[l];
-    const srcs = [...document.scripts].map((s) => s.src);
-    const boot = srcs.find((s) => /boot\.js/.test(s));
-    const app = srcs.find((s) => /bundle\/app\./.test(s));
-    if (!boot || !app) return Promise.resolve();   // game bundles not on the page yet; a later render tries again
+    // The game's boot script lists its language files; fetch one only from the game's own origin
+    const src = window.LANG_FILES?.[key]?.[0];
+    let url = null;
+    try { url = typeof src === 'string' ? new URL(src, location.href) : null; } catch {}
+    if (!url || url.origin !== location.origin) return Promise.resolve();   // list not on the page yet; a later render tries again
     return (loading[l] = (async () => {
-      const bt = await fetch(boot).then((r) => r.text());
-      const file = (bt.match(new RegExp(`lang-${key.replace('-', '\\-')}\\.[0-9a-f]+\\.js`)) || [])[0];
-      if (!file) return;
-      const txt = await fetch(app.replace(/app\.[^/]+$/, file)).then((r) => r.text());
+      const txt = await fetch(url.href).then((r) => r.text());
       const out = {};
       const st = txt.indexOf('pokemon:{');
       if (st < 0) return;
@@ -926,8 +953,8 @@
         try { out[mm[1]] = JSON.parse(`"${mm[2]}"`); } catch {}
         lastI = mm.index;
       }
-      localStorage.setItem('eggq-names-' + key, JSON.stringify(out));
       nameDict[l] = out;
+      try { localStorage.setItem('eggq-names-' + key, JSON.stringify(out)); } catch {}
     })().catch(() => {}));
   }
   const baseId = (id) => (id >= 10000 ? Math.floor(id / 100) : id);
@@ -981,7 +1008,7 @@
       else crop(src).then((s) => paint(img, s));
     });
   }
-  const spr = (id, w = 30, h = 26) => `<img data-spr="assets/pokemon/${id}.png" data-w="${w}" data-h="${h}" alt="">`;
+  const spr = (id, w = 30, h = 26) => (Number.isInteger(+id) && +id > 0 ? `<img data-spr="assets/pokemon/${+id}.png" data-w="${w}" data-h="${h}" alt="">` : '');
 
   // ---------- UI ----------
   const ICON = { ball: 'assets/items/poke-ball.png' };
@@ -1191,7 +1218,7 @@
 
     els.auto.addEventListener('change', () => { auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0; if (auto) notice = ''; store.set('auto', auto); syncControls(); tick(true); });
     els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
-    const clampNum = (el) => Math.max(0, Math.min(20, Math.floor(+el.value || 0)));
+    const clampNum = (el) => clampExtra(el.value, 0);
     const onExtra = () => {
       extraMin = clampNum(els.min); extraMax = clampNum(els.max);
       store.set('extraMin', extraMin); store.set('extraMax', extraMax);

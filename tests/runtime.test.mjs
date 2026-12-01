@@ -141,7 +141,7 @@ test('background: disabled auto capture does not hand off queue hunting', () => 
 });
 test('background: active hunt still hands off and preserves original loops', () => {
   const g = game(); g.run('tick(); onHide()');
-  assert.deepEqual(g.adv.loops, [0]); assert.equal(g.values.get('cc-loopsBackup'), '[2]'); assert.equal(g.timers.size, 0);
+  assert.deepEqual(g.adv.loops, [0]); assert.deepEqual(JSON.parse(g.values.get('cc-loopsBackup')).loops, [2]); assert.equal(g.timers.size, 0);
 });
 test('day-only route and its phenomena are unavailable at night, without dropping conditions', () => {
   const g = game(); g.phase('night');
@@ -236,7 +236,7 @@ test('a roaming lock saved by v2.5 becomes the first queue entry with the queue 
 });
 test('queue roamer: background hands its chapter to the game loop', () => {
   const g = roamQueue(); g.adv.chapter = 1; g.run('onHide()');
-  assert.deepEqual(g.adv.loops, [1]); assert.equal(g.values.get('cc-loopsBackup'), '[2]');
+  assert.deepEqual(g.adv.loops, [1]); assert.deepEqual(JSON.parse(g.values.get('cc-loopsBackup')).loops, [2]);
 });
 
 const ordinaryNode = { type: 'wild', name: 'Cave', bg: 'cave', species: [1] };
@@ -378,4 +378,65 @@ test('preview: unsupported adventures and broken inputs do not manufacture a pre
   const g = previewGame(); g.ns.Game.fixedRoll = () => { throw new Error('unavailable'); };
   const r = g.run('encounterPreview()[0]'); assert.equal(r.kind, 'unknown'); assert.deepEqual(Array.from(r.entries), []);
   g.adv.event = {}; assert.deepEqual(Array.from(g.run('encounterPreview()')), []);
+});
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+test('background: a loop backup is restored only for the same trainer and untouched hunt loops', async () => {
+  const hidden = () => { const g = game(); g.state.trainer = { since: 1, id: 2 }; g.run('tick(); onHide()'); assert.deepEqual(g.adv.loops, [0]); return g; };
+  const restore = async (g) => { g.run('restoreLoops()'); g.fire(); await settle(); assert.equal(g.values.has('cc-loopsBackup'), false); };
+  let g = hidden(); await restore(g); assert.deepEqual(g.adv.loops, [2]);
+  g = hidden(); g.adv.loops = [0, 1]; await restore(g); assert.deepEqual(g.adv.loops, [0, 1]);
+  g = hidden(); g.state.trainer = { since: 3, id: 4 }; await restore(g); assert.deepEqual(g.adv.loops, [0]);
+});
+test('background: a v2.7.0 loop backup is restored only while a single hunt loop is set', async () => {
+  for (const [loops, want] of [[[0], [2]], [[0, 1], [0, 1]]]) {
+    const g = game({ stored: { 'cc-loopsBackup': '[2]' } }); g.adv.loops = loops;
+    g.run('restoreLoops()'); g.fire(); await settle();
+    assert.deepEqual(g.adv.loops, want); assert.equal(g.values.has('cc-loopsBackup'), false);
+  }
+});
+test('stored settings: malformed values fall back instead of driving replays or markup', () => {
+  const g = game({ stored: {
+    'cc-extraMin': '"x"', 'cc-extraMax': '{}', 'cc-picks': '5', 'cc-queue': '{"id":1}', 'cc-lang': '"constructor"',
+    'cc-tab': '"__proto__"', 'cc-previewOpen': '"\\" onfocus=\\"x"', 'cc-auto': '"false"',
+  } });
+  assert.deepEqual(Array.from(g.run('[extraMin, extraMax, lang, tab, previewOpen, auto, picks.size, queue.length]')),
+    [0, 2, 'zh', 'chapter', true, false, 0, 0]);
+  const h = game({ queueMode: true, stored: { 'cc-queue': '[529,"x",{"id":"25","reg":"unova"},{"id":3},null]' } });
+  assert.deepEqual(JSON.parse(h.run('JSON.stringify(queue.map((e) => typeof e === "object" ? e.id : e))')), [529, 25]);
+});
+test('markup helpers: unknown phenomenon kinds and non-numeric ids add no attributes', () => {
+  const g = game();
+  assert.match(g.run('phIcon("dust")'), /phenom-dust\.svg/);
+  assert.equal(g.run(`phIcon('x" onerror="alert(1)')`), '');
+  const ctx = vm.createContext({});
+  vm.runInContext(source.slice(source.indexOf('  const spr = '), source.indexOf('  // ---------- UI ----------')), ctx);
+  assert.match(vm.runInContext('spr(25)', ctx), /assets\/pokemon\/25\.png/);
+  assert.equal(vm.runInContext(`spr('1" onerror="alert(1)')`, ctx), '');
+});
+test('module capture never throws into the game freeze call', () => {
+  const hook = source.slice(source.indexOf('  let NS = null, listening = true;'), source.indexOf('  // ---------- Text ----------'));
+  const ctx = vm.createContext({ localStorage: { getItem: () => null }, window: {} });
+  vm.runInContext(`${hook}; globalThis.captured = () => NS;`, ctx);
+  const freeze = vm.runInContext('Object.freeze', ctx);
+  const hostile = vm.runInContext('new Proxy({}, { has() { throw new Error("hostile"); } })', ctx);
+  assert.equal(freeze(hostile), hostile);
+  const ns = vm.runInContext('({ STORY: {}, Adventure: {}, Game: {}, DAYTIME: {}, WEATHER: {} })', ctx);
+  freeze(ns); assert.equal(vm.runInContext('captured()', ctx), ns);
+});
+test('names: language files are fetched only from the game origin, even when caching fails', async () => {
+  const names = source.slice(source.indexOf('  // ---------- Pokémon names,'), source.indexOf('  // ---------- Static sprites'));
+  for (const [file, fetches] of [['https://evil.example/bundle/lang-en.1.js', 0], ['https://pokecatch-online.app/bundle/lang-en.1.js', 1]]) {
+    const fetched = [];
+    const ctx = vm.createContext({
+      URL, lang: 'en', window: { LANG_FILES: { en: [file] } },
+      location: { href: 'https://pokecatch-online.app/', origin: 'https://pokecatch-online.app' },
+      localStorage: { getItem: () => null, setItem: () => { throw new Error('quota'); } },
+      fetch: async (url) => { fetched.push(url); return { text: async () => 'pokemon:{25:["Pikachu"]}' }; },
+    });
+    vm.runInContext(names, ctx);
+    await vm.runInContext('loadNames("en")', ctx);
+    assert.equal(fetched.length, fetches);
+    assert.equal(vm.runInContext('rawName(25)', ctx), fetches ? 'Pikachu' : '#25');
+  }
 });
