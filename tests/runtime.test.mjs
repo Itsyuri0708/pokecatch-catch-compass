@@ -22,6 +22,7 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
   const day = { kind: 'route', name: 'White Forest', bg: 'forest', day: true, wild: 2, species: [333] };
   let phase = 'day';
   const ns = {
+    EVOLUTIONS: {}, ENCOUNTERS: {}, HABITATS: {}, FORMS: { baseOf: id => id },
     Game: { S: state, time: () => Date.now(), inDex: id => !!state.dex[id], save: () => calls.push(['save']) },
     App: { current: 'adventure' }, CatchUp: { held: false, pending: false, busy: false },
     STORY: {
@@ -305,4 +306,76 @@ test('queue: incidental ordinary targets do not shorten the phenomenon-only guar
   assert.equal(g.calls.length, 100);
   g.run('tick()'); assert.match(g.frames.at(-1), /正在抓1 ·/);
   g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 0]);
+});
+
+function previewGame() {
+  const g = game();
+  Object.assign(g.ns.Game, { fixedRoll: () => .4, buffMult: () => 1, tierOf: () => ({ key: 'normal' }),
+    caughtHere: () => false, capFor: () => 0, isLegend: () => false, DEX: {}, PREVO: {} });
+  Object.assign(g.ns.CONFIG, { STAGE_ODDS: [70, 25, 5], MAX_LEVEL: 100, CONDITIONAL_WILD: { RULES: [] } });
+  Object.assign(g.ns.STORY, { regionOf: () => ({ key: 'unova', dex: [1, 649] }), firstChapterOf: () => 0, RARE_WILD: {} });
+  Object.assign(g.ns.DAYTIME, { indoorNode: () => false });
+  Object.assign(g.ns.WEATHER, { encounterMult: () => 1 });
+  g.ns.Adventure.habitatKey = n => n.habitat;
+  g.adv.nodes = [{ type: 'wild', species: [1], lv: [20, 20] }];
+  return g;
+}
+test('preview: original encounter order and per-entry levels determine the expected species', () => {
+  const g = previewGame();
+  g.adv.nodes[0].pool = [{ id: 20, w: 1, min: 5, max: 5 }, { id: 1, w: 3, min: 8, max: 8 }];
+  g.ns.Game.fixedRoll = () => .1;
+  const r = g.run('encounterPreview()[0]');
+  assert.equal(r.entries[0].id, 20); assert.equal(r.level, 5); assert.equal(r.kind, 'guess');
+});
+test('preview: habitat display sorting is reversed before the deterministic draw', () => {
+  const g = previewGame(); g.adv.nodes[0].habitat = 'test'; g.ns.HABITATS.test = { base: { 1: 1, 20: 9 } };
+  g.ns.Adventure.zonePool = () => [{ id: 20, w: 9, min: 8, max: 8, on: true }, { id: 1, w: 1, min: 5, max: 5, on: true }];
+  g.ns.Game.fixedRoll = () => .05;
+  const r = g.run('encounterPreview()[0]'); assert.equal(r.entries[0].id, 1); assert.equal(r.level, 5);
+});
+test('preview: evolution stays probabilistic, weighted by active buffs', () => {
+  const g = previewGame(); g.ns.EVOLUTIONS[1] = [{ to: 2, level: 16 }];
+  g.ns.Game.tierOf = id => ({ key: id === 2 ? 'rare' : 'normal' }); g.ns.Game.buffMult = k => k === 'rare' ? 2 : 1;
+  const r = g.run('encounterPreview()[0]');
+  assert.deepEqual(Array.from(r.entries, e => e.id), [1, 2]);
+  assert.ok(Math.abs(r.entries[0].p - 70 / 120) < 1e-12);
+  assert.ok(Math.abs(r.entries[1].p - 50 / 120) < 1e-12);
+});
+test('preview: ongoing battle, roamer and static nodes do not consume another wild number', () => {
+  const g = previewGame(), numbers = []; g.state.wildN = 9;
+  const wild = { type: 'wild', species: [1], lv: [20, 20] };
+  g.adv.nodes = [wild, { ...wild, roamer: 641 }, { type: 'static', id: 25, level: 5 }, { ...wild }];
+  g.adv.battle = { kind: 'wild', wk: 8, enemies: [{ id: 20, level: 18 }] };
+  g.ns.Game.fixedRoll = (key, n) => { numbers.push(n); return .4; };
+  const before = JSON.stringify(g.state), rows = g.run('encounterPreview()');
+  assert.deepEqual(Array.from(rows, r => r.kind), ['known', 'known', 'known', 'guess']);
+  assert.deepEqual(Array.from(rows, r => r.entries[0].id), [20, 641, 25, 1]);
+  assert.deepEqual(numbers, [9, 9]); assert.equal(JSON.stringify(g.state), before); assert.deepEqual(g.calls, []);
+});
+test('preview: missing wild counter is derived without initializing the game save', () => {
+  const g = previewGame(), numbers = []; g.state.stats = { battles: 17 };
+  g.ns.Game.fixedRoll = (key, n) => { numbers.push(n); return .4; };
+  g.run('encounterPreview()'); assert.deepEqual(numbers, [17, 17]); assert.equal('wildN' in g.state, false);
+});
+test('preview: phenomenon draw accounts for the initial level roll and local branch', () => {
+  const g = previewGame(); g.adv.nodes[0].phenom = 'dust';
+  const slots = [];
+  g.ns.Game.fixedRoll = (key, n, slot) => { slots.push(slot); return slot === 2 ? .2 : .4; };
+  assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
+  assert.deepEqual(slots, [0, 1, 2, 3, 4]);
+  g.ns.Game.fixedRoll = (key, n, slot) => slot === 2 ? .01 : .4;
+  assert.equal(g.run('encounterPreview()[0].entries[0].id'), 529);
+});
+test('preview: environmental changes recompute predictions and leave automation targets untouched', () => {
+  const g = previewGame(); g.adv.nodes[0] = { type: 'wild', special: true, pool: [
+    { id: 1, w: 1, min: 5, max: 5, when: ['sun'] }, { id: 20, w: 1, min: 5, max: 5, when: ['rain'] },
+  ] };
+  assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
+  g.ns.WEATHER.current = () => 'rain'; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 20);
+  assert.deepEqual(Array.from(g.run('picks')), [529]);
+});
+test('preview: unsupported adventures and broken inputs do not manufacture a prediction', () => {
+  const g = previewGame(); g.ns.Game.fixedRoll = () => { throw new Error('unavailable'); };
+  const r = g.run('encounterPreview()[0]'); assert.equal(r.kind, 'unknown'); assert.deepEqual(Array.from(r.entries), []);
+  g.adv.event = {}; assert.deepEqual(Array.from(g.run('encounterPreview()')), []);
 });

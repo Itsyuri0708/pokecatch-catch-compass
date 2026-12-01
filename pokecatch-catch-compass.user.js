@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.6.2
+// @version      2.7.0
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -23,8 +23,8 @@
   'use strict';
   // Start only when the verified main script is inserted, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
-  const BUILD = '01dd294b96';
-  const MAIN = 'https://pokecatch-online.app/bundle/app.f0f2fa4e23.js';
+  const BUILD = '0971e7400f';
+  const MAIN = 'https://pokecatch-online.app/bundle/app.f382fb907a.js';
   const GAME_ORIGIN = 'https://pokecatch-online.app';
   // Covers slow CSS, vendor and language downloads plus boot.js's bounded waits.
   const MAX_WAIT_MS = 180000;
@@ -146,6 +146,9 @@
       noTargets: '还没有设目标', qNoneHere: '队列里没有这一章现在能抓的', roamNoneHere: '这一章现在没有游荡神兽',
       roamAway: (n, c) => `${n}现在在${c}`, roamNotRun: (n) => `这一轮路线上没有${n}`,
       atName: (n, s, k) => `${n}在第 ${s} 步，还剩 ${k} 步`, hereName: (n) => `${n}就在这一步`, replayAfter: (s) => `第 ${s} 步后重玩`,
+      preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewKnown: '已确定', previewGuess: '预计', previewUnknown: '无法推算',
+      previewNote: '按当前时间、天气、加成和遭遇编号推算；进化阶段显示条件概率。条件改变会重算，不用于自动重玩。',
+      previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
     },
     en: {
       title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue',
@@ -179,6 +182,9 @@
       noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now', roamNoneHere: 'No roaming legendary in this chapter now',
       roamAway: (n, c) => `${n} is in ${c} now`, roamNotRun: (n) => `${n} is not on this run`,
       atName: (n, s, k) => `${n} at step ${s}, ${k} to go`, hereName: (n) => `${n} is at this step`, replayAfter: (s) => `replays after step ${s}`,
+      preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewKnown: 'Known', previewGuess: 'Expected', previewUnknown: 'Unavailable',
+      previewNote: 'Uses current time, weather, boosts and encounter numbers. Evolution odds are conditional. Recalculates as conditions change; never drives replays.',
+      previewEmpty: 'No wild or static encounters ahead', previewLevel: (n) => `Lv. ${n}`,
     },
   };
 
@@ -196,6 +202,7 @@
   let qauto = store.get('qauto', false);
   let extraMin = store.get('extraMin', 0);
   let extraMax = store.get('extraMax', 2);
+  let previewOpen = store.get('previewOpen', true);
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
   const T = () => TEXT[lang];
@@ -363,6 +370,188 @@
   const phIcon = (k, cls = 'cc-phq') => (k ? `<img class="${cls}" src="${PH_ICON(k)}" alt="">` : '');
   // True when the targets catchable here right now only come from phenomena
   const onlyPhenom = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length > 0 && hit.every((s) => s.ph); };
+
+  // ---------- Read-only encounter forecast (game v0.5.20) ----------
+  // zonePool sorts and merges entries for display. A roll needs the original order and level ranges.
+  // Never call nextWild, random, simulate, step or a save-mutating initialization method here.
+  const previewInRegion = (id, ch) => (NS.FORMS?.baseOf(id) ?? id) <= (NS.STORY.regionOf(ch)?.dex?.[1] ?? 151);
+  const previewInNode = (id, node) => !node.dex || (id >= node.dex[0] && id <= node.dex[1]);
+  function previewChain(id, level, ch, item = false, limit = 3) {
+    const chain = [id];
+    while (chain.length < limit) {
+      const evo = (NS.EVOLUTIONS[id] || []).find((e) => previewInRegion(e.to, ch) &&
+        (e.level ? e.level <= level : item && level >= NS.CONFIG.TRAINER_ITEM_EVO_LEVEL));
+      if (!evo) break;
+      id = evo.to; chain.push(id);
+    }
+    return chain;
+  }
+  function previewStages(id, level, ch, boosted = true) {
+    const chain = previewChain(id, level, ch), odds = NS.CONFIG.STAGE_ODDS;
+    const entries = chain.map((id, i) => ({ id, p: odds[i] * (boosted ? previewBoost(id) : 1) }));
+    const total = entries.reduce((n, e) => n + e.p, 0);
+    return entries.map((e) => ({ id: e.id, p: e.p / total }));
+  }
+  function previewBoost(id) {
+    const game = NS.Game;
+    return (game.tierOf(id).key === 'rare' ? game.buffMult('rare') : 1) * (game.caughtHere(id) ? 1 : game.buffMult('dex'));
+  }
+  function previewBoostPool(pool, ch) {
+    if (NS.Game.buffMult('rare') <= 1 && NS.Game.buffMult('dex') <= 1) return pool;
+    return pool.map((e) => ({ ...e, w: e.w * previewStages(e.id, e.max, ch, false)
+      .reduce((n, s) => n + s.p * previewBoost(s.id), 0) }));
+  }
+  function previewAreas(areas, ch, lv) {
+    const pool = [], game = NS.Game, story = NS.STORY;
+    for (const area of areas || []) {
+      const entries = NS.ENCOUNTERS[area] || [], allStatic = entries.every((e) => /static/.test(e[4]));
+      for (const [id, low, high, weight, method, when] of entries) {
+        if ((/gift|static|npc-trade|pokeflute|squirt-bottle|roaming|honey-tree|pokemon-ranger|feebas-tile/.test(method) &&
+          !/walk|surf|rod/.test(method) && !(allStatic && /static/.test(method))) || high >= 100) continue;
+        let w = NS.DAYTIME ? NS.DAYTIME.weight(id, weight, when, area) : weight, max = high;
+        if (!w) continue;
+        if (/rod/.test(method) && !/walk|surf/.test(method)) { w *= .15; max = Math.min(max, low + 10); }
+        else if (/surf/.test(method) && !/walk/.test(method)) w *= .5;
+        else if (/headbutt|rock-smash/.test(method) && !/walk/.test(method)) w *= .25;
+        if (!game.isLegend(id) && !game.DEX[id]?.baby) pool.push({ id, min: lv ? lv[0] : story.levelAt(ch, low), max: lv ? lv[1] : story.levelAt(ch, max), w });
+      }
+    }
+    const rare = (areas || []).flatMap((a) => story.RARE_WILD[a] || []);
+    if (pool.length && rare.length) {
+      const total = pool.reduce((n, e) => n + e.w, 0), min = Math.min(...pool.map((e) => e.min)), max = Math.max(...pool.map((e) => e.max));
+      for (const value of rare) {
+        const e = typeof value === 'number' ? { id: value } : value;
+        const id = lv ? previewChain(e.id, (lv[0] + lv[1]) / 2, ch, false, Infinity).at(-1) : e.id;
+        const share = e.final != null && id !== e.id && !(NS.EVOLUTIONS[id] || []).length ? e.final : e.share ?? story.RARE_SHARE;
+        pool.push({ id, min, max, w: total * share });
+      }
+    }
+    const ids = new Set(pool.map((e) => e.id)), extra = [];
+    for (const e of pool) {
+      let id = e.id;
+      while (game.PREVO[id] && !game.DEX[game.PREVO[id].from]?.baby) id = game.PREVO[id].from;
+      if (id !== e.id && !ids.has(id) && !game.isLegend(id)) { ids.add(id); e.w /= 2; extra.push({ ...e, id }); }
+    }
+    return pool.concat(extra);
+  }
+  const previewExplicit = (node) => node.pool || (node.species && node.lv ? node.species.filter((id) => !NS.Game.DEX[id]?.baby)
+    .map((id) => ({ id, min: node.lv[0], max: node.lv[1], w: 1 })) : null);
+  function previewConditions(node) {
+    const out = new Set(), day = NS.DAYTIME;
+    if (!day || day.indoorNode(node)) return out;
+    const phase = day.phase().key;
+    out.add(phase === 'morning' ? 'day' : phase);
+    const weather = NS.WEATHER?.current(node.special ? { ...node, bg: 'prairie', climate: null } : node);
+    if (weather) out.add(weather);
+    if (day.season) out.add(day.season().key);
+    return out;
+  }
+  function previewConditional(pool, node, ch) {
+    if (!NS.WEATHER || !pool.length) return pool;
+    pool = pool.map((e) => ({ ...e, w: e.w * NS.WEATHER.encounterMult(node, e.id) }));
+    if (!node.bg) return pool;
+    const cfg = NS.CONFIG.CONDITIONAL_WILD, story = NS.STORY, game = NS.Game;
+    const indoor = NS.DAYTIME.indoorNode(node), conditions = new Set([NS.DAYTIME.phase().key, NS.WEATHER.current(node)]);
+    const dexMax = node.dex?.[1] ?? story.regionOf(ch)?.dex?.[1] ?? 151, seen = new Set();
+    for (let c = Math.max(0, story.firstChapterOf(story.regionOf(ch)?.key || 'kanto')); c <= ch; c++) {
+      for (const step of story.CHAPTERS[c]?.steps || []) for (const e of previewExplicit(step) || (step.areas ? previewAreas(step.areas, c, step.lv) : [])) seen.add(e.id);
+    }
+    const total = pool.reduce((n, e) => n + e.w, 0), min = Math.min(...pool.map((e) => e.min)), max = Math.max(...pool.map((e) => e.max));
+    for (const rule of cfg.RULES) {
+      if (rule.area || rule.place ? !(rule.area ? (node.areas || []).includes(rule.area) : node.name === rule.place) : indoor || rule.bg && rule.bg !== node.bg) continue;
+      const on = rule.when.every((k) => conditions.has(k));
+      if (on && rule.drop) pool = pool.map((e) => rule.drop.includes(e.id) ? { ...e, w: e.w * cfg.DROP } : e);
+      for (const [base, share] of rule.add || []) {
+        const id = rule.evolve ? previewChain(base, (min + max) / 2, ch, false, Infinity).at(-1) : base;
+        if (id <= dexMax && !game.isLegend(id) && !game.DEX[id]?.baby && (rule.only || seen.has(id))) pool.push({ id, min, max, w: total * share * (on ? 1 : cfg.OFF) });
+      }
+    }
+    return pool;
+  }
+  function previewPool(node, ch) {
+    const key = NS.Adventure.habitatKey(node);
+    // Habitat entries are unique numeric object keys: zonePool preserves their weights/ranges but sorts by probability.
+    // All game habitats have eligible base entries on this verified build; restore numeric-key order for the draw.
+    if (NS.HABITATS?.[key]) {
+      const pool = NS.Adventure.zonePool(node, ch, false, null, false, false).filter((e) => e.on && e.w > 0).sort((a, b) => a.id - b.id);
+      if (pool.length) return pool.filter((e) => previewInNode(e.id, node));
+    }
+    let pool;
+    if (node.special && node.pool) {
+      const conditions = previewConditions(node);
+      pool = node.pool.filter((e) => !e.when || e.when.some((k) => conditions.has(k)));
+    }
+    if (!pool?.length) {
+      const explicit = previewExplicit(node), areas = explicit ? null : previewAreas(node.areas, ch, node.lv);
+      pool = explicit || areas.length ? previewConditional(explicit || areas, node, ch)
+        : previewAreas(NS.STORY.CHAPTERS[ch].steps.flatMap((s) => s.areas || []), ch, NS.STORY.bandOf(ch));
+    }
+    return pool.filter((e) => previewInNode(e.id, node));
+  }
+  function previewDraw(pool, roll) {
+    if (!pool.length) throw new Error('No encounter pool');
+    let value = roll() * pool.reduce((n, e) => n + e.w, 0);
+    for (const e of pool) if ((value -= e.w) <= 0) return { id: e.id, level: e.min + Math.floor(roll() * (e.max - e.min + 1)) };
+    return { id: pool[0].id, level: pool[0].min };
+  }
+  function previewWild(node, ch, number) {
+    const game = NS.Game, story = NS.STORY;
+    let slot = 0;
+    const roll = () => game.fixedRoll('wildsp', number, slot++);
+    let encounter, local = false;
+    if (node.phenom) {
+      const pool = previewPool(node, ch), level = previewDraw(pool, roll).level;
+      const weather = node.phenomW && NS.WEATHER?.current(node);
+      const choices = [...Object.entries(NS.CONFIG.PHENOMENA.KINDS[node.phenom].pool), ...Object.entries(weather && node.phenomW[weather] || {})];
+      let value = roll() * choices.reduce((n, [, w]) => n + w, 0), kind = choices[0][0];
+      for (const [k, w] of choices) if ((value -= w) <= 0) { kind = k; break; }
+      if (kind === 'local') { encounter = previewDraw(previewBoostPool(pool, ch), roll); local = true; }
+      else if (kind === 'evolved') {
+        const ids = pool.map((e) => (NS.EVOLUTIONS[e.id] || []).find((v) => previewInRegion(v.to, ch) && !game.isLegend(v.to))?.to).filter(Boolean);
+        encounter = ids.length ? { id: ids[Math.floor(roll() * ids.length)], level: Math.min(NS.CONFIG.MAX_LEVEL, level + (NS.CONFIG.WILD_EVOLVED_LEVELS || 0)) }
+          : { id: +choices[0][0], level };
+      } else encounter = { id: +kind, level };
+    } else {
+      const myth = story.regionOf(ch).mythical;
+      encounter = myth && !node.event && !node.way && roll() < story.MEW_CHANCE
+        ? { id: myth.id, level: story.levelAt(ch, myth.level), myth: true }
+        : previewDraw(previewBoostPool(previewPool(node, ch), ch), roll);
+    }
+    let entries = [{ id: encounter.id, p: 1 }];
+    if (node.way) entries[0].id = previewChain(encounter.id, encounter.level, node.dexCh ?? ch, true, Infinity).at(-1);
+    else if (!node.event && (!node.phenom || local)) entries = previewStages(encounter.id, encounter.level, ch);
+    const merged = new Map();
+    for (const e of entries) {
+      let id = e.id;
+      while (!previewInNode(id, node) && game.PREVO[id]) id = game.PREVO[id].from;
+      merged.set(id, (merged.get(id) || 0) + e.p);
+    }
+    const cap = !encounter.myth && !node.event ? game.capFor({ reg: story.regionOf(ch)?.key }) : 0;
+    const level = cap > 0 ? Math.min(encounter.level, cap) : encounter.level;
+    return { kind: 'guess', level, entries: [...merged].map(([id, p]) => ({ id, p })) };
+  }
+  function encounterPreview() {
+    const adv = ADV();
+    if (!adv || special(adv)) return [];
+    const state = NS.Game.S, nodes = adv.nodes || [], rows = [];
+    let number = Number.isFinite(state.wildN) ? state.wildN : Math.max(0, Math.floor(+state.stats?.battles || 0));
+    for (let i = Math.max(0, adv.node | 0); i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!CATCH_TYPES.has(node.type)) continue;
+      let result;
+      const enemy = i === adv.node && adv.battle?.enemies?.[0];
+      if (enemy) result = { kind: 'known', level: enemy.level, entries: [{ id: enemy.id, p: 1 }] };
+      else if (node.type === 'static') result = { kind: 'known', level: node.level, entries: [{ id: node.id, p: 1 }] };
+      else if (!node.event && node.roamer && roamFree(node.roamer)) result = { kind: 'known', entries: [{ id: node.roamer, p: 1 }] };
+      else {
+        const next = number++;
+        try { result = previewWild(node, adv.chapter, next); }
+        catch { result = { kind: 'unknown', entries: [] }; }
+      }
+      rows.push({ step: i + 1, ...result });
+    }
+    return rows;
+  }
 
   // Extra steps to play after the last target, picked once per run
   const runExtra = new WeakMap();
@@ -853,6 +1042,14 @@
 #cc-panel .cc-sum{margin-top:6px;font-size:12px}
 #cc-panel .cc-sum b{color:#f4c430;font-weight:600}
 #cc-panel .cc-run .cc-route{margin-top:8px}
+#cc-panel .cc-preview{margin-top:10px;border-top:1px solid #252a3d;padding-top:7px}
+#cc-panel .cc-preview-toggle{display:flex;justify-content:space-between;width:100%;padding:0;background:none;border:0;cursor:pointer;text-align:left}
+#cc-panel .cc-preview-note{font-size:11px;color:#9aa3bb;margin:5px 0}
+#cc-panel .cc-preview-row{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:5px 0;border-top:1px solid #252a3d}
+#cc-panel .cc-preview-row>span{color:#9aa3bb}
+#cc-panel .cc-preview-meta{font-size:11px;color:#9aa3bb}
+#cc-panel .cc-preview-mons{display:flex;flex-wrap:wrap;gap:4px 10px}
+#cc-panel .cc-preview-mon{display:inline-flex;align-items:center;gap:4px;min-height:26px}
 #cc-panel .cc-empty{font-size:12px;color:#9aa3bb}
 #cc-panel .cc-qtop{position:relative;padding:8px 10px 0}
 #cc-panel .cc-search{width:100%;height:28px;padding:0 8px;background:#1c2030;border:1px solid #333a52;border-radius:6px;color:#eef1f8;font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -968,6 +1165,7 @@
     panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); body.scrollTop = 0; render(true); }));
 
     body.addEventListener('click', (e) => {
+      if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
       const act = e.target.closest('[data-act]');
       if (act) {
         if (act.dataset.act === 'clear') { cancelQueued(); picks.clear(); emptyRuns = 0; pausedByGuard = false; store.set('picks', []); }
@@ -1192,6 +1390,18 @@
     const ch = roamChapter(id);
     return ch == null ? t.roamMoving : t.roamAway(rawName(id), chapterName(ch));
   }
+  function previewHTML() {
+    const t = T();
+    const head = `<button class="cc-preview-toggle" data-preview-toggle aria-expanded="${previewOpen}"><b>${t.preview}</b><span>${previewOpen ? t.previewHide : t.previewShow}</span></button>`;
+    if (!previewOpen) return `<div class="cc-preview">${head}</div>`;
+    const rows = encounterPreview().map((r) => {
+      const label = r.kind === 'known' ? t.previewKnown : r.kind === 'guess' ? t.previewGuess : t.previewUnknown;
+      const entries = r.entries.map((e) => `<span class="cc-preview-mon">${spr(e.id, 24, 22)}${esc(rawName(e.id))}${r.entries.length > 1 ? ` <span class="cc-dim">${(e.p * 100).toFixed(1)}%</span>` : ''}</span>`).join('');
+      return `<div class="cc-preview-row"><span>${r.step}</span><div><div class="cc-preview-meta">${label}${Number.isFinite(r.level) ? ` · ${t.previewLevel(r.level)}` : ''}</div><div class="cc-preview-mons">${entries}</div></div></div>`;
+    }).join('');
+    return `<div class="cc-preview">${head}<div class="cc-preview-note">${t.previewNote}</div>${rows || `<div class="cc-preview-note">${t.previewEmpty}</div>`}</div>`;
+  }
+
   // Where you are, this run's route with its targets, and where it replays
   function runCard(species, focus) {
     const t = T(), adv = ADV(), ch = adv.chapter;
@@ -1235,7 +1445,7 @@
     }
     return `<div class="cc-sec cc-run"><div class="cc-where"><span class="cc-ch">${esc(chapterName(ch))}</span><span class="cc-stepn">${t.step(r.cur + 1, r.nodes.length)}</span></div>
 <div class="cc-cond">${phase ? `<span>${phase.icon} ${esc(phase.name)}</span>` : ''}<span>${weather ? `${weather.icon} ${esc(weather.name)}` : indoor ? t.indoor : t.clear}</span></div>
-<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div></div>`;
+<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div>${previewHTML()}</div>`;
   }
   const speciesHere = () => { const adv = ADV(); return special(adv) ? [] : chapterSpecies(adv.chapter); };
 

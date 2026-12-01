@@ -49,11 +49,14 @@ The top of every tab shows the same **current run** card, so switching tabs neve
 | Section | Shows |
 | --- | --- |
 | **Current run** (every tab) | The chapter you are in, the current step, the time of day and the weather at this step. Below it, every step of this run with the target steps marked, how many steps are left, and the step the run replays after. The line names the Pokémon the hunt is after, for example *Suicune at step 9, 5 to go · replays after step 18*, even when other targets share the run. The card follows what the automation is hunting: the queue, otherwise your chapter targets. With nothing running, it previews the open tab: your chapter targets, the queue's targets here, or the roamers in this chapter. |
+| **Encounter preview** (every tab) | Upcoming wild and static steps, with names and levels. Already generated enemies, fixed encounters and placed roamers are **Known**; calculated wild encounters are **Expected**. Random evolution stages show conditional percentages. Expand or hide the list; the setting is remembered. |
 | **Catchable now** (Chapter tab) | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. Pokémon only a phenomenon gives carry the phenomenon's icon. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 | **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a button to add it to the queue. |
 
 Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in (a roaming legendary to its own region), and the queue never crosses regions.
+
+The preview is read-only and assumes you continue along this run. It recalculates from the current encounter counter, time, weather, Pokédex and boosts; a catch, buff expiry, time change or route switch can change later results. It does not advance the counter, start a battle, simulate the run or write the save. Evolution percentages are conditional on the predicted base encounter, not the whole route's spawn rates. It does not predict capture success or shiny status. Yellow route marks still mean a target is in the encounter pool, not that it will definitely appear; automation continues to use those pools, never the forecast.
 
 ## Reading the panel
 
@@ -106,6 +109,12 @@ Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
 
+## v2.7.0 changes
+
+- Added a read-only encounter preview to the shared run card, including deterministic ordinary/phenomenon draws, fixed encounters, roamers and conditional evolution probabilities. It handles an ongoing battle without consuming its encounter number again, and recalculates as conditions change.
+- Verified game v0.5.20 (`0971e7400f`, `app.f382fb907a.js`). Unknown builds remain disabled. Existing queue and replay decisions are unchanged.
+- Reviewed client checks and reporting. The game added a canvas-read compatibility check for sprite rendering; no new plugin-reporting path was found in the reviewed code. This does not establish server-side policy or guarantee undetectability. No checks, reporting or records were modified.
+
 ## v2.6.2 compatibility
 
 - Verified the encounter tables, chapter replay/switch interfaces, roaming state and module-table capture against game v0.5.1922 (`01dd294b96`, `app.f0f2fa4e23.js`). Only the supported-build gate changed; queue and replay behavior are unchanged.
@@ -144,7 +153,7 @@ Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra depen
 
 ## How it works
 
-**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.1922: `window.BUILD === '01dd294b96'` and `https://pokecatch-online.app/bundle/app.f0f2fa4e23.js`, with either no query or `?r=01dd294b96`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
+**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.20: `window.BUILD === '0971e7400f'` and `https://pokecatch-online.app/bundle/app.f382fb907a.js`, with either no query or `?r=0971e7400f`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
 
 After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, phenomenon settings, clock and weather system, and reads phenomena from the nodes of the current run. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
 
