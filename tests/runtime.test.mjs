@@ -8,21 +8,21 @@ const source = readFileSync(new URL('../pokecatch-catch-compass.user.js', import
 const core = source.slice(source.indexOf('  // ---------- Read-only handle'), source.indexOf('  // ---------- Pokémon names,'));
 const tick = source.slice(source.indexOf('  function tick(force)'), source.indexOf('  const start ='));
 
-function game({ queueMode = false, overlap = false } = {}) {
+function game({ queueMode = false, overlap = false, stored = {} } = {}) {
   const values = new Map(Object.entries({
     'cc-lang': '"zh"', 'cc-picks': '[529]', 'cc-auto': String(!queueMode),
     'cc-qauto': String(queueMode), 'cc-queue': JSON.stringify(queueMode || overlap ? [{ id: 529, reg: 'unova' }] : []),
-    'cc-extraMin': '2', 'cc-extraMax': '2',
+    'cc-extraMin': '2', 'cc-extraMax': '2', ...stored,
   }));
   const calls = [], timers = new Map(), frames = [];
   let timerId = 0;
-  const adv = { chapter: 0, unlocked: 2, node: 0, nodes: [{ type: 'wild', name: 'Cave', bg: 'cave' }], paused: false, capture: { on: true }, loops: [2] };
-  const state = { adv, mons: [], dex: {} };
+  const adv = { chapter: 0, unlocked: 2, node: 0, nodes: [{ type: 'wild', name: 'Cave', bg: 'cave' }], paused: false, capture: { on: true }, loops: [2], badges: ['Maître Unys'] };
+  const state = { adv, mons: [], dex: {}, roam: { at: { 641: { ch: 1, until: Date.now() + 600000 } }, caught: [] } };
   const dust = { kind: 'route', name: 'Cave', bg: 'cave', wild: 2, species: [1] };
   const day = { kind: 'route', name: 'White Forest', bg: 'forest', day: true, wild: 2, species: [333] };
-  let phase = 'day', roamerFree = true;
+  let phase = 'day';
   const ns = {
-    Game: { S: state, inDex: id => !!state.dex[id], save: () => calls.push(['save']) },
+    Game: { S: state, time: () => Date.now(), inDex: id => !!state.dex[id], save: () => calls.push(['save']) },
     App: { current: 'adventure' }, CatchUp: { held: false, pending: false, busy: false },
     STORY: {
       CHAPTERS: [{ steps: [dust] }, { steps: [{ ...dust }] }, { steps: [day] }],
@@ -34,8 +34,9 @@ function game({ queueMode = false, overlap = false } = {}) {
       isLooping: ch => adv.loops.includes(ch),
     },
     DAYTIME: { phase: () => ({ key: phase }) }, WEATHER: { current: () => 'sun' },
-    Roaming: { free: () => roamerFree },
-    CONFIG: { PHENOMENA: { REGIONS: ['unova'], CHANCE: [0.05, 0.1], ITEM: 0.2, KINDS: {
+    Roaming: { level: () => 100 },
+    CONFIG: { ROAMING: { GROUPS: [{ ids: [641, 642], unlock: 'Maître Unys', regions: ['unova'] }, { ids: [243], unlock: 'Maître Johto', regions: ['johto'] }], CATCH: 0.04, MIN_LEVEL: 100 },
+    PHENOMENA: { REGIONS: ['unova'], CHANCE: [0.05, 0.1], ITEM: 0.2, KINDS: {
       dust: { bg: ['cave'], pool: { 529: 5, 530: 1, local: 79, evolved: 15 } },
       grass: { bg: ['forest'], pool: { 531: 5, 587: 5, local: 75, evolved: 15 } },
     } } },
@@ -64,7 +65,7 @@ function game({ queueMode = false, overlap = false } = {}) {
   const fire = () => { const next = timers.entries().next().value; assert.ok(next, 'expected scheduled move'); timers.delete(next[0]); next[1].fn(); };
   const catchMon = (id, reg = 'unova') => { if (reg === 'unova') state.mons.push({ id }); state.dex[id] = { regs: { [reg]: true } }; };
   return { run, fire, calls, timers, frames, adv, state, ns, document, values, catchMon,
-    phase: value => { phase = value; }, roamerFree: value => { roamerFree = value; } };
+    phase: value => { phase = value; }, roamerFree: value => { state.roam.caught = value ? [] : [641]; } };
 }
 
 for (const queueMode of [false, true]) {
@@ -172,4 +173,72 @@ test('item phenomena remain non-targets; ordinary wild phenomena remain targets'
   assert.equal(g.run('runInfo(picks).last'), -1);
   g.adv.nodes[0].type = 'wild'; assert.equal(g.run('runInfo(picks).last'), 0);
   g.run('tick()'); assert.equal(g.timers.size, 0);
+});
+
+const roamGame = opts => { const g = game(opts); g.run('toggleRoam(641)'); return g; };
+const roamNode = { type: 'wild', name: 'Cave', bg: 'cave', roamer: 641 };
+test('roam: lock follows the roamer to its chapter after a bounded wait', () => {
+  const g = roamGame(); g.run('tick()'); assert.match(g.frames.at(-1), /正在跟过去/);
+  const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
+  g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
+});
+test('roam: in its chapter, replays only after passing its step', () => {
+  const g = roamGame(); g.adv.chapter = 1; g.adv.nodes = [{ ...roamNode }, { type: 'wild', name: 'Cave', bg: 'cave' }];
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /正在跟踪/);
+  g.adv.node = 3; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['restart', 1]]);
+});
+test('roam: a run built before the move still plays its encounter first', () => {
+  const g = roamGame(); g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave' }, { ...roamNode }];
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /打完再跟/);
+  g.adv.node = 2; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
+});
+test('roam: waits while the game moves it and drops a follow made stale by a move', () => {
+  const g = roamGame(); g.state.roam.at[641].until = Date.now() - 1;
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /正在换地方/);
+  g.state.roam.at[641] = { ch: 1, until: Date.now() + 60000 }; g.run('tick()');
+  g.state.roam.at[641] = { ch: 2, until: Date.now() + 60000 }; g.fire(); assert.deepEqual(g.calls, []);
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+});
+test('roam: a roamer of another region is not chased across regions', () => {
+  const g = game(); g.adv.badges.push('Maître Johto'); g.state.roam.at[243] = { ch: 1, until: Date.now() + 60000 };
+  g.run('toggleRoam(243); tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /到那个地区后/);
+});
+test('roam: catch releases the lock and returns once to where it started', () => {
+  const g = roamGame(); g.run('auto = false; tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
+  g.state.roam.caught.push(641); g.run('checkCatch()');
+  assert.equal(g.run('roamLock'), null); assert.equal(g.values.get('cc-roamLock'), 'null'); assert.match(g.run('notice'), /抓到了641/);
+  g.run('lastSwitch = 0; tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1], ['go', 0]]);
+  g.run('tick()'); assert.equal(g.run('roamReturn'), null); assert.equal(g.timers.size, 0);
+});
+test('roam: queue mode keeps control after the catch instead of returning', () => {
+  const g = roamGame({ queueMode: true }); g.run('tick()'); g.fire();
+  g.state.roam.caught.push(641); g.run('checkCatch()');
+  assert.equal(g.run('roamReturn'), null); assert.equal(g.run('autoMode()'), 'queue');
+});
+test('roam: lock survives a page reload', () => {
+  const g = game({ stored: { 'cc-roamLock': '641', 'cc-roamFrom': '0' } });
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
+});
+test('roam: runs that cannot meet it stop replaying until it moves', () => {
+  const g = roamGame(); g.adv.chapter = 1; g.adv.node = 3;
+  g.run('emptyRuns = 5; tick()'); g.fire(); assert.deepEqual(g.calls, []);
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /等它换地方/);
+  g.state.roam.at[641] = { ch: 1, until: Date.now() + 120000 }; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['restart', 1]]);
+});
+for (const [name, change] of [
+  ['pause', g => { g.adv.paused = true; }],
+  ['hidden tab', g => { g.document.hidden = true; }],
+  ['unlock', g => { g.run('toggleRoam(641)'); }],
+]) test(`roam: ${name} during delay cancels the follow`, () => {
+  const g = roamGame(); g.run('auto = false; tick()'); change(g);
+  if (g.timers.size) g.fire();
+  assert.deepEqual(g.calls, []);
+});
+test('roam: newest chapter mid-run is not abandoned', () => {
+  const g = roamGame(); g.adv.chapter = 2; g.adv.node = 1; g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /推图中/);
+});
+test('roam: background hands its chapter to the game loop', () => {
+  const g = roamGame(); g.adv.chapter = 1; g.run('onHide()');
+  assert.deepEqual(g.adv.loops, [1]); assert.equal(g.values.get('cc-loopsBackup'), '[2]');
 });

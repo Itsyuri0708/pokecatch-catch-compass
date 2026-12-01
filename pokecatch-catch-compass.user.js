@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.4.1
+// @version      2.5.0
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -140,6 +140,13 @@
       dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
       noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
+      tabRoam: '游荡', roamNone: '还没有解锁游荡神兽：打败对应地区的冠军后才会出现',
+      roamHint: (lv, p) => `锁定后会自动去它所在的章节，过了它就重玩；它换地方后自动跟过去，刷新页面后也会继续。只在你当前所在的地区跟踪。要打赢 Lv.${lv} 的它，才有一次 ${p}% 的捕捉机会（捕捉加成会提高；有大师球时游戏会自动用掉）。`,
+      roamLock: '锁定', roamLocked: '已锁定', roamAt: (c, m) => `${c} · 约 ${m} 分钟后换地方`, roamMoving: '正在换地方…',
+      roamOtherReg: (r) => `在${r}，你到那个地区后才会跟踪`, roamHunting: (n, c) => `正在跟踪${n} · ${c}`,
+      roamGoing: (n, c) => `${n}在${c}，正在跟过去`, roamFinish: (n) => `这一轮还会遇到${n}，打完再跟`,
+      roamNoNode: (n) => `这一章现在遇不到${n}，等它换地方`, roamGot: (n) => `抓到了${n}！已解除锁定`,
+      roamBack: (c) => `回到锁定前的章节 · ${c}`, roamHere: '游荡',
     },
     en: {
       title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue',
@@ -167,6 +174,13 @@
       dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
+      tabRoam: 'Roamers', roamNone: 'No roaming legendaries yet: they appear after you beat that region’s Champion',
+      roamHint: (lv, p) => `Locking sends you to its chapter and replays right after its step; when it moves, tracking follows it, also after a page reload. Only within your current region. Each win against it (Lv. ${lv}) gives one ${p}% catch chance (raised by capture boosts; the game uses a Master Ball automatically if you have one).`,
+      roamLock: 'Lock', roamLocked: 'Locked', roamAt: (c, m) => `${c} · moves in about ${m} min`, roamMoving: 'Moving…',
+      roamOtherReg: (r) => `In ${r}; tracking starts once you are there`, roamHunting: (n, c) => `Tracking ${n} · ${c}`,
+      roamGoing: (n, c) => `${n} is in ${c}, following`, roamFinish: (n) => `${n} is still ahead in this run; following after it`,
+      roamNoNode: (n) => `${n} can’t be met here right now; waiting for it to move`, roamGot: (n) => `Caught ${n}! Lock released`,
+      roamBack: (c) => `Heading back to where the lock started · ${c}`, roamHere: 'Roaming',
     },
   };
 
@@ -184,6 +198,8 @@
   let qauto = store.get('qauto', false);
   let extraMin = store.get('extraMin', 0);
   let extraMax = store.get('extraMax', 2);
+  // Roaming lock: the roamer being followed, the chapter you were in when locking, and a pending trip back after a catch
+  let roamLock = store.get('roamLock', null), roamFrom = store.get('roamFrom', null), roamReturn = store.get('roamReturn', null);
   const T = () => TEXT[lang];
   const saveQueue = () => { cancelQueued(); emptyRuns = 0; store.set('queue', queue); };
 
@@ -207,7 +223,7 @@
     if (node.type === 'static') return node.id ? [{ id: node.id, on: true }] : [];
     if (node.type !== 'wild') return [];
     // A free roamer takes precedence over both the regular and phenomenon encounter pools.
-    if (node.roamer && NS.Roaming?.free?.(node.roamer)) return [{ id: node.roamer, on: true }];
+    if (node.roamer && roamFree(node.roamer)) return [{ id: node.roamer, on: true }];
     let pool = [];
     try { pool = NS.Adventure.zonePool(node, ch, true, null, true) || []; } catch {}
     if (!node.phenom) return pool;
@@ -405,23 +421,45 @@
   // Queued species that are catchable right now in a given chapter
   const queueTargetsIn = (plan, ch) => new Set(plan.pending.filter((id) => (plan.idx.get(id) || []).some((r) => r.ch === ch && r.on)));
 
+  // ---------- Roaming legendaries ----------
+  // The game keeps each roamer's chapter in the save (S.roam.at[id] = { ch, until }) and shows it on its own map.
+  // Every run in that chapter puts the roamer on one outdoor wild node. Once `until` passes, the game's 30-second
+  // weather tick moves it to a random chapter of its region. Read the save only; never call Roaming.update().
+  const ROAM = () => { try { return NS.CONFIG?.ROAMING || null; } catch { return null; } };
+  const gameNow = () => { try { return NS.Game.time(); } catch { return Date.now(); } };
+  function roamInfo(id) {
+    const g = ROAM()?.GROUPS?.find((x) => x.ids?.includes(id)) || null;
+    const S = NS.Game.S, R = S.roam || {};
+    const unlocked = !!g && (typeof g.unlock === 'string' ? !!S.adv?.badges?.includes(g.unlock) : !!S.dex?.[g.unlock]);
+    return { id, regions: g?.regions || [], unlocked, caught: !!R.caught?.includes(id), at: R.at?.[id] || null };
+  }
+  const roamFree = (id) => { const r = roamInfo(id); return r.unlocked && !r.caught; };
+  const roamList = () => (ROAM()?.GROUPS || []).flatMap((g) => g.ids.map(roamInfo)).filter((r) => r.unlocked);
+  // The chapter where a free roamer of your current region can be met now; null while it moves
+  function roamChapter(id) {
+    const r = roamInfo(id);
+    return r.unlocked && !r.caught && r.at && r.at.until > gameNow() && r.regions.includes(curRegion()) ? r.at.ch : null;
+  }
+
   // ---------- Automatic moves ----------
-  let replays = 0, emptyRuns = 0, pausedByGuard = false, status = '', queued = null, lastSwitch = 0;
+  let replays = 0, emptyRuns = 0, pausedByGuard = false, status = '', queued = null, lastSwitch = 0, roamWait = null;
+  // A roaming lock takes over from the queue, and the queue from chapter replays
+  const autoMode = () => (roamLock != null || roamReturn != null ? 'roam' : qauto ? 'queue' : auto ? 'chapter' : null);
   function canAutomate() {
-    const adv = ADV(), catchUp = NS?.CatchUp;
-    return !!adv && !document.hidden && !restoring && !(catchUp?.held || catchUp?.pending || catchUp?.busy) &&
-      !adv.paused && !special(adv) && (qauto ? adv.capture?.on !== false : auto && !pausedByGuard && picks.size > 0);
+    const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
+    if (!mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
+    return mode === 'roam' || (mode === 'queue' ? adv.capture?.on !== false : !pausedByGuard && picks.size > 0);
   }
   function schedule(kind, ch, stillValid) {
     if (queued || !canAutomate() || !onAdventure()) return;
-    const source = ADV(), nodes = source.nodes, chapter = source.chapter, queueMode = qauto;
+    const source = ADV(), nodes = source.nodes, chapter = source.chapter, mode = autoMode();
     queued = setTimeout(() => {
       queued = null;
       try {
         // Catch registration can change between watcher ticks and this callback.
         checkCatch();
         const adv = ADV();
-        if (!canAutomate() || !onAdventure() || qauto !== queueMode || adv.nodes !== nodes || adv.chapter !== chapter || !stillValid()) return;
+        if (!canAutomate() || !onAdventure() || autoMode() !== mode || adv.nodes !== nodes || adv.chapter !== chapter || !stillValid()) return;
         if (kind === 'go') NS.Screens.adventure.goChapter(ch);
         else NS.Screens.adventure.restartChapter(ch);
         replays++;
@@ -501,6 +539,71 @@
     });
   }
 
+  // ---------- Roaming lock: follow one roamer while it moves ----------
+  const saveRoam = () => { store.set('roamLock', roamLock); store.set('roamFrom', roamFrom); store.set('roamReturn', roamReturn); };
+  function toggleRoam(id) {
+    cancelQueued(); emptyRuns = 0; roamWait = null;
+    if (roamLock === id) { roamLock = null; roamFrom = null; }
+    else { roamLock = id; roamFrom = ADV()?.chapter ?? null; }
+    roamReturn = null;
+    saveRoam();
+  }
+  function onRoamCaught(id) {
+    cancelQueued(); emptyRuns = 0; roamWait = null;
+    const adv = ADV();
+    // The queue decides where to go next by itself; otherwise go back once to where the lock started
+    roamReturn = !qauto && roamFrom != null && roamFrom !== adv.chapter && regionOfCh(roamFrom) === curRegion() ? roamFrom : null;
+    roamLock = null; roamFrom = null;
+    saveRoam();
+    announce(T().roamGot(rawName(id)));
+  }
+  function roamTick() {
+    const adv = ADV(), t = T();
+    if (special(adv)) { cancelQueued(); status = t.special; return; }
+    if (adv.paused) { cancelQueued(); status = t.gamePaused; return; }
+    const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
+    if (roamLock == null) {
+      const back = roamReturn;
+      if (adv.chapter === back || back > frontier || regionOfCh(back) !== curRegion()) { roamReturn = null; saveRoam(); return; }
+      status = t.roamBack(chapterName(back));
+      if (!onAdventure()) { status = t.waitScreen; return; }
+      if (Date.now() - lastSwitch >= 15000) schedule('go', back, () => roamLock == null && roamReturn === back);
+      return;
+    }
+    const id = roamLock, name = rawName(id), info = roamInfo(id);
+    if (info.caught) { onRoamCaught(id); return; }
+    if (!info.regions.includes(curRegion())) { cancelQueued(); status = t.roamOtherReg(regionName(info.regions[0])); return; }
+    const target = new Set([id]), r = runInfo(target), ch = roamChapter(id);
+    const midFrontier = () => ADV().chapter === frontier && (ADV().node | 0) > 0;
+    if (adv.chapter !== ch) {
+      // A run built before the move still meets the roamer on its node: play that encounter first
+      if (r.last >= r.cur) { status = t.roamFinish(name); return; }
+      if (ch == null) { cancelQueued(); status = t.roamMoving; return; }
+      if (midFrontier()) { status = t.qWaitFront(name); return; }
+      status = t.roamGoing(name, chapterName(ch));
+      if (!onAdventure()) { status = t.waitScreen; return; }
+      if (Date.now() - lastSwitch < 15000) return;
+      schedule('go', ch, () => {
+        const rr = runInfo(target);
+        return roamLock === id && roamChapter(id) === ch && !midFrontier() && rr.last < rr.cur;
+      });
+      return;
+    }
+    status = t.roamHunting(name, chapterName(ch));
+    // Runs here without an outdoor wild node never meet it; stop replaying until it moves
+    if (roamWait === info.at.until) { status = t.roamNoNode(name); return; }
+    const after = replayAt(r);
+    if (r.cur <= after) { if (r.last >= 0) emptyRuns = 0; return; }
+    if (!onAdventure()) { status = t.waitScreen; return; }
+    const until = info.at.until;
+    schedule('restart', ch, () => {
+      const rr = runInfo(target);
+      if (roamLock !== id || roamChapter(id) !== ch || rr.cur <= replayAt(rr)) return false;
+      if (rr.last === -1 && ++emptyRuns > 5) { roamWait = until; emptyRuns = 0; status = t.roamNoNode(name); return false; }
+      return true;
+    });
+  }
+
   // ---------- Catch watcher ----------
   // The game fires no catch event, so watch the save: a species counts as caught when
   // more of it shows up in the box, or it gets newly registered in the Pokédex.
@@ -525,6 +628,7 @@
       if (prev && ((now.dex && !prev.dex) || (w.reg === here && now.n > prev.n))) onCaught(w.id, w.queued, w.pick);
     }
     for (const k of [...catchBase.keys()]) if (!watch.has(k)) catchBase.delete(k);
+    if (roamLock != null && roamInfo(roamLock).caught) onRoamCaught(roamLock);
   }
   function onCaught(id, isQueued, isPick) {
     let msg;
@@ -538,6 +642,9 @@
       const left = pendingQueue().length;
       msg = left ? T().qGot(rawName(id), left) : T().qGotAll(rawName(id));
     }
+    announce(msg);
+  }
+  function announce(msg) {
     notice = msg;
     noticeAt = Date.now();
     showToast(msg);
@@ -572,6 +679,8 @@
   function huntingChapter() {
     const adv = ADV();
     if (!adv || adv.paused || special(adv)) return null;
+    if (roamLock != null) { const ch = roamChapter(roamLock); return ch === adv.chapter && ch !== (adv.unlocked | 0) ? ch : null; }
+    if (roamReturn != null) return null;
     let ch = null;
     if (qauto) {
       if (adv.capture?.on === false) return null;
@@ -719,7 +828,6 @@
 #cc-panel button:focus-visible{outline:2px solid #f4c430;outline-offset:1px}
 #cc-panel .cc-head{display:flex;align-items:center;gap:6px;height:38px;padding:0 6px 0 10px;border-bottom:1px solid #333a52;cursor:move;user-select:none}
 #cc-panel .cc-head>img{width:20px;height:20px}
-#cc-panel .cc-title{font:600 13px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#c3c9d8;letter-spacing:.5px;margin-right:6px}
 #cc-panel .cc-gap{flex:1}
 #cc-panel .cc-head button{background:none;border:0;color:#9aa3bb;font:600 12px/1 system-ui;padding:6px 5px;cursor:pointer}
 #cc-panel .cc-head button.cc-sel{color:#eef1f8;box-shadow:inset 0 -2px 0 #f4c430}
@@ -784,6 +892,11 @@
 #cc-panel .cc-qn small.cc-hunt{color:#f4c430}
 #cc-panel .cc-qx{background:none;border:0;color:#5b6482;cursor:pointer;padding:4px;font-size:13px}
 #cc-panel .cc-qx:hover{color:#eef1f8}
+#cc-panel .cc-qi.cc-ri{grid-template-columns:34px minmax(0,1fr) auto}
+#cc-panel .cc-hint{margin:0 0 6px;font-size:11px;line-height:1.45;color:#9aa3bb}
+#cc-panel .cc-rlock{padding:4px 9px;border:1px solid #333a52;border-radius:6px;background:#141826;color:#eef1f8;font-size:12px;cursor:pointer;white-space:nowrap}
+#cc-panel .cc-rlock:hover{border-color:#f4c430}
+#cc-panel .cc-rlock.cc-in{border-color:#f4c430;color:#f4c430}
 #cc-panel .cc-foot{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 #cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12px;color:#c3c9d8}
 #cc-panel .cc-line>span:first-child{flex:1}
@@ -823,8 +936,8 @@
     btn.innerHTML = `<img src="${ICON.ball}" alt="">`;
     panel = document.createElement('div');
     panel.id = 'cc-panel';
-    panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt=""><span class="cc-title"></span>
-<button data-tab="chapter" data-t="tabChapter"></button><button data-tab="queue" data-t="tabQueue"></button><span class="cc-gap"></span>
+    panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt="">
+<button data-tab="chapter" data-t="tabChapter"></button><button data-tab="queue" data-t="tabQueue"></button><button data-tab="roam" data-t="tabRoam"></button><span class="cc-gap"></span>
 <button data-l="zh">中</button><button data-l="en">EN</button><button class="cc-x" data-x aria-label="close">✕</button></div>
 <div class="cc-qtop" data-for="queue"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
 <div class="cc-body"></div>
@@ -877,6 +990,8 @@
         tick(true);
         return;
       }
+      const rl = e.target.closest('[data-roam]');
+      if (rl) { toggleRoam(+rl.dataset.roam); tick(true); return; }
       const del = e.target.closest('[data-qdel]');
       if (del) { queue.splice(+del.dataset.qdel, 1); saveQueue(); tick(true); return; }
       const mon = e.target.closest('.cc-mon[data-id]');
@@ -932,7 +1047,7 @@
     els.auto.disabled = qauto;
     els.autoRow.classList.toggle('cc-dis', qauto);
     els.qauto.checked = qauto;
-    btn.classList.toggle('cc-on', auto || qauto);
+    btn.classList.toggle('cc-on', auto || qauto || roamLock != null);
   }
 
   // ---------- Queue: drag to reorder ----------
@@ -1076,10 +1191,11 @@
     if (special(adv)) return `<div class="cc-sec cc-empty">${t.special}</div>`;
     const ch = adv.chapter;
     const species = chapterSpecies(ch);
-    // In queue mode the route shows what the queue is after here; otherwise your own picks
-    const targets = qauto ? queueTargetsIn(queuePlan(), ch) : picks;
+    // A roaming lock shows its roamer; queue mode what the queue is after here; otherwise your own picks
+    const roamHere = roamLock != null && roamChapter(roamLock) === ch;
+    const targets = roamLock != null ? new Set([roamLock]) : qauto ? queueTargetsIn(queuePlan(), ch) : picks;
     const r = runInfo(targets);
-    const targetNow = species.some((s) => s.on && targets.has(s.id));
+    const targetNow = species.some((s) => s.on && targets.has(s.id)) || roamHere;
     const phOnly = onlyPhenom(species, targets);
     let phase = null;
     try { const p = NS.DAYTIME.phase(); phase = { icon: p.icon, name: tr(p.name) }; } catch {}
@@ -1094,14 +1210,16 @@
     const mons = `<div class="cc-sec"><div class="cc-mons">${now.map((s) => monCell(s, targets)).join('')}</div>
 ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s) => monCell(s, targets)).join('')}</div>` : ''}</div>`;
 
-    const end = (qauto || auto) && targetNow ? replayAt(r) : -2;
+    const end = (qauto || auto || roamLock != null) && targetNow ? replayAt(r) : -2;
     const cells = r.nodes.map((n, i) => {
       const catchable = CATCH_TYPES.has(n.type) && r.pools[i].some((e) => e.on);
       const hit = r.hits[i].length > 0;
       // A phenomenon shows from the start of the run: wild (bright icon) or an item (faded icon)
       const ph = typeof n.phenom === 'string' && n.phenom ? n.phenom : null;
       const cls = `cc-n${catchable ? ' cc-catch' : ''}${hit ? ' cc-hit' : ''}${i < r.cur ? ' cc-past' : ''}${i === r.cur ? ' cc-cur' : ''}${i === end ? ' cc-end' : ''}`;
-      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${hit ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
+      // A free roamer is the node's only encounter, so its label already names any hit
+      const roam = n.roamer && roamFree(n.roamer) ? ` · ${t.roamHere} · ${rawName(n.roamer)}` : '';
+      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
       return `<span class="${cls}" title="${esc(tip)}">${i + 1}${ph ? phIcon(ph, n.type === 'wild' ? 'cc-phi' : 'cc-phi cc-phx') : ''}</span>`;
     }).join('');
     let sum;
@@ -1145,18 +1263,40 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     return `<div class="cc-sec"><ol class="cc-q">${rows}</ol>${doneCount ? `<div class="cc-acts cc-end"><button data-act="cleardone">${t.qClearDone}</button></div>` : ''}</div>`;
   }
 
+  function roamHTML() {
+    const t = T(), list = roamList();
+    if (!list.length) return `<div class="cc-sec cc-empty">${t.roamNone}</div>`;
+    let lv = ROAM()?.MIN_LEVEL || 100;
+    try { lv = NS.Roaming.level(); } catch {}
+    const pct = Math.round((ROAM()?.CATCH || 0) * 100);
+    const here = curRegion(), now = gameNow();
+    const rows = list.map((r) => {
+      const locked = roamLock === r.id;
+      let line, cls = locked ? ' cc-active' : '';
+      if (r.caught) { line = '✓'; cls += ' cc-done'; }
+      else if (!r.regions.includes(here)) line = t.roamOtherReg(regionName(r.regions[0]));
+      else if (!r.at || r.at.until <= now) line = t.roamMoving;
+      else line = t.roamAt(chapterName(r.at.ch), Math.max(1, Math.ceil((r.at.until - now) / 60000)));
+      const btn = r.caught ? '' : `<button class="cc-rlock${locked ? ' cc-in' : ''}" data-roam="${r.id}">${locked ? t.roamLocked : t.roamLock}</button>`;
+      return `<li class="cc-qi cc-ri${cls}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${locked ? ' class="cc-hunt"' : ''}>${esc(line)}</small></span>${btn}</li>`;
+    }).join('');
+    return `<div class="cc-sec"><p class="cc-hint">${esc(t.roamHint(lv, pct))}</p><ol class="cc-q">${rows}</ol></div>`;
+  }
+
   let lastHtml = '';
   function render(force) {
     if (!panel) return;
     const t = T();
-    panel.querySelector('.cc-title').textContent = t.title;
+    // Three tabs leave no room for a title in the header; the name lives in the icon's tooltip
+    panel.querySelector('.cc-head > img').title = t.title;
+    panel.setAttribute('aria-label', t.title);
     panel.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.l === lang));
     panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.tab === tab));
     panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
     panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== tab; });
     if (qauto) els.autoRow.hidden = true;
     searchEl.placeholder = t.qSearch;
-    els.extra.style.opacity = auto || qauto ? '1' : '.5';
+    els.extra.style.opacity = auto || qauto || roamLock != null ? '1' : '.5';
     const fresh = notice && Date.now() - noticeAt < 20000;
     statEl.textContent = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
     statEl.classList.toggle('cc-gold', !!fresh);
@@ -1167,7 +1307,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
     else if (!ADV() || !NS.STORY?.CHAPTERS) html = `<div class="cc-sec cc-empty">${t.loading}</div>`;
-    else html = tab === 'queue' ? queueHTML() : chapterHTML();
+    else html = tab === 'queue' ? queueHTML() : tab === 'roam' ? roamHTML() : chapterHTML();
     if (force || html !== lastHtml) { body.innerHTML = html; lastHtml = html; hydrate(body); }
   }
 
@@ -1179,8 +1319,10 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       if (restoring) { render(force === true); return; }
       if (document.hidden) { render(force === true); return; }   // the game is paused; onHide hands over to its own loop
       try {
-        if (qauto) queueTick();
-        else if (auto) {
+        const mode = autoMode();
+        if (mode === 'roam') roamTick();
+        else if (mode === 'queue') queueTick();
+        else if (mode === 'chapter') {
           const adv = ADV();
           const species = special(adv) ? [] : chapterSpecies(adv.chapter);
           const r = runInfo(picks);

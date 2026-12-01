@@ -50,6 +50,7 @@ Updates arrive automatically through your manager. The button sits next to [Egg 
 | **Catchable now** | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. Pokémon only a phenomenon gives carry the phenomenon's icon. |
 | **Route** | Every step of this run, and how many steps are left until the last target. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
+| **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a lock button. |
 
 Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in, and the queue never crosses regions.
 
@@ -74,6 +75,21 @@ Click a Pokémon in the **Chapter** tab to make it a target; click it again to d
 Rustling grass, dust clouds, passing shadows and rippling water (Unova only for now). Every node of a run is fixed when the run starts, so a phenomenon is visible on the route from step 1. Hovering shows whether it is *Wild · Dust cloud* or *Item · Dust cloud*. Which Pokémon a wild phenomenon gives is only drawn when the battle starts; the icon cannot tell.
 
 Target a Pokémon only a phenomenon gives, such as Drilbur from dust clouds, and the automation follows the same routine you would: a run without a wild phenomenon of that kind, or with only an item one, replays right away; a run with one plays through it, then replays. In the game's settings, each step with wild Pokémon gets a phenomenon 5–10% of the time and one in five is an item; a wild dust cloud then gives Drilbur 5% and Excadrill 1% of the time. Like the game's Pokédex, only the species a phenomenon adds are tracked.
+
+## Roaming legendaries
+
+Beating a region's Champion releases its roaming legendaries: Raikou, Entei and Suicune in Johto, Latias and Latios in Hoenn, Mesprit in Sinnoh, Tornadus and Thundurus in Unova. Each stays in one chapter of its region for 15 minutes (30 while a Rowap Berry is active), then the game moves it to another chapter at random. The next chapter is only drawn at the moment it moves, so nobody can predict it; the game's own map also shows where each one is now.
+
+The **Roamers** tab lists the ones you have unlocked, the chapter each one is in, and the minutes until it moves. **Lock** one and Catch Compass:
+
+- goes to its chapter and replays right after its step (every run in that chapter puts it on one outdoor wild step);
+- follows it when it moves; if the current run still holds it ahead, plays that encounter first;
+- keeps tracking after a page reload;
+- releases the lock once it is caught and goes back once to the chapter you were in when you locked it (with **Hunt the queue automatically** on, the queue takes over instead).
+
+While a lock is on, it takes priority over both switches below. It only tracks within your current region, because travelling between regions can swap your team, bag and money; a roamer of another region waits until you go there yourself. Pauses, the background handoff, the newest-chapter rule and the 1.5–4 second wait work as they do for the queue. After 5 replays in a row in its chapter without meeting it (for example, every wild step there is indoors at this time of day), tracking waits for it to move.
+
+To catch it you have to win the battle first: it is level 100 or the level of your highest Pokémon, whichever is higher (up to the level cap). Each win gives one 4% catch chance, raised by capture boosts. If you have a Master Ball, the game uses it by itself, whether or not its auto capture is on; with a full PC, no ball is thrown.
 
 ## Automation
 
