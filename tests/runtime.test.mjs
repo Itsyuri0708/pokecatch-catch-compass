@@ -215,7 +215,9 @@ test('queue roamer: hunted with the game auto capture off, which never stops roa
 });
 test('queue roamer: runs that never meet it hand over to the next entry until it moves', () => {
   const g = roamQueue(); g.adv.chapter = 1; g.adv.node = 3;
-  g.run('emptyRuns = 5; tick()'); g.fire(); assert.deepEqual(g.calls, []);
+  for (let i = 0; i < 5; i++) { g.adv.node = 3; g.run('tick()'); g.fire(); }
+  assert.equal(g.calls.length, 5);
+  g.calls.length = 0; g.adv.node = 3; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, []);
   assert.equal(g.run('queuePlan().pick.id'), 529);
   g.state.roam.at[641] = { ch: 0, until: Date.now() + 120000 };
   assert.equal(g.run('queuePlan().pick.id'), 641); assert.equal(g.run('queuePlan().pick.ch'), 0);
@@ -234,4 +236,73 @@ test('a roaming lock saved by v2.5 becomes the first queue entry with the queue 
 test('queue roamer: background hands its chapter to the game loop', () => {
   const g = roamQueue(); g.adv.chapter = 1; g.run('onHide()');
   assert.deepEqual(g.adv.loops, [1]); assert.equal(g.values.get('cc-loopsBackup'), '[2]');
+});
+
+const ordinaryNode = { type: 'wild', name: 'Cave', bg: 'cave', species: [1] };
+for (const capture of [false, true]) test(`mixed queue: replay point respects capture eligibility (${capture})`, () => {
+  const g = roamQueue([641, 1]); g.adv.chapter = 1; g.adv.capture.on = capture;
+  g.adv.nodes = [{ ...roamNode }, { type: 'heal' }, { type: 'heal' }, { ...ordinaryNode }, { type: 'heal' }, { type: 'heal' }];
+  g.adv.node = 3; g.run('tick()');
+  if (capture) {
+    assert.equal(g.timers.size, 0);
+    g.adv.node = 6; g.run('tick()');
+  }
+  g.fire(); assert.deepEqual(g.calls, [['restart', 1]]);
+});
+test('mixed queue: enabling capture during delay protects a later ordinary target', () => {
+  const g = roamQueue([641, 1]); g.adv.chapter = 1; g.adv.capture.on = false;
+  g.adv.nodes = [{ ...roamNode }, { type: 'heal' }, { type: 'heal' }, { ...ordinaryNode }];
+  g.adv.node = 3; g.run('tick()'); g.adv.capture.on = true; g.fire();
+  assert.deepEqual(g.calls, []);
+});
+test('mixed queue: a missing roamer hands off despite ordinary targets in every run', () => {
+  const g = roamQueue([641, 1]); g.adv.chapter = 1; g.adv.nodes = [{ ...ordinaryNode }];
+  for (let i = 0; i < 5; i++) {
+    g.run('tick(); tick()'); assert.equal(g.timers.size, 0);
+    g.adv.node = 3; g.run('tick(); tick()'); g.fire();
+  }
+  assert.deepEqual(g.calls, Array.from({ length: 5 }, () => ['restart', 1]));
+  g.run('tick()'); g.adv.node = 3; g.run('tick()'); g.fire();
+  assert.equal(g.calls.length, 5);
+  g.run('tick()'); assert.match(g.frames.at(-1), /正在抓1 ·/);
+  g.fire(); assert.equal(g.calls.length, 6);
+});
+test('mixed queue: catching an incidental target does not reset roamer misses', () => {
+  const g = roamQueue([641, 1, 529]); g.adv.chapter = 1; g.adv.nodes = [{ ...ordinaryNode }];
+  for (let i = 0; i < 5; i++) { g.adv.node = 3; g.run('tick()'); g.fire(); }
+  g.catchMon(1); g.run('checkCatch(); tick()'); g.fire();
+  assert.equal(g.calls.length, 5);
+  g.run('tick()'); assert.match(g.frames.at(-1), /正在抓529 ·/);
+});
+test('mixed queue: seeing the priority target resets only its consecutive misses', () => {
+  const g = roamQueue([641, 1]); g.adv.chapter = 1; g.adv.nodes = [{ ...ordinaryNode }];
+  for (let i = 0; i < 5; i++) { g.adv.node = 3; g.run('tick()'); g.fire(); }
+  g.adv.nodes = [{ ...roamNode }]; g.adv.node = 3; g.run('tick()'); g.fire();
+  g.adv.nodes = [{ ...ordinaryNode }]; g.adv.node = 3; g.run('tick()'); g.fire();
+  assert.equal(g.calls.length, 7); assert.equal(g.run('queuePlan().pick.id'), 641);
+});
+test('queue: a newly selected target does not inherit the previous target misses', () => {
+  const g = roamQueue([641, 642, 1]); g.adv.chapter = 1; g.adv.nodes = [{ ...ordinaryNode }];
+  g.state.roam.at[642] = { ch: 1, until: Date.now() + 600000 };
+  for (let i = 0; i < 5; i++) { g.adv.node = 3; g.run('tick()'); g.fire(); }
+  delete g.state.roam.at[641];
+  g.adv.node = 3; g.run('tick()'); g.fire();
+  assert.equal(g.calls.length, 6); assert.equal(g.run('queuePlan().pick.id'), 642);
+});
+test('queue: misses in the previous chapter do not skip a roamer new location', () => {
+  const g = roamQueue([641, 1]); g.adv.chapter = 1; g.adv.nodes = [{ ...ordinaryNode }];
+  for (let i = 0; i < 5; i++) { g.adv.node = 3; g.run('tick()'); g.fire(); }
+  g.state.roam.at[641] = { ch: 0, until: Date.now() + 600000 };
+  g.adv.chapter = 0; g.adv.nodes = [{ ...ordinaryNode }]; g.adv.node = 3; g.run('tick()'); g.fire();
+  assert.deepEqual(g.calls.at(-1), ['restart', 0]); assert.equal(g.run('queuePlan().pick.id'), 641);
+});
+test('queue: incidental ordinary targets do not shorten the phenomenon-only guard', () => {
+  const g = roamQueue([529, 1]); g.adv.nodes = [{ ...ordinaryNode }];
+  g.ns.STORY.CHAPTERS[1].steps = [];
+  for (let i = 0; i < 100; i++) { g.run('tick()'); g.adv.node = 3; g.run('tick()'); g.fire(); }
+  assert.equal(g.calls.length, 100);
+  g.run('tick()'); g.adv.node = 3; g.run('tick()'); g.fire();
+  assert.equal(g.calls.length, 100);
+  g.run('tick()'); assert.match(g.frames.at(-1), /正在抓1 ·/);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 0]);
 });

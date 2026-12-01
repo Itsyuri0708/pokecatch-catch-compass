@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.6.0
+// @version      2.6.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -199,7 +199,7 @@
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
   const T = () => TEXT[lang];
-  const saveQueue = () => { cancelQueued(); emptyRuns = 0; store.set('queue', queue); };
+  const saveQueue = () => { cancelQueued(); emptyRuns = 0; queueEmpty = null; store.set('queue', queue); };
 
   // ---------- Game helpers ----------
   const tr = (s) => { try { return NS._t ? NS._t(s) : s; } catch { return s; } };
@@ -438,8 +438,11 @@
     }
     return { pending, idx, pick: null };
   }
-  // Queued species that are catchable right now in a given chapter
-  const queueTargetsIn = (plan, ch) => new Set(plan.pending.filter((id) => (plan.idx.get(id) || []).some((r) => r.ch === ch && r.on)));
+  // Use the same capture eligibility as the planner, including when a delayed replay is rechecked.
+  function queueTargetsIn(plan, ch) {
+    const capOn = ADV().capture?.on !== false;
+    return new Set(plan.pending.filter((id) => (capOn || isRoamer(id)) && (plan.idx.get(id) || []).some((r) => r.ch === ch && r.on)));
+  }
 
   // ---------- Roaming legendaries ----------
   // The game keeps each roamer's chapter in the save (S.roam.at[id] = { ch, until }) and shows it on its own map.
@@ -481,6 +484,8 @@
 
   // ---------- Automatic moves ----------
   let replays = 0, emptyRuns = 0, pausedByGuard = false, status = '', queued = null, lastSwitch = 0;
+  // Queue misses belong to its current priority target and chapter, not to incidental targets in the run.
+  let queueEmpty = null;
   // The queue takes over from chapter replays
   const autoMode = () => (qauto ? 'queue' : auto ? 'chapter' : null);
   function canAutomate() {
@@ -531,6 +536,7 @@
     if (adv.paused) { cancelQueued(); status = T().gamePaused; return; }
     if (special(adv)) { cancelQueued(); status = T().special; return; }
     const plan = queuePlan();
+    if (!plan.pick) queueEmpty = null;
     // With the game's auto capture off, only roamers can still be caught
     if (!plan.pick && adv.capture?.on === false) { cancelQueued(); status = T().qCaptureOff; return; }
     const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
@@ -546,6 +552,8 @@
       return;
     }
     const { id, ch } = plan.pick;
+    if (!queueEmpty || queueEmpty.id !== id || queueEmpty.ch !== ch) queueEmpty = { id, ch, count: 0 };
+    const guard = queueEmpty;
     const name = rawName(id), cname = chapterName(ch);
     if (ch == null) { cancelQueued(); status = T().qRoamMoving(name); return; }
     if (adv.chapter !== ch) {
@@ -566,15 +574,17 @@
     const r = runInfo(targets);
     const after = replayAt(r);
     status = T().qHunting(name, cname);
-    if (r.cur <= after) { if (r.last >= 0) emptyRuns = 0; return; }
+    if (r.hits.some((hit) => hit.includes(id))) guard.count = 0;
+    if (r.cur <= after) return;
     if (!onAdventure()) { status = T().waitScreen; return; }
     const nodes = r.nodes;
     schedule('restart', ch, () => {
       const a = ADV(), fresh = queuePlan();
-      if (a.nodes !== nodes || a.chapter !== ch || fresh.pick?.id !== id || fresh.pick.ch !== ch) return false;
+      if (a.nodes !== nodes || a.chapter !== ch || fresh.pick?.id !== id || fresh.pick.ch !== ch || queueEmpty !== guard) return false;
       const rr = runInfo(queueTargetsIn(fresh, ch));
       if (rr.cur <= replayAt(rr)) return false;
-      if (rr.last === -1 && ++emptyRuns > emptyLimit(!!fresh.pick.ph)) { skipUntil.set(id + ':' + ch, Date.now() + skipFor(id)); emptyRuns = 0; return false; }
+      if (rr.hits.some((hit) => hit.includes(id))) guard.count = 0;
+      else if (++guard.count > emptyLimit(!!fresh.pick.ph)) { skipUntil.set(id + ':' + ch, Date.now() + skipFor(id)); queueEmpty = null; return false; }
       return true;
     });
   }
@@ -608,6 +618,7 @@
     let msg;
     cancelQueued();
     emptyRuns = 0;
+    if (queueEmpty?.id === id) queueEmpty = null;
     if (isQueued) spotCache.key = '';
     if (isPick && !qauto) {
       msg = T().got(rawName(id));
@@ -981,7 +992,7 @@
     wireSearch();
 
     els.auto.addEventListener('change', () => { auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0; if (auto) notice = ''; store.set('auto', auto); syncControls(); tick(true); });
-    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
+    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
     const clampNum = (el) => Math.max(0, Math.min(20, Math.floor(+el.value || 0)));
     const onExtra = () => {
       extraMin = clampNum(els.min); extraMax = clampNum(els.max);

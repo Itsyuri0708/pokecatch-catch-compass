@@ -84,9 +84,9 @@ Beating a region's Champion releases its roaming legendaries: Raikou, Entei and 
 
 The **Roamers** tab lists the ones you have unlocked, the chapter each one is in, and the minutes until it moves. **+ Add to queue** puts one in the queue; Pokédex cards and the queue search do the same, and a roamer always belongs to its own region wherever you add it. With **Hunt the queue automatically** on, the queue hunts it like any other entry, in queue order:
 
-- goes to its chapter and replays once the run passes its step plus the extra steps set at the bottom (every run in that chapter puts it on one outdoor wild step);
+- goes to its chapter and replays after the last catchable queue target in that run, plus the extra steps set at the bottom; with auto capture off, ordinary targets do not extend this route;
 - follows it when it moves; if the current run still holds it ahead, plays that encounter first; while it is between chapters, waits for it to land;
-- after 5 runs in a row in its chapter without meeting it (for example, every wild step there is indoors at this time of day), hunts the next entry until it moves;
+- allows up to 5 consecutive replays of runs without that roamer; if the next run still lacks it, tries the next eligible entry until it moves. Other queued species appearing or being caught do not reset this count;
 - once it is caught, moves straight on to the next entry; with nothing left, heads back to your newest chapter.
 
 The game always throws a ball at a roamer, so a queued roamer is hunted even with the game's auto capture off. Like every queue entry it is only hunted within your current region, because travelling between regions can swap your team, bag and money.
@@ -105,6 +105,12 @@ Both switches are off until you turn them on. Saved switch settings are kept, bu
 Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while the game is not paused or catching up. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on for everything except roaming legendaries. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
+
+## v2.6.1 fixes
+
+- Replay targets now use the same capture eligibility as queue planning. With auto capture off, ordinary Pokémon no longer extend a roamer hunt's replay point. A pending replay rechecks eligibility if capture is enabled during its delay.
+- Count consecutive misses for the current priority target and chapter, separately from the route's other targets. Incidental encounters and catches no longer hide a missing roamer; changing the priority target or chapter starts a fresh count. The phenomenon-only allowance remains 100 empty-run replays.
+- These are correctness fixes only. Browser hooks, identifiers, game checks and reporting are unchanged; this release does not make the userscript undetectable.
 
 ## v2.6.0 changes
 
