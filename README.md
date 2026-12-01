@@ -48,12 +48,12 @@ The top of every tab shows the same **current run** card, so switching tabs neve
 
 | Section | Shows |
 | --- | --- |
-| **Current run** (every tab) | The chapter you are in, the current step, the time of day and the weather at this step. Below it, every step of this run with the target steps marked, how many steps are left until the last target, and the step the run replays after. With a single target the line names it, for example *Suicune at step 11, 7 to go · replays after step 13*. The card follows what the automation is hunting: a roaming lock, then the queue, then your chapter targets. With nothing running, it previews the open tab: your chapter targets, the queue's targets here, or the roamers in this chapter. |
+| **Current run** (every tab) | The chapter you are in, the current step, the time of day and the weather at this step. Below it, every step of this run with the target steps marked, how many steps are left, and the step the run replays after. The line names the Pokémon the hunt is after, for example *Suicune at step 9, 5 to go · replays after step 18*, even when other targets share the run. The card follows what the automation is hunting: the queue, otherwise your chapter targets. With nothing running, it previews the open tab: your chapter targets, the queue's targets here, or the roamers in this chapter. |
 | **Catchable now** (Chapter tab) | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. Pokémon only a phenomenon gives carry the phenomenon's icon. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
-| **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a lock button. |
+| **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a button to add it to the queue. |
 
-Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in, and the queue never crosses regions.
+Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in (a roaming legendary to its own region), and the queue never crosses regions.
 
 ## Reading the panel
 
@@ -64,6 +64,7 @@ Click a Pokémon in the **Chapter** tab to make it a target; click it again to d
 | ![Replay point](https://img.shields.io/badge/Replay%20point-4cc96a?style=flat-square) | Route | The run restarts after this step. |
 | Phenomenon icon | Route | A phenomenon on this step: bright for a wild Pokémon, faded for an item. Hover for the kind. |
 | **▶ Chapter** | Queue | Being hunted right now. |
+| **Moving…** | Queue | A queued roaming legendary between chapters. |
 | **Chapter** in green | Queue | Catchable there right now. |
 | Time or weather icon + **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
 | **—** | Queue | Not in any chapter you have unlocked in this region. |
@@ -81,14 +82,14 @@ Target a Pokémon only a phenomenon gives, such as Drilbur from dust clouds, and
 
 Beating a region's Champion releases its roaming legendaries: Raikou, Entei and Suicune in Johto, Latias and Latios in Hoenn, Mesprit in Sinnoh, Tornadus and Thundurus in Unova. Each stays in one chapter of its region for 15 minutes (30 while a Rowap Berry is active), then the game moves it to another chapter at random. The next chapter is only drawn at the moment it moves, so nobody can predict it; the game's own map also shows where each one is now.
 
-The **Roamers** tab lists the ones you have unlocked, the chapter each one is in, and the minutes until it moves. The run card above it marks the roamer's step in gold and tells you which step it is on. **Lock** one and Catch Compass:
+The **Roamers** tab lists the ones you have unlocked, the chapter each one is in, and the minutes until it moves. **+ Add to queue** puts one in the queue; Pokédex cards and the queue search do the same, and a roamer always belongs to its own region wherever you add it. With **Hunt the queue automatically** on, the queue hunts it like any other entry, in queue order:
 
 - goes to its chapter and replays once the run passes its step plus the extra steps set at the bottom (every run in that chapter puts it on one outdoor wild step);
-- follows it when it moves; if the current run still holds it ahead, plays that encounter first;
-- keeps tracking after a page reload;
-- releases the lock once it is caught and goes back once to the chapter you were in when you locked it (with **Hunt the queue automatically** on, the queue takes over instead).
+- follows it when it moves; if the current run still holds it ahead, plays that encounter first; while it is between chapters, waits for it to land;
+- after 5 runs in a row in its chapter without meeting it (for example, every wild step there is indoors at this time of day), hunts the next entry until it moves;
+- once it is caught, moves straight on to the next entry; with nothing left, heads back to your newest chapter.
 
-While a lock is on, it takes priority over both switches below. It only tracks within your current region, because travelling between regions can swap your team, bag and money; a roamer of another region waits until you go there yourself. Pauses, the background handoff, the newest-chapter rule and the 1.5–4 second wait work as they do for the queue. After 5 replays in a row in its chapter without meeting it (for example, every wild step there is indoors at this time of day), tracking waits for it to move.
+The game always throws a ball at a roamer, so a queued roamer is hunted even with the game's auto capture off. Like every queue entry it is only hunted within your current region, because travelling between regions can swap your team, bag and money.
 
 To catch it you have to win the battle first: it is level 100 or the level of your highest Pokémon, whichever is higher (up to the level cap). Each win gives one 4% catch chance, raised by capture boosts. If you have a Master Ball, the game uses it by itself, whether or not its auto capture is on; with a full PC, no ball is thrown.
 
@@ -99,11 +100,17 @@ Both switches are off until you turn them on. Saved switch settings are kept, bu
 | Switch | What it does |
 | --- | --- |
 | **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, even if that species is also queued. Allows up to 5 consecutive empty-run replays (100 for phenomenon-only targets), then pauses if the next run is still empty. |
-| **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now, replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
+| **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now (roaming legendaries included), replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
 
-Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while the game is not paused or catching up. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while the game is not paused or catching up. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on for everything except roaming legendaries. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
-**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
+**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
+
+## v2.6.0 changes
+
+- Roaming legendaries are hunted through the queue. The Roamers tab's Lock button became **+ Add to queue**; queue order sets the priority, and catching one moves straight on to the next entry. A lock saved by v2.5 becomes the first queue entry, with **Hunt the queue automatically** turned on.
+- A queued roamer is hunted even with the game's auto capture off, and adding one anywhere files it under its own region.
+- The run card names the Pokémon the queue is after, even when other targets share the run.
 
 ## v2.5.2 changes
 
@@ -112,7 +119,7 @@ Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while
 
 ## v2.5.1 changes
 
-- The route bar is now a shared run card at the top of the Chapter, Queue and Roamers tabs. A locked roamer's step is visible from the Roamers tab, and the line under the bar names a single target and the replay step, extra steps included.
+- The route bar is now a shared run card at the top of the Chapter, Queue and Roamers tabs, and the line under the bar names a single target and the replay step, extra steps included.
 
 ## v2.4.1 fixes
 

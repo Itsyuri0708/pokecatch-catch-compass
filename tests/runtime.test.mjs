@@ -34,7 +34,6 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
       isLooping: ch => adv.loops.includes(ch),
     },
     DAYTIME: { phase: () => ({ key: phase }) }, WEATHER: { current: () => 'sun' },
-    Roaming: { level: () => 100 },
     CONFIG: { ROAMING: { GROUPS: [{ ids: [641, 642], unlock: 'Maître Unys', regions: ['unova'] }, { ids: [243], unlock: 'Maître Johto', regions: ['johto'] }], CATCH: 0.04, MIN_LEVEL: 100 },
     PHENOMENA: { REGIONS: ['unova'], CHANCE: [0.05, 0.1], ITEM: 0.2, KINDS: {
       dust: { bg: ['cave'], pool: { 529: 5, 530: 1, local: 79, evolved: 15 } },
@@ -175,70 +174,64 @@ test('item phenomena remain non-targets; ordinary wild phenomena remain targets'
   g.run('tick()'); assert.equal(g.timers.size, 0);
 });
 
-const roamGame = opts => { const g = game(opts); g.run('toggleRoam(641)'); return g; };
+// Roamers are queue entries: queue order sets priority, and a catch moves on to the next entry
+const roamQueue = (ids = [641, 529]) => game({ queueMode: true, stored: { 'cc-queue': JSON.stringify(ids.map(id => ({ id, reg: 'unova' }))) } });
 const roamNode = { type: 'wild', name: 'Cave', bg: 'cave', roamer: 641 };
-test('roam: lock follows the roamer to its chapter after a bounded wait', () => {
-  const g = roamGame(); g.run('tick()'); assert.match(g.frames.at(-1), /正在跟过去/);
+test('queue roamer: goes to its chapter after a bounded wait', () => {
+  const g = roamQueue(); g.run('tick()'); assert.match(g.frames.at(-1), /正在抓641/);
   const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
   g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
 });
-test('roam: in its chapter, replays only after passing its step', () => {
-  const g = roamGame(); g.adv.chapter = 1; g.adv.nodes = [{ ...roamNode }, { type: 'wild', name: 'Cave', bg: 'cave' }];
-  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /正在跟踪/);
+test('queue roamer: in its chapter, replays only after its step plus the extra steps', () => {
+  const g = roamQueue(); g.adv.chapter = 1; g.adv.nodes = [{ ...roamNode }, { type: 'wild', name: 'Cave', bg: 'cave' }];
+  g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 2; g.run('tick()'); assert.equal(g.timers.size, 0);   // 2 extra steps: step 3 is the replay point
   g.adv.node = 3; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['restart', 1]]);
 });
-test('roam: a run built before the move still plays its encounter first', () => {
-  const g = roamGame(); g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave' }, { ...roamNode }];
-  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /打完再跟/);
+test('queue roamer: a run built before it moved still plays its encounter first', () => {
+  const g = roamQueue(); g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave' }, { ...roamNode }];
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.equal(g.run('queuePlan().pick.ch'), 0);
   g.adv.node = 2; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
 });
-test('roam: waits while the game moves it and drops a follow made stale by a move', () => {
-  const g = roamGame(); g.state.roam.at[641].until = Date.now() - 1;
+test('queue roamer: holds while the game moves it and drops a follow made stale by a move', () => {
+  const g = roamQueue(); g.state.roam.at[641].until = Date.now() - 1;
   g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /正在换地方/);
   g.state.roam.at[641] = { ch: 1, until: Date.now() + 60000 }; g.run('tick()');
   g.state.roam.at[641] = { ch: 2, until: Date.now() + 60000 }; g.fire(); assert.deepEqual(g.calls, []);
   g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
 });
-test('roam: a roamer of another region is not chased across regions', () => {
-  const g = game(); g.adv.badges.push('Maître Johto'); g.state.roam.at[243] = { ch: 1, until: Date.now() + 60000 };
-  g.run('toggleRoam(243); tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /到那个地区后/);
+test('queue roamer: one the game has not placed lets the next entry go first', () => {
+  const g = roamQueue(); delete g.state.roam.at[641];
+  assert.equal(g.run('queuePlan().pick.id'), 529);
 });
-test('roam: catch releases the lock and returns once to where it started', () => {
-  const g = roamGame(); g.run('auto = false; tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
-  g.state.roam.caught.push(641); g.run('checkCatch()');
-  assert.equal(g.run('roamLock'), null); assert.equal(g.values.get('cc-roamLock'), 'null'); assert.match(g.run('notice'), /抓到了641/);
-  g.run('lastSwitch = 0; tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1], ['go', 0]]);
-  g.run('tick()'); assert.equal(g.run('roamReturn'), null); assert.equal(g.timers.size, 0);
+test('queue roamer: its catch moves straight on to the next entry', () => {
+  const g = roamQueue(); g.adv.chapter = 1; g.run('tick()');
+  g.state.roam.caught.push(641); g.catchMon(641); g.run('checkCatch()');
+  assert.match(g.run('notice'), /抓到了641！队列还剩 1 只/);
+  assert.equal(g.run('queuePlan().pick.id'), 529);
 });
-test('roam: queue mode keeps control after the catch instead of returning', () => {
-  const g = roamGame({ queueMode: true }); g.run('tick()'); g.fire();
-  g.state.roam.caught.push(641); g.run('checkCatch()');
-  assert.equal(g.run('roamReturn'), null); assert.equal(g.run('autoMode()'), 'queue');
+test('queue roamer: hunted with the game auto capture off, which never stops roamer throws', () => {
+  const g = roamQueue(); g.adv.capture.on = false; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
 });
-test('roam: lock survives a page reload', () => {
-  const g = game({ stored: { 'cc-roamLock': '641', 'cc-roamFrom': '0' } });
+test('queue roamer: runs that never meet it hand over to the next entry until it moves', () => {
+  const g = roamQueue(); g.adv.chapter = 1; g.adv.node = 3;
+  g.run('emptyRuns = 5; tick()'); g.fire(); assert.deepEqual(g.calls, []);
+  assert.equal(g.run('queuePlan().pick.id'), 529);
+  g.state.roam.at[641] = { ch: 0, until: Date.now() + 120000 };
+  assert.equal(g.run('queuePlan().pick.id'), 641); assert.equal(g.run('queuePlan().pick.ch'), 0);
+});
+test('queue roamer: added anywhere, it belongs to its own region', () => {
+  const g = game(); g.ns.STORY.regionOf = () => ({ key: 'kanto' });
+  assert.equal(g.run('queueReg(243)'), 'johto'); assert.equal(g.run('queueReg(529)'), 'kanto');
+  g.run('queue = [{ id: 243, reg: queueReg(243) }]'); assert.equal(g.run('queuePlan().pick'), null);
+});
+test('a roaming lock saved by v2.5 becomes the first queue entry with the queue on', () => {
+  const g = game({ stored: { 'cc-roamLock': '641', 'cc-roamFrom': '0', 'cc-roamReturn': 'null' } });
+  assert.equal(g.run('queue[0].id'), 641); assert.equal(g.run('qauto'), true);
+  assert.equal(g.values.has('cc-roamLock'), false); assert.equal(g.values.get('cc-qauto'), 'true');
   g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
 });
-test('roam: runs that cannot meet it stop replaying until it moves', () => {
-  const g = roamGame(); g.adv.chapter = 1; g.adv.node = 3;
-  g.run('emptyRuns = 5; tick()'); g.fire(); assert.deepEqual(g.calls, []);
-  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /等它换地方/);
-  g.state.roam.at[641] = { ch: 1, until: Date.now() + 120000 }; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['restart', 1]]);
-});
-for (const [name, change] of [
-  ['pause', g => { g.adv.paused = true; }],
-  ['hidden tab', g => { g.document.hidden = true; }],
-  ['unlock', g => { g.run('toggleRoam(641)'); }],
-]) test(`roam: ${name} during delay cancels the follow`, () => {
-  const g = roamGame(); g.run('auto = false; tick()'); change(g);
-  if (g.timers.size) g.fire();
-  assert.deepEqual(g.calls, []);
-});
-test('roam: newest chapter mid-run is not abandoned', () => {
-  const g = roamGame(); g.adv.chapter = 2; g.adv.node = 1; g.run('tick()');
-  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /推图中/);
-});
-test('roam: background hands its chapter to the game loop', () => {
-  const g = roamGame(); g.adv.chapter = 1; g.run('onHide()');
+test('queue roamer: background hands its chapter to the game loop', () => {
+  const g = roamQueue(); g.adv.chapter = 1; g.run('onHide()');
   assert.deepEqual(g.adv.loops, [1]); assert.equal(g.values.get('cc-loopsBackup'), '[2]');
 });
