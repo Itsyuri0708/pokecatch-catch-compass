@@ -33,6 +33,8 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
       zonePool: node => (node.species || [1]).map(id => ({ id, on: true, pct: 10 })),
       toggleLoop: ch => { adv.loops = adv.loops.includes(ch) ? adv.loops.filter(c => c !== ch) : [...adv.loops, ch]; },
       isLooping: ch => adv.loops.includes(ch),
+      // The chapter call the map's buttons make: a fresh run of that chapter
+      setChapter: ch => { calls.push(['set', ch]); adv.chapter = ch; adv.nodes = adv.nodes.map(n => ({ ...n })); adv.node = 0; return true; },
     },
     DAYTIME: { phase: () => ({ key: phase }) }, WEATHER: { current: () => 'sun' },
     CONFIG: { ROAMING: { GROUPS: [{ ids: [641, 642], unlock: 'Maître Unys', regions: ['unova'] }, { ids: [243], unlock: 'Maître Johto', regions: ['johto'] }], CATCH: 0.04, MIN_LEVEL: 100 },
@@ -45,9 +47,9 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
       goChapter: ch => { calls.push(['go', ch]); adv.chapter = ch; adv.nodes = [{ type: 'wild', bg: 'cave', name: 'Cave' }]; adv.node = 0; },
     } },
   };
-  const document = { hidden: false, title: 'Game', addEventListener() {} };
+  const document = { hidden: false, title: 'Game', addEventListener() {}, getElementById: () => null };
   const ctx = vm.createContext({
-    ns, document, navigator: { language: 'zh-CN' }, console,
+    ns, document, navigator: { language: 'zh-CN' }, console, location: { reload: () => calls.push(['reload']) },
     window: {}, frames,
     localStorage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: k => values.delete(k) },
     setTimeout: (fn, ms) => { const id = ++timerId; timers.set(id, { fn, ms }); return id; },
@@ -86,12 +88,15 @@ for (const queueMode of [false, true]) {
     ['catch-up', g => { g.ns.CatchUp.busy = true; }],
     ['new run', g => { g.adv.nodes = [...g.adv.nodes]; }],
     ['special adventure', g => { g.adv.event = {}; }],
-    ['other screen', g => { g.ns.App.current = 'dex'; }],
     ['automation off', g => { g.run('auto = false; qauto = false'); }],
   ]) test(`${mode}: ${name} during delay cancels the move`, () => {
     const g = game({ queueMode }); g.run('tick()'); change(g); g.fire(); assert.deepEqual(g.calls, []);
   });
 }
+for (const queueMode of [false, true]) test(`${queueMode ? 'queue' : 'chapter'}: on another screen the replay uses the chapter call and the screen stays`, () => {
+  const g = game({ queueMode }); g.ns.App.current = 'dex'; g.run('tick()'); g.fire();
+  assert.deepEqual(g.calls, [['set', 0]]); assert.equal(g.ns.App.current, 'dex');
+});
 
 test('chapter: cleared picks cannot replay through a stale callback', () => {
   const g = game(); g.run('tick(); picks.clear()'); g.fire(); assert.deepEqual(g.calls, []);
@@ -148,7 +153,7 @@ test('day-only route and its phenomena are unavailable at night, without droppin
   for (const id of [333, 531]) {
     assert.equal(g.run(`chapterSpecies(2).find(s=>s.id===${id}).on`), false);
     assert.equal(g.run(`chapterSpecies(2).find(s=>s.id===${id}).when.has('day')`), true);
-    assert.equal(g.run(`spotIndex([${id}], 'unova').get(${id}).find(s=>s.ch===2).on`), false);
+    assert.equal(g.run(`spotIndex('unova').get(${id}).find(s=>s.ch===2).on`), false);
   }
   g.run('queue = [{id:333,reg:"unova"}]'); assert.equal(g.run('queuePlan().pick'), null);
   g.phase('day'); assert.equal(g.run('chapterSpecies(2).find(s=>s.id===333).on'), true);
@@ -306,6 +311,108 @@ test('queue: incidental ordinary targets do not shorten the phenomenon-only guar
   assert.equal(g.calls.length, 100);
   g.run('tick()'); assert.match(g.frames.at(-1), /正在抓1 ·/);
   g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 0]);
+});
+
+// Regions: kanto holds chapters 0 and 1, johto chapter 2 (the newest); hoenn is not open
+function regionGame(queue, stored = {}) {
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify(queue), ...stored } });
+  Object.assign(g.ns.STORY, {
+    regionOf: ch => ({ key: ch === 2 ? 'johto' : 'kanto' }),
+    REGIONS: [{ key: 'kanto' }, { key: 'johto' }, { key: 'hoenn' }],
+    regionUnlocked: reg => reg !== 'hoenn',
+  });
+  g.adv.chapter = 2;
+  return g;
+}
+test('queue: travels to another region in queue order, skipping one not open, then back to the newest chapter', () => {
+  const g = regionGame([{ id: 999, reg: 'hoenn' }, { id: 1, reg: 'kanto' }]);
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 0]]);
+  g.catchMon(1, 'kanto'); g.run('checkCatch(); lastSwitch = 0; tick()');
+  assert.match(g.frames.at(-1), /推最新章节中/);
+  g.fire(); assert.deepEqual(g.calls, [['go', 0], ['go', 2]]);
+});
+test('queue: a Pokémon found only in another open region is queued for that region', () => {
+  const g = regionGame([]); g.adv.chapter = 0;
+  assert.equal(g.run('queueReg(333)'), 'johto');
+  assert.equal(g.run('queueReg(1)'), 'kanto');
+  assert.equal(g.run('queueReg(4242)'), 'kanto');
+});
+test('queue roamer: hunted in its own region from another one', () => {
+  const g = regionGame([{ id: 243, reg: 'johto' }]); g.adv.chapter = 0; g.adv.badges.push('Maître Johto');
+  g.state.roam.at[243] = { ch: 2, until: Date.now() + 600000 };
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+});
+test('queue: the newest chapter finishes the run in progress, then the next run leaves at any step', () => {
+  const g = game({ queueMode: true }); g.adv.chapter = 2; g.adv.node = 1;
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /这一轮打完再去抓529/);
+  g.adv.nodes = [{ type: 'wild', name: 'White Forest', bg: 'forest' }]; g.adv.node = 0;
+  g.run('tick()'); g.adv.node = 1; g.fire(); assert.deepEqual(g.calls, [['go', 0]]);
+});
+
+// Chapter choice: zonePool gives each step's shares through `rates`
+const rateGame = (queue) => {
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify(queue.map(id => ({ id, reg: 'unova' }))) } });
+  g.ns.Adventure.zonePool = node => Object.entries(node.rates || {}).map(([id, pct]) => ({ id: +id, on: true, pct }));
+  return g;
+};
+test('queue: of several chapters, goes where the target comes most often per battle played', () => {
+  const g = rateGame([25]);
+  g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'Long', bg: 'grass', wild: 4, trainers: 2, rates: { 10: 1 } }, { kind: 'route', name: 'Late', bg: 'grass', wild: 1, rates: { 25: 0.2 } }];
+  g.ns.STORY.CHAPTERS[1].steps = [{ kind: 'route', name: 'Early', bg: 'grass', wild: 1, rates: { 25: 0.2 } }];
+  assert.equal(g.run('queuePlan().pick.ch'), 1);
+});
+test('queue: a chapter that also gives later entries wins only while the first keeps half its best rate', () => {
+  const g = rateGame([25, 26]);
+  g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'A', bg: 'grass', wild: 2, rates: { 25: 0.2 } }];
+  g.ns.STORY.CHAPTERS[1].steps = [{ kind: 'route', name: 'B', bg: 'grass', wild: 2, rates: { 25: 0.15, 26: 0.5 } }];
+  assert.equal(g.run('queuePlan().pick.ch'), 1);
+  g.ns.STORY.CHAPTERS[1].steps[0].rates = { 25: 0.05, 26: 0.9 }; g.run('spotCache.stamp = ""');
+  assert.equal(g.run('queuePlan().pick.ch'), 0);
+});
+
+test('queue: names the waiting entry due next from the game weather forecast', () => {
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify([{ id: 60, reg: 'unova' }]) } });
+  const next = (Math.floor(Date.now() / 3600e3) + 1) * 3600e3;
+  g.ns.Adventure.zonePool = node => (node.name === 'Cave' ? [{ id: 60, on: false, when: ['rain'], pct: 0.1 }] : []);
+  g.ns.WEATHER.hours = () => [{ at: next - 3600e3, key: 'sun' }, { at: next, key: 'rain' }];
+  g.run('tick()'); assert.match(g.frames.at(-1), /60预计 (明天 )?\d\d:00 起能抓/);
+});
+test('queue: the first chapter stays day until it is cleared, so a night entry there gets no time', () => {
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify([{ id: 43, reg: 'unova' }]) } });
+  const hour = d => d.getHours();
+  Object.assign(g.ns.DAYTIME, { PHASES: [{ key: 'morning', from: 8 }, { key: 'day', from: 10 }, { key: 'night', from: 20 }],
+    indexAt: d => (hour(d) >= 20 || hour(d) < 8 ? 2 : hour(d) >= 10 ? 1 : 0) });
+  g.ns.Adventure.zonePool = node => (node.name === 'Cave' ? [{ id: 43, on: false, when: ['night'], pct: 0.2 }] : []);
+  g.ns.STORY.CHAPTERS[0].day = true; g.adv.unlocked = 0;
+  assert.equal(g.run('soonest(queuePlan())'), null);
+  g.adv.unlocked = 1;
+  assert.equal(g.run('soonest(queuePlan()).id'), 43);
+  g.ns.DAYTIME.forced = 'day'; g.run('nextCache.stamp = ""');
+  assert.equal(g.run('soonest(queuePlan())'), null);
+});
+test('a low-tide room is out until low tide', () => {
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify([{ id: 363, reg: 'unova' }]) } });
+  let low = false; g.ns.STORY.lowTide = () => low;
+  g.ns.STORY.CHAPTERS[1].steps = [{ kind: 'route', name: 'Ice Room', bg: 'ice', tide: 'low', wild: 2, species: [363] }];
+  assert.equal(g.run('chapterSpecies(1).find(s=>s.id===363).when.has("tide-low")'), true);
+  assert.equal(g.run('queuePlan().pick'), null);
+  low = true; g.run('spotCache.stamp = ""');
+  assert.equal(g.run('queuePlan().pick.ch'), 1);
+});
+
+test('server tool warning: cancels the move, records the flag and reloads once', () => {
+  for (const warn of [g => { g.state.toolWarn = { tool: 'X', banAt: '2030-01-01' }; }, g => { g.document.getElementById = id => (id === 'tool-warn' ? {} : null); }]) {
+    const g = game(); g.run('tick()'); assert.equal(g.timers.size, 1);
+    warn(g); g.run('tick()');
+    assert.equal(g.timers.size, 0); assert.ok(g.values.has('seal-pc-off')); assert.deepEqual(g.calls, [['reload']]);
+    g.run('tick(); tick()'); assert.deepEqual(g.calls, [['reload']]); assert.equal(g.run('canAutomate()'), false);
+  }
+});
+test('server tool warning: a flag set by Egg Stargazing puts the loops back and reloads', () => {
+  const g = game(); g.run('tick(); onHide()'); assert.deepEqual(g.adv.loops, [0]);
+  g.values.set('seal-pc-off', '2026-01-01T00:00:00.000Z'); g.run('tick()');
+  assert.deepEqual(g.adv.loops, [2]); assert.equal(g.values.has('cc-loopsBackup'), false);
+  assert.deepEqual(g.calls.at(-1), ['reload']); assert.equal(g.values.get('seal-pc-off'), '2026-01-01T00:00:00.000Z');
 });
 
 function previewGame() {

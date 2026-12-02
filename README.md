@@ -54,7 +54,7 @@ The top of every tab shows the same **current run** card, so switching tabs neve
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 | **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a button to add it to the queue. |
 
-Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon belongs to the region you queued it in (a roaming legendary to its own region), and the queue never crosses regions.
+Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon that can be caught in your current region belongs to that region. One that cannot is filed under the open region where it comes most often, and a roaming legendary always under its own region. The queue travels between chapters and regions by itself; see [Automation](#automation).
 
 The preview is read-only and assumes you continue along this run. It recalculates from the current encounter counter, time, weather, Pokédex and boosts; a catch, buff expiry, time change or route switch can change later results. It does not advance the counter, start a battle, simulate the run or write the save itself. It reads the weather through the game's own lookup; like the game's weather refresh every 30 seconds, that lookup lets the game move a roaming legendary whose time is up, at most 30 seconds before the game's own refresh would. Evolution percentages are conditional on the predicted base encounter, not the whole route's spawn rates. It does not predict capture success or shiny status. Yellow route marks still mean a target is in the encounter pool, not that it will definitely appear; automation continues to use those pools, never the forecast.
 
@@ -66,12 +66,13 @@ The preview is read-only and assumes you continue along this run. It recalculate
 | ![Catchable](https://img.shields.io/badge/Catchable-333a52?style=flat-square) | Route | This step can spawn something, but no target. |
 | ![Replay point](https://img.shields.io/badge/Replay%20point-4cc96a?style=flat-square) | Route | The run restarts after this step. |
 | Phenomenon icon | Route | A phenomenon on this step: bright for a wild Pokémon, faded for an item. Hover for the kind. |
-| **▶ Chapter** | Queue | Being hunted right now. |
+| **▶ Chapter** | Queue | Being hunted right now. Hover for how often it comes there. |
+| **Region · Chapter** | Queue | A chapter in another region; going there changes region. |
 | **Moving…** | Queue | A queued roaming legendary between chapters. |
 | **Chapter** in green | Queue | Catchable there right now. |
-| Time or weather icon + **Chapter** | Queue | Spawns there, but only at that time of day or weather. |
-| **—** | Queue | Not in any chapter you have unlocked in this region. |
-| **Region** | Queue | Queued for another region; waits until you are back there. |
+| Condition icon + **Chapter** + time | Queue | Spawns there, but only at another time of day, weather, tide or season. The time is when that is next expected within 24 hours; without a time, not within 24 hours. |
+| **—** | Queue | Not in any chapter you have unlocked in its region. |
+| **Region** | Queue | Its region is not open yet; hunted once you have been there. |
 | **✓** | Queue | Caught. |
 | Phenomenon icon + **Chapter** | Queue | Only a phenomenon gives it there. Rare. |
 
@@ -92,7 +93,7 @@ The **Roamers** tab lists the ones you have unlocked, the chapter each one is in
 - allows up to 5 consecutive replays of runs without that roamer; if the next run still lacks it, tries the next eligible entry until it moves. Other queued species appearing or being caught do not reset this count;
 - once it is caught, moves straight on to the next entry; with nothing left, heads back to your newest chapter.
 
-The game always throws a ball at a roamer, so a queued roamer is hunted even with the game's auto capture off. Like every queue entry it is only hunted within your current region, because travelling between regions can swap your team, bag and money.
+The game always throws a ball at a roamer, so a queued roamer is hunted even with the game's auto capture off. Like every queue entry it is hunted from whichever region you are in: when its turn comes, the queue travels to its chapter.
 
 To catch it you have to win the battle first: it is level 100 or the level of your highest Pokémon, whichever is higher (up to the level cap). Each win gives one 4% catch chance, raised by capture boosts. If you have a Master Ball, the game uses it by itself, whether or not its auto capture is on; with a full PC, no ball is thrown.
 
@@ -103,13 +104,37 @@ Both switches are off until you turn them on. Saved switch settings are kept, bu
 | Switch | What it does |
 | --- | --- |
 | **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, even if that species is also queued. Allows up to 5 consecutive empty-run replays (100 for phenomenon-only targets), then pauses if the next run is still empty. |
-| **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now (roaming legendaries included), replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
+| **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now (roaming legendaries included), in any region you have opened, replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
 
-Every move waits 1.5 to 4 seconds and only happens on the Adventure screen while the game is not paused or catching up. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue stays in your current chapter unless another one gives the target more than twice as often, never pulls you off your newest chapter mid-run, and needs the game's own **auto capture** turned on for everything except roaming legendaries. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+Every move waits 1.5 to 4 seconds and happens on any screen while the game is not paused or catching up. On the Adventure screen it uses the same handlers as the map's buttons; on any other screen (Events, Shop, Team and so on) it makes the chapter call those handlers make, so the game stays on the screen you are using. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue needs the game's own **auto capture** turned on for everything except roaming legendaries. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+
+**Order and waiting.** Entries are taken in queue order. One that cannot be caught right now (another time of day, weather, tide or season) is passed over for the next one that can, and the queue comes back to it once its condition holds. The panel shows when that is expected within the next 24 hours: day phases, tides and seasons follow the clock (the game keeps its first chapter in daytime until you clear it), and the weather comes from the game's own hourly forecast for each step. Where a roaming legendary goes next is only drawn when it moves, so that cannot be forecast.
+
+**Choosing the chapter.** When an entry can be caught in several chapters, the queue goes where it comes most often per battle played: its share of the encounters at each step times that step's wild Pokémon, divided by the battles a run plays up to the replay point. A chapter that has it early beats one where the run has to go further for the same share. Other queued Pokémon that the same runs can give count half, as long as the first one keeps at least half its best rate there, so overlapping entries are caught together. The current chapter stays unless another one is more than 10% better. The catch chance itself does not depend on the place: the game takes it from the species and your capture boosts.
+
+**Regions.** Going to a chapter in another region is the game's own region change, the same as using its map: the game swaps in that region's team, team sets, bag and money, and a boost bought in one region does not apply in the other. If that region's team is weak or has no balls left, the game may stop there and wait for you. A region you have not opened yet is skipped until you have been there.
+
+**Newest chapter.** While you are pushing your newest chapter, the queue lets the run in progress finish and leaves right after, at any step of the next run. With nothing catchable, it goes back to your newest chapter, in whichever region that is, unless it is a league.
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
 
 Your original loops are saved under `cc-loopsBackup` together with the trainer they belong to. They are put back only for that trainer, and only while the loops are still the one Catch Compass set; if you changed them yourself in the meantime, yours stay. If you close the tab while it is hidden, or the next load is an unsupported build, the ↻ stays on that chapter until Catch Compass runs on a supported build again or you turn it off on the map.
+
+## Server tool warning
+
+The server can send a warning that names a tool and sets a ban date. The game keeps it in the save and shows a red banner at the top of the page: a forbidden extension was detected, it is overloading the server, and the account is banned automatically after a countdown. As soon as Catch Compass sees such a warning, whatever tool it names, it turns itself off for good in this browser: it cancels the pending move, puts your chapter loops back if it had changed them, removes its panel, records `seal-pc-off` in this site's storage and reloads the page, so the game runs without its hook. Egg Stargazing reads the same key, so a warning seen by either script turns both off. From then on both exit at startup without touching the page.
+
+Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
+
+## v2.8.0 changes
+
+- The queue travels between chapters and regions by itself, in queue order and roaming legendaries included, and goes back to your newest chapter when nothing is catchable. Regions you have not opened are skipped until you have.
+- Replays and chapter switches work on any screen, not only Adventure, and the game stays on the screen you are using.
+- An entry that needs another time of day, weather, tide or season is passed over and picked up again once its condition holds. The panel shows when that is expected, from the clock and the game's own weather forecast. The cave room open only at low tide is now taken into account.
+- Chapter choice compares encounters per battle played, and catches overlapping queue entries together.
+- A Pokémon that cannot be caught in your current region is queued for the open region where it comes most often.
+- In your newest chapter, the queue lets the run in progress finish, then leaves right away.
+- A server tool warning turns Catch Compass off for good, together with Egg Stargazing.
 
 ## v2.7.1 fixes
 
@@ -164,14 +189,14 @@ Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra depen
 
 **Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.20: `window.BUILD === '0971e7400f'` and `https://pokecatch-online.app/bundle/app.f382fb907a.js`, with either no query or `?r=0971e7400f`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
 
-After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, phenomenon settings, clock and weather system, and reads phenomena from the nodes of the current run. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons. The button, panel and catch notifications mount inside the game's `#app` container.
+After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, phenomenon settings, clock, weather system and weather forecast, and reads phenomena from the nodes of the current run. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons; on other screens they make the same chapter call without changing screens. The button, panel and catch notifications mount inside the game's `#app` container.
 
 **Planning tip:** When you unlock a new chapter, queue everything it offers that you have not caught and turn on **Hunt the queue automatically**. It works through the list and goes back to pushing the story by itself.
 
 ## Privacy
 
-- **No direct save edits.** It reads the running game's state and writes nothing to the save itself. What it changes goes through the game's own controls: which chapter you play, and while the tab is hidden, the chapter loop, which it puts back when you return. The preview's weather lookup can let the game move an overdue roamer, as described above.
-- **Own keys only.** Settings and the queue live under `cc-*` keys. Pokémon names are cached under `eggq-names-*`, shared with Egg Stargazing. It reads the game's language setting (`pokecatch.lang`) to pick its own default.
+- **No direct save edits.** It reads the running game's state and writes nothing to the save itself. What it changes goes through the game's own controls: which chapter you play (and with it the region, which swaps team, bag and money as the game's map does), and while the tab is hidden, the chapter loop, which it puts back when you return. The preview's weather lookup and the queue's forecast can let the game move an overdue roamer, as described above.
+- **Own keys only.** Settings and the queue live under `cc-*` keys. Pokémon names are cached under `eggq-names-*`, shared with Egg Stargazing. `seal-pc-off`, shared with Egg Stargazing, records a server tool warning; both scripts stay off while it exists. It reads the game's language setting (`pokecatch.lang`) to pick its own default.
 - **Untrusted input.** Save data, including imported saves, and stored settings are checked before they reach the panel or the automation; anything malformed is skipped or falls back to its default.
 - **Same site only.** Pokémon names come from the game's own language files. When the panel's language is not the one the game loaded, it downloads that file from the game's own list, and only from `pokecatch-online.app`. Sprites and icons are the game's own images. No analytics, no other hosts.
 - **Debug flag.** With `cc-debug` set to `1` in this site's storage, the game's module table is exposed as `window.__ccNS` for development. Any script on the page could then reach the game's internals, so leave it unset.

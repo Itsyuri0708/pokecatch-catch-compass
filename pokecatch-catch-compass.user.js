@@ -2,9 +2,9 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.7.1
-// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it switch chapters, replay and head back to the newest chapter on its own.
-// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按优先级自动去能抓的地图、过了目标就重玩，抓完回最新地图推图。
+// @version      2.8.0
+// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
+// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -93,6 +93,8 @@
   'use strict';
   if (window.__catchCompass) return;
   window.__catchCompass = true;
+  // After a server tool warning the script stays off for good: no hook, no panel, no moves
+  if (isOff()) { offNotice(); return; }
 
   // ---------- Read-only handle on the game's module table ----------
   // Forward freeze unchanged and retain the module table once. Keep the same callable
@@ -128,7 +130,7 @@
       noneAhead: '后面没有目标了', noneChapter: '这个时间和天气下本章没有目标', noPicks: '点上面的宝可梦设为目标',
       auto: '过了目标自动重玩本章', extra: '目标之后再打', extraUnit: '步',
       willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
-      waitScreen: '回到冒险界面后继续', special: '活动、联盟、塔和传说区域里不计算',
+      special: '活动、联盟、塔和传说区域里不计算',
       loading: '等游戏加载…', noHook: '没接上游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
       gamePaused: '游戏已暂停，自动操作等待恢复',
       caught: '已收录', target: '目标', replayAt: '重玩点',
@@ -137,9 +139,11 @@
       qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
       qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
       qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
-      qNeed: (w, c) => `要 ${w} · ${c}`, qNowhere: '已解锁的地图里抓不到',
+      qNeed: (w, c) => `要 ${w} · ${c}`, qNeedAt: (w, c, at) => `要 ${w} · ${c} · 预计 ${at} 起`, qNotSoon: '24 小时内条件都不满足',
+      qNowhere: '已解锁的地图里抓不到', qRegionLocked: (r) => `还没到过${r}，到了以后才会去抓`, tomorrow: '明天',
+      qRate: (n) => `约每 ${n} 场战斗遇到一次`,
       qHunting: (n, c) => `正在抓${n} · ${c}`, qWaitFront: (n) => `推图中，这一轮打完再去抓${n}`,
-      qIdle: '队列里暂时没有能抓的，推最新章节中', qAllDone: '队列都抓完了，推最新章节中', qOtherReg: (r) => `在${r}，不会跨地区去抓`, qFrontOther: '最新章节在别的地区，先留在这里',
+      qIdle: '队列里暂时没有能抓的，推最新章节中', qIdleNext: (n, at) => `队列里暂时没有能抓的，推最新章节中；${n}预计 ${at} 起能抓`, qAllDone: '队列都抓完了，推最新章节中',
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
       dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
@@ -147,7 +151,7 @@
       noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
       tabRoam: '游荡', roamNone: '还没有解锁游荡神兽：打败对应地区的冠军后才会出现',
       roamAt: (c, m) => `${c} · 约 ${m} 分钟后换地方`, roamMoving: '正在换地方…', roamHere: '游荡',
-      roamOtherReg: (r) => `在${r}，到那个地区后才能抓`, qRoamMoving: (n) => `${n}正在换地方，等它落脚`,
+      qRoamMoving: (n) => `${n}正在换地方，等它落脚`,
       noTargets: '还没有设目标', qNoneHere: '队列里没有这一章现在能抓的', roamNoneHere: '这一章现在没有游荡神兽',
       roamAway: (n, c) => `${n}现在在${c}`, roamNotRun: (n) => `这一轮路线上没有${n}`,
       atName: (n, s, k) => `${n}在第 ${s} 步，还剩 ${k} 步`, hereName: (n) => `${n}就在这一步`, replayAfter: (s) => `第 ${s} 步后重玩`,
@@ -164,7 +168,7 @@
       noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon above to target it',
       auto: 'Replay the chapter after the targets', extra: 'Keep going for', extraUnit: 'more steps',
       willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
-      waitScreen: 'Continues when you return to Adventure', special: 'Not tracked in events, leagues, the tower or legend zones',
+      special: 'Not tracked in events, leagues, the tower or legend zones',
       loading: 'Waiting for the game…', noHook: 'Could not attach to the game. Reload the page.', paused: 'Several runs in a row had no targets, so auto replay is paused',
       gamePaused: 'Game paused; automatic moves wait until it resumes',
       caught: 'Caught', target: 'Target', replayAt: 'Replay point',
@@ -173,9 +177,11 @@
       qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
       qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
       qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
-      qNeed: (w, c) => `Needs ${w} · ${c}`, qNowhere: 'Not in any unlocked chapter',
+      qNeed: (w, c) => `Needs ${w} · ${c}`, qNeedAt: (w, c, at) => `Needs ${w} · ${c} · from about ${at}`, qNotSoon: 'Not within the next 24 hours',
+      qNowhere: 'Not in any unlocked chapter', qRegionLocked: (r) => `${r} is not open yet; hunted once you get there`, tomorrow: 'tomorrow',
+      qRate: (n) => `about once every ${n} battles`,
       qHunting: (n, c) => `Hunting ${n} · ${c}`, qWaitFront: (n) => `Finishing this run first, then ${n}`,
-      qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qAllDone: 'Queue done, pushing the newest chapter', qOtherReg: (r) => `Queued for ${r}; won't cross regions`, qFrontOther: 'The newest chapter is in another region, staying here',
+      qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qIdleNext: (n, at) => `Nothing in the queue is catchable now, pushing the newest chapter; ${n} from about ${at}`, qAllDone: 'Queue done, pushing the newest chapter',
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
       dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
@@ -183,7 +189,7 @@
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
       tabRoam: 'Roamers', roamNone: 'No roaming legendaries yet: they appear after you beat that region’s Champion',
       roamAt: (c, m) => `${c} · moves in about ${m} min`, roamMoving: 'Moving…', roamHere: 'Roaming',
-      roamOtherReg: (r) => `In ${r}; catchable once you are there`, qRoamMoving: (n) => `${n} is moving; waiting for it to land`,
+      qRoamMoving: (n) => `${n} is moving; waiting for it to land`,
       noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now', roamNoneHere: 'No roaming legendary in this chapter now',
       roamAway: (n, c) => `${n} is in ${c} now`, roamNotRun: (n) => `${n} is not on this run`,
       atName: (n, s, k) => `${n} at step ${s}, ${k} to go`, hereName: (n) => `${n} is at this step`, replayAfter: (s) => `replays after step ${s}`,
@@ -233,9 +239,13 @@
   const regionOfCh = (ch) => { try { return NS.STORY.regionOf(ch)?.key || null; } catch { return null; } };
   const curRegion = () => regionOfCh(ADV().chapter);
   const regionName = (reg) => tr(NS.STORY.REGIONS?.find((r) => r.key === reg)?.name || reg || '');
+  // A region you can enter from the game's map: its first chapter unlocked and the region opened
+  const regionOpen = (reg) => { if (reg === curRegion()) return true; try { return !!NS.STORY.regionUnlocked(reg, ADV()); } catch { return false; } };
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
   const caughtHere = (id) => regCaught(id, curRegion());
   const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
+  // A chapter's name, with its region when that is not the one you are in
+  const placeName = (ch) => { const reg = regionOfCh(ch); return reg && reg !== curRegion() ? `${regionName(reg)} · ${chapterName(ch)}` : chapterName(ch); };
 
   function poolOfNode(node, ch) {
     if (!node) return [];
@@ -251,15 +261,25 @@
       .filter((id) => !pool.some((e) => e.on && e.id === id)).map((id) => ({ id, on: true, ph: node.phenom }));
     return [...pool, ...extra];
   }
-  function stepWhen(step) {
-    if (!(step.day || step.night) || !NS.DAYTIME) return [];
-    return (NS.DAYTIME.phase().key === 'night') !== !!step.night ? [step.night ? 'night' : 'day'] : [];
+  // Conditions a whole route step needs: day or night routes, and the cave room open only at low tide.
+  // The game leaves such a step out of the runs it builds at other times.
+  function stepNeeds(step) {
+    const out = [];
+    if (step.day || step.night) out.push(step.night ? 'night' : 'day');
+    if (step.tide === 'low' || step.tide === 'high') out.push('tide-' + step.tide);
+    return out;
   }
+  const stepWhen = (step) => stepNeeds(step).filter((k) => !condAt(k));
+  // Each entry keeps what its step needs (need: all of it) and its own conditions (any: one is enough;
+  // null when it is off for a reason the clock does not change), for the forecast
   function stepPool(ch, steps, i) {
     try {
       const pool = NS.Adventure.zonePool({ ...steps[i], lv: NS.STORY.routeBand(ch, i, steps.length) }, ch, true, null, true) || [];
-      const when = stepWhen(steps[i]);
-      return when.length ? pool.map((e) => ({ ...e, on: false, when: [...new Set([...when, ...(e.when || [])])] })) : pool;
+      const need = stepNeeds(steps[i]), when = need.filter((k) => !condAt(k));
+      return pool.map((e) => {
+        const any = e.when?.length ? e.when : e.on ? [] : null;
+        return when.length ? { ...e, on: false, when: [...new Set([...when, ...(e.when || [])])], need, any } : { ...e, need, any };
+      });
     } catch { return []; }
   }
 
@@ -287,7 +307,8 @@
         if (w || blocked.length) { if (!m.on) { blocked.forEach((k) => m.when.add(k)); if (w) m.when.add(w); } return; }
         m.on = true; m.ph = kind;
       };
-      const now = weatherAt(step, ch);
+      // While the step itself is out, its weather extras wait for their weather too
+      const now = blocked.length ? null : weatherAt(step, ch);
       for (const id of phenomSpecies(kind, step.phenom, now).keys()) add(id);
       for (const [w, pool] of Object.entries(step.phenom || {})) {
         if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0) add(+id, w);
@@ -296,54 +317,74 @@
     return [...out.values()];
   }
 
-  // Where each wanted species can be caught, across every unlocked chapter (cached per minute)
-  let spotCache = { key: '', map: new Map() };
-  function spotIndex(ids, reg) {
+  // Battles a run of this chapter has played by the end of each route step: its wild Pokémon and trainers, and one
+  // for each trainer or gym step before it. A step the game leaves out now adds none.
+  function battlesBy(ch) {
+    const by = new Map();
+    let n = 0;
+    for (const s of NS.STORY.CHAPTERS[ch]?.steps || []) {
+      if (s.kind === 'route') { if (!stepWhen(s).length) n += (+s.wild || 0) + (+s.trainers || 0); by.set(s, n); }
+      else if (s.kind === 'trainer' || s.kind === 'gym') n++;
+    }
+    return { by, total: n };
+  }
+  // Where each species can be caught in the unlocked chapters of one region, cached per minute. A spot that is on
+  // keeps how often a run meets it (exp, expected encounters) and the battles played by its last step (upto);
+  // one that is off keeps each step's conditions (occ) for the forecast.
+  let spotCache = { stamp: '', maps: new Map() };
+  function spotIndex(reg) {
     const adv = ADV();
     const unlocked = adv.unlocked | 0;
     let phase = '';
     try { phase = NS.DAYTIME.phase().key; } catch {}
-    const key = [reg, unlocked, adv.chapter, phase, Math.floor(Date.now() / 60000), [...ids].sort((a, b) => a - b).join(',')].join('|');
-    if (spotCache.key === key) return spotCache.map;
-    const want = new Set(ids);
+    const stamp = [unlocked, adv.chapter, phase, Math.floor(Date.now() / 60000)].join('|');
+    if (spotCache.stamp !== stamp) spotCache = { stamp, maps: new Map() };
+    if (spotCache.maps.has(reg)) return spotCache.maps.get(reg);
     const map = new Map();
     const CH = NS.STORY.CHAPTERS;
     for (let ch = 0; ch <= unlocked && ch < CH.length; ch++) {
       if (!CH[ch] || CH[ch].league || regionOfCh(ch) !== reg) continue;
       const steps = (CH[ch].steps || []).filter((s) => s.kind === 'route');
+      const { by } = battlesBy(ch);
+      const spotOf = (id, ph) => {
+        const list = map.get(id) || [];
+        let r = list.find((x) => x.ch === ch);
+        if (!r) { r = { ch, on: false, exp: 0, upto: 0, when: new Set(), occ: [], ph }; list.push(r); map.set(id, list); }
+        return r;
+      };
       steps.forEach((step, i) => {
         if (step.wild === 0) return;
         for (const e of stepPool(ch, steps, i)) {
-          if (!want.has(e.id)) continue;
-          const list = map.get(e.id) || [];
-          let r = list.find((x) => x.ch === ch);
-          if (!r) { r = { ch, on: false, pct: 0, when: new Set() }; list.push(r); map.set(e.id, list); }
-          if (e.on) { r.on = true; r.pct = Math.max(r.pct, e.pct || 0); } else (e.when || []).forEach((w) => r.when.add(w));
+          const r = spotOf(e.id);
+          if (e.on) { r.on = true; r.exp += (+step.wild || 0) * (+e.pct || 0); r.upto = Math.max(r.upto, by.get(step) || 0); }
+          else { (e.when || []).forEach((w) => r.when.add(w)); r.occ.push({ step, need: e.need, any: e.any }); }
         }
       });
       // Phenomenon-only spots, used where no regular encounter gives the species
       steps.forEach((step) => {
         const kind = phenomKind(step, ch);
         if (!kind) return;
-        const blocked = stepWhen(step);
+        const need = stepNeeds(step), blocked = need.filter((k) => !condAt(k));
         const add = (id, share, w) => {
-          if (!want.has(id)) return;
-          const list = map.get(id) || [];
-          let r = list.find((x) => x.ch === ch);
-          if (r && r.on && !r.ph) return;
-          if (!r) { r = { ch, on: false, pct: 0, when: new Set(), ph: kind }; list.push(r); map.set(id, list); }
-          if (w || blocked.length) { if (!r.on) { blocked.forEach((k) => r.when.add(k)); if (w) r.when.add(w); } return; }
+          const known = map.get(id)?.find((x) => x.ch === ch);
+          if (known && known.on && !known.ph) return;
+          const r = known || spotOf(id, kind);
+          if (w || blocked.length) {
+            if (!r.on) { blocked.forEach((k) => r.when.add(k)); if (w) r.when.add(w); r.occ.push({ step, need, any: w ? [w] : [] }); }
+            return;
+          }
           r.on = true; r.ph = kind;
-          r.pct = 1 - (1 - r.pct) * (1 - phenomRun() * share);   // rough chance per run, far below any regular spot
+          r.exp += phenomRun() * share;   // a rough share of one run, far below any regular spot
+          r.upto = Math.max(r.upto, by.get(step) || 0);
         };
-        const now = weatherAt(step, ch);
+        const now = blocked.length ? null : weatherAt(step, ch);
         for (const [id, share] of phenomSpecies(kind, step.phenom, now)) add(id, share);
         for (const [w, pool] of Object.entries(step.phenom || {})) {
-          if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0) add(+id, 0, w);
+          if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0 && /^\d+$/.test(id)) add(+id, 0, w);
         }
       });
     }
-    spotCache = { key, map };
+    spotCache.maps.set(reg, map);
     return map;
   }
 
@@ -614,38 +655,75 @@
   // A roamer can only be caught once; the game records that catch itself
   const isDone = (e) => (isRoamer(e.id) ? roamInfo(e.id).caught : regCaught(e.id, e.reg));
   const inQueue = (id, reg) => queue.some((e) => e.id === id && e.reg === reg);
-  // The region a new entry belongs to: a roamer's own region wherever you add it, otherwise where you are
-  const queueReg = (id) => (isRoamer(id) && roamInfo(id).regions[0]) || curRegion();
+  // The region a new entry belongs to. The game keeps a Pokédex per region, so a Pokémon that can be caught where
+  // you are is queued for this region; one that cannot goes to the open region where it comes most often, and
+  // otherwise stays with yours. A roamer always belongs to its own region.
+  function queueReg(id) {
+    if (isRoamer(id)) return roamInfo(id).regions[0] || curRegion();
+    const here = curRegion();
+    let best = null;
+    try {
+      if (spotIndex(here).has(id)) return here;
+      for (const { key } of NS.STORY.REGIONS || []) {
+        if (!key || key === here || !regionOpen(key)) continue;
+        const spots = spotIndex(key).get(id);
+        if (!spots?.length) continue;
+        const rate = Math.max(...spots.map(spotRate));
+        if (!best || rate > best.rate) best = { key, rate };
+      }
+    } catch {}
+    return best?.key || here;
+  }
   const pendingQueue = () => queue.filter((e) => !isDone(e));
+  const qKey = (e) => e.id + ':' + e.reg;
   const skipUntil = new Map();   // `${id}:${ch}` -> time; set when a chapter keeps giving runs without the target
+  // Battles one run costs when it replays `upto` battles in: the extra steps after the target and the restart itself
+  const runCost = (upto) => upto + (extraMin + extraMax) / 2 + 1;
+  const spotRate = (s) => (s?.on ? s.exp / runCost(s.upto) : 0);
+  const rateText = (s) => { const r = spotRate(s); return r > 0 ? ' · ' + T().qRate(Math.max(1, Math.round(1 / r))) : ''; };
+  // Of the chapters where a queued Pokémon can be caught now, go where it comes most often per battle played.
+  // Other queued Pokémon the same runs meet count half, as long as the first one keeps at least half its best
+  // rate there; the current chapter stays unless another is more than 10% better.
+  function pickSpot(spots, others, curCh) {
+    const scored = spots.map((s) => {
+      let upto = s.upto, val = s.exp;
+      for (const list of others) {
+        const o = list.find((x) => x.ch === s.ch);
+        if (o) { upto = Math.max(upto, o.upto); val += o.exp / 2; }
+      }
+      const cost = runCost(upto);
+      return { s, lead: s.exp / cost, all: val / cost };
+    });
+    const top = Math.max(...scored.map((x) => x.lead));
+    const fit = scored.filter((x) => x.lead >= top / 2).sort((a, b) => b.all - a.all || a.s.ch - b.s.ch);
+    const here = fit.find((x) => x.s.ch === curCh);
+    return (here && here.all >= fit[0].all * 0.9 ? here : fit[0]).s;
+  }
+  // The first entry, in queue order, that can be caught somewhere right now, in any region you can enter.
+  // Going to another region's chapter is the game's own region change: it swaps in that region's team, bag and money.
   function queuePlan() {
-    const reg = curRegion();
-    const pending = pendingQueue().filter((e) => e.reg === reg).map((e) => e.id);
-    if (!pending.length) return { pending, idx: new Map(), pick: null };
-    const idx = new Map(spotIndex(pending.filter((id) => !isRoamer(id)), reg));
-    for (const id of pending) if (isRoamer(id)) idx.set(id, roamSpots(id));
+    const entries = pendingQueue().filter((e) => regionOpen(e.reg));
+    const idx = new Map();   // qKey -> spots
+    if (!entries.length) return { entries, idx, pick: null };
+    for (const e of entries) idx.set(qKey(e), isRoamer(e.id) ? roamSpots(e.id) : spotIndex(e.reg).get(e.id) || []);
     // The game's auto capture only gates regular encounters; it always throws at a roamer
     const capOn = ADV().capture?.on !== false;
-    const curCh = ADV().chapter;
-    for (const id of pending) {
-      const roamer = isRoamer(id);
-      if (!capOn && !roamer) continue;
-      const spots = (idx.get(id) || []).filter((r) => r.on && !((skipUntil.get(id + ':' + r.ch) || 0) > Date.now()));
+    const live = (e) => (capOn || isRoamer(e.id) ? idx.get(qKey(e)).filter((r) => r.on && !((skipUntil.get(e.id + ':' + r.ch) || 0) > Date.now())) : []);
+    for (const e of entries) {
+      const { id, reg } = e, spots = live(e);
       if (!spots.length) {
-        if (roamer && roamLanding(id)) return { pending, idx, pick: { id, ch: null, ph: null } };
+        if (isRoamer(id) && roamLanding(id)) return { entries, idx, pick: { id, reg, ch: null, ph: null } };
         continue;
       }
-      const best = spots.slice().sort((a, b) => b.pct - a.pct || a.ch - b.ch)[0];
-      const here = spots.find((r) => r.ch === curCh);
-      const spot = here && here.pct >= best.pct * 0.5 ? here : best;   // stay put unless another chapter is much better
-      return { pending, idx, pick: { id, ch: spot.ch, ph: spot.ph || null } };
+      const spot = pickSpot(spots, entries.filter((o) => o !== e).map(live), ADV().chapter);
+      return { entries, idx, pick: { id, reg, ch: spot.ch, ph: spot.ph || null } };
     }
-    return { pending, idx, pick: null };
+    return { entries, idx, pick: null };
   }
   // Use the same capture eligibility as the planner, including when a delayed replay is rechecked.
   function queueTargetsIn(plan, ch) {
     const capOn = ADV().capture?.on !== false;
-    return new Set(plan.pending.filter((id) => (capOn || isRoamer(id)) && (plan.idx.get(id) || []).some((r) => r.ch === ch && r.on)));
+    return new Set(plan.entries.filter((e) => (capOn || isRoamer(e.id)) && (plan.idx.get(qKey(e)) || []).some((r) => r.ch === ch && r.on)).map((e) => e.id));
   }
 
   // ---------- Roaming legendaries ----------
@@ -662,43 +740,148 @@
   }
   const roamFree = (id) => { const r = roamInfo(id); return r.unlocked && !r.caught; };
   const roamList = () => (ROAM()?.GROUPS || []).flatMap((g) => g.ids.map(roamInfo)).filter((r) => r.unlocked);
-  // The chapter where a free roamer of your current region can be met now; null while it moves
+  // The chapter where a free roamer can be met now, in any region you can enter; null while it moves
   function roamChapter(id) {
-    const r = roamInfo(id);
-    return r.unlocked && !r.caught && r.at && r.at.until > gameNow() && r.regions.includes(curRegion()) ? r.at.ch : null;
+    const r = roamInfo(id), ch = r.at?.ch;
+    return r.unlocked && !r.caught && r.at && r.at.until > gameNow() && Number.isInteger(ch) && ch >= 0 &&
+      ch <= (ADV().unlocked | 0) && regionOpen(regionOfCh(ch)) ? ch : null;
   }
   const isRoamer = (id) => !!ROAM()?.GROUPS?.some((g) => g.ids?.includes(id));
-  // A roamer has no spawn table. It can be met in the chapter the save puts it in, and on a node of the
-  // current run that already holds it (a run built before it moved still meets it there).
+  // A roamer has no spawn table. Each run of the chapter the save puts it in meets it once, and a run built
+  // before it moved still meets it on the node that holds it.
   function roamSpots(id) {
     if (!roamFree(id)) return [];
-    const adv = ADV(), cur = adv.node | 0, chs = new Set();
-    if ((adv.nodes || []).some((n, i) => i >= cur && n?.type === 'wild' && n.roamer === id)) chs.add(adv.chapter);
+    const adv = ADV(), cur = adv.node | 0, nodes = Array.isArray(adv.nodes) ? adv.nodes : [], out = [];
+    const spot = (ch, upto) => ({ ch, on: true, exp: 1, upto, when: new Set(), occ: [] });
+    const at = nodes.findIndex((n, i) => i >= cur && n?.type === 'wild' && n.roamer === id);
+    if (at >= 0) out.push(spot(adv.chapter, nodes.slice(cur, at + 1).filter((n) => n?.type === 'wild' || n?.type === 'trainer').length));
     const ch = roamChapter(id);
-    if (ch != null) chs.add(ch);
-    return [...chs].map((c) => ({ ch: c, on: true, pct: 100, when: new Set() }));
+    if (ch != null && !out.some((s) => s.ch === ch)) out.push(spot(ch, battlesBy(ch).total));
+    return out;
   }
   // It has just left its chapter; the game's next weather tick sets it down again, so wait rather than move on
   function roamLanding(id) {
     const r = roamInfo(id), now = gameNow();
-    return r.unlocked && !r.caught && r.regions.includes(curRegion()) && !!r.at && r.at.until <= now && now - r.at.until < 120000;
+    return r.unlocked && !r.caught && r.regions.some(regionOpen) && !!r.at && r.at.until <= now && now - r.at.until < 120000;
   }
   // Runs that keep missing a target: try other entries for a while. A roamer is skipped until the game moves it.
   const skipFor = (id) => { const at = isRoamer(id) && roamInfo(id).at; return at ? Math.max(60000, at.until - gameNow()) : 10 * 60000; };
+
+  // ---------- When a waiting entry can be caught next ----------
+  // Day phases, tides and seasons follow the clock. The game draws each chapter's weather per hour from a fixed
+  // seed and forecasts it itself (WEATHER.hours, 24 hours ahead). Where a roamer moves next is drawn when it moves.
+  const HOUR = 3600e3, AHEAD = 24 * HOUR;
+  const CLOCK_KEYS = ['morning', 'day', 'night', 'tide-low', 'tide-high'];
+  const isSeason = (k) => (NS.DAYTIME?.SEASONS || []).some((s) => s.key === k);
+  // Like the game: a forced phase, or the first chapter until it is cleared (always day), holds whatever the clock says
+  function phaseAt(t) {
+    const D = NS.DAYTIME;
+    if (t == null) { const k = D.phase().key; return k === 'night' ? 2 : k === 'morning' ? 0 : 1; }
+    if (D.forced) return D.PHASES.findIndex((p) => p.key === D.forced);
+    const adv = ADV();
+    if (NS.STORY.CHAPTERS[adv.chapter]?.day && !(adv.unlocked > adv.chapter)) return 1;
+    return D.indexAt(new Date(t));
+  }
+  // Whether a condition holds at time t (now when null); a weather key compares with the step's weather then
+  function condAt(key, t = null, weather = null) {
+    try {
+      if (key === 'morning' || key === 'day' || key === 'night') { const i = phaseAt(t); return key === 'night' ? i === 2 : key === 'day' ? i !== 2 : i === 0; }
+      if (key === 'tide-low' || key === 'tide-high') return NS.STORY.lowTide(t ?? undefined) === (key === 'tide-low');
+      if (isSeason(key)) return NS.DAYTIME.season(t ?? undefined)?.key === key;
+      return weather != null && weather === key;
+    } catch { return false; }
+  }
+  // The game's own 24-hour weather forecast for one step, kept for the current hour
+  let wxCache = { hour: -1, map: new Map() };
+  function stepForecast(ch, step) {
+    const hour = Math.floor(gameNow() / HOUR);
+    if (wxCache.hour !== hour) wxCache = { hour, map: new Map() };
+    const key = ch + '|' + step.name;
+    if (!wxCache.map.has(key)) {
+      let list = null;
+      try { list = NS.WEATHER.hours({ ch, name: step.name, bg: step.bg, climate: step.climate, indoor: step.indoor, areas: step.areas }, 24); } catch {}
+      wxCache.map.set(key, Array.isArray(list) ? list : null);
+    }
+    return wxCache.map.get(key);
+  }
+  const weatherIn = (list, t) => { let key = null; for (const h of list || []) { if (!(h.at <= t)) break; key = h.key; } return key; };
+  // Moments in the next 24 hours when a condition can change: weather hours, tides, day phases, the season
+  function changeTimes(now) {
+    const end = now + AHEAD, out = new Set();
+    const add = (t) => { if (t > now && t <= end) out.add(t); };
+    const slot = Math.max(60000, +NS.CONFIG?.WEATHER?.SLOT_MS || HOUR), tide = Math.max(60000, +NS.STORY?.TIDE_MS || 3 * HOUR);
+    for (let t = (Math.floor(now / slot) + 1) * slot; t <= end; t += slot) add(t);
+    for (let t = (Math.floor(now / tide) + 1) * tide; t <= end; t += tide) add(t);
+    const d = new Date(now);
+    for (let day = 0; day <= 1; day++) for (const p of NS.DAYTIME?.PHASES || []) add(new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, p.from).getTime());
+    try { add(NS.DAYTIME.seasonUntil(now)); } catch {}
+    return [...out].sort((a, b) => a - b);
+  }
+  // The first of those moments when one of the spot's steps gives the species, or null
+  function spotNext(spot, times) {
+    let best = null;
+    for (const o of spot.occ || []) {
+      if (!o.any) continue;   // off for a reason the clock does not change
+      const wx = [...o.need, ...o.any].every((k) => CLOCK_KEYS.includes(k) || isSeason(k)) ? null : stepForecast(spot.ch, o.step);
+      const holds = (t) => { const w = weatherIn(wx, t); return o.need.every((k) => condAt(k, t, w)) && (!o.any.length || o.any.some((k) => condAt(k, t, w))); };
+      const at = times.find((t) => (best == null || t < best) && holds(t));
+      if (at != null) best = at;
+    }
+    return best;
+  }
+  // When an entry that cannot be caught now first can be, within 24 hours (cached per minute)
+  let nextCache = { stamp: '', map: new Map() };
+  function entryNext(e, spots) {
+    const stamp = spotCache.stamp + '|' + Math.floor(Date.now() / 60000);
+    if (nextCache.stamp !== stamp) nextCache = { stamp, map: new Map() };
+    if (!nextCache.map.has(qKey(e))) {
+      const times = changeTimes(gameNow());
+      let best = null;
+      for (const s of spots || []) { const at = spotNext(s, times); if (at != null && (!best || at < best.at)) best = { at, spot: s }; }
+      nextCache.map.set(qKey(e), best);
+    }
+    return nextCache.map.get(qKey(e));
+  }
+  // The waiting entry that can be caught soonest, for the status line
+  function soonest(plan) {
+    if (ADV().capture?.on === false) return null;
+    let best = null;
+    for (const e of plan.entries) {
+      const spots = plan.idx.get(qKey(e)) || [];
+      if (isRoamer(e.id) || spots.some((r) => r.on)) continue;
+      const n = entryNext(e, spots);
+      if (n && (!best || n.at < best.at)) best = { id: e.id, at: n.at };
+    }
+    return best;
+  }
+  const fmtAt = (t) => {
+    const d = new Date(t), hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return d.toDateString() === new Date(gameNow()).toDateString() ? hm : `${T().tomorrow} ${hm}`;
+  };
 
   // ---------- Automatic moves ----------
   let replays = 0, emptyRuns = 0, pausedByGuard = false, status = '', queued = null, lastSwitch = 0;
   // Queue misses belong to its current priority target and chapter, not to incidental targets in the run.
   let queueEmpty = null;
+  // The newest chapter's run that was in progress when the queue wanted to leave; it is played out first
+  let frontWait = null;
   // The queue takes over from chapter replays
   const autoMode = () => (qauto ? 'queue' : auto ? 'chapter' : null);
   function canAutomate() {
     const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
-    if (!mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
+    if (off || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
     return mode === 'queue' ? adv.capture?.on !== false || !!queuePlan().pick : !pausedByGuard && picks.size > 0;
   }
+  // Moves use the game's own chapter calls: on the Adventure screen its buttons' handlers; on any other screen
+  // the chapter call those handlers make, so the game stays on the screen you are using.
+  function moveTo(kind, ch) {
+    if (!onAdventure()) return NS.Adventure.setChapter(ch) === true;
+    if (kind === 'go') NS.Screens.adventure.goChapter(ch);
+    else NS.Screens.adventure.restartChapter(ch);
+    return true;
+  }
   function schedule(kind, ch, stillValid) {
-    if (queued || !canAutomate() || !onAdventure()) return;
+    if (queued || !canAutomate()) return;
     const source = ADV(), nodes = source.nodes, chapter = source.chapter, mode = autoMode();
     queued = setTimeout(() => {
       queued = null;
@@ -706,9 +889,8 @@
         // Catch registration can change between watcher ticks and this callback.
         checkCatch();
         const adv = ADV();
-        if (!canAutomate() || !onAdventure() || autoMode() !== mode || adv.nodes !== nodes || adv.chapter !== chapter || !stillValid()) return;
-        if (kind === 'go') NS.Screens.adventure.goChapter(ch);
-        else NS.Screens.adventure.restartChapter(ch);
+        if (!canAutomate() || autoMode() !== mode || adv.nodes !== nodes || adv.chapter !== chapter || !stillValid()) return;
+        if (!moveTo(kind, ch)) return;
         replays++;
         lastSwitch = Date.now();
       } catch {}
@@ -723,7 +905,6 @@
     if (!m.targetNow) { cancelQueued(); return; }
     const after = replayAt(m);
     if (m.cur <= after) { if (m.last >= 0) emptyRuns = 0; status = T().willReplay(after + 1); return; }
-    if (!onAdventure()) { status = T().waitScreen; return; }
     const nodes = m.nodes, ch = m.ch, limit = emptyLimit(m.phOnly);
     schedule('restart', ch, () => {
       const r = runInfo(picks);
@@ -741,35 +922,38 @@
     if (special(adv)) { cancelQueued(); status = T().special; return; }
     const plan = queuePlan();
     if (!plan.pick) queueEmpty = null;
+    const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
+    if (adv.chapter !== frontier || !plan.pick || plan.pick.ch === adv.chapter) frontWait = null;
     // With the game's auto capture off, only roamers can still be caught
     if (!plan.pick && adv.capture?.on === false) { cancelQueued(); status = T().qCaptureOff; return; }
-    const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
     if (!plan.pick) {
-      status = pendingQueue().length ? T().qIdle : T().qAllDone;
-      if (adv.chapter !== frontier && regionOfCh(frontier) !== regionOfCh(adv.chapter)) { status = T().qFrontOther; return; }
-      if (adv.chapter !== frontier && !NS.STORY.CHAPTERS[frontier]?.league) {
-        if (!onAdventure()) { status = T().waitScreen; return; }
-        if (Date.now() - lastSwitch > 15000) schedule('go', frontier, () =>
-          Math.min(ADV().unlocked | 0, NS.STORY.CHAPTERS.length - 1) === frontier &&
-          regionOfCh(frontier) === curRegion() && !queuePlan().pick);
-      }
+      // Nothing catchable now: push the newest chapter, in whichever region, and name the entry due next
+      const left = pendingQueue().length, next = left ? soonest(plan) : null;
+      status = !left ? T().qAllDone : next ? T().qIdleNext(rawName(next.id), fmtAt(next.at)) : T().qIdle;
+      if (adv.chapter !== frontier && !NS.STORY.CHAPTERS[frontier]?.league && Date.now() - lastSwitch > 15000) schedule('go', frontier, () =>
+        Math.min(ADV().unlocked | 0, NS.STORY.CHAPTERS.length - 1) === frontier && !queuePlan().pick);
       return;
     }
-    const { id, ch } = plan.pick;
+    const { id, reg, ch } = plan.pick;
     if (!queueEmpty || queueEmpty.id !== id || queueEmpty.ch !== ch) queueEmpty = { id, ch, count: 0 };
     const guard = queueEmpty;
-    const name = rawName(id), cname = chapterName(ch);
+    const name = rawName(id);
     if (ch == null) { cancelQueued(); status = T().qRoamMoving(name); return; }
+    const cname = placeName(ch);
     if (adv.chapter !== ch) {
-      // Never pull you off the newest chapter mid-run: switching chapters resets the run to step 1
-      if (adv.chapter === frontier && (adv.node | 0) > 0) { status = T().qWaitFront(name); return; }
+      // Switching chapters restarts the run at step 1. In the newest chapter the run in progress is played out
+      // first; any later run is left at once, so a short first step cannot make the switch miss its moment.
+      if (adv.chapter === frontier && (adv.node | 0) > 0) {
+        if (!frontWait) frontWait = adv.nodes;
+        if (frontWait === adv.nodes) { status = T().qWaitFront(name); return; }
+      }
       status = T().qHunting(name, cname);
-      if (!onAdventure()) { status = T().waitScreen; return; }
       if (Date.now() - lastSwitch < 15000) return;
       schedule('go', ch, () => {
         const a = ADV(), next = queuePlan().pick;
         const latest = Math.min(a.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
-        return next?.id === id && next.ch === ch && !(a.chapter === latest && (a.node | 0) > 0);
+        const midRun = a.chapter === latest && (a.node | 0) > 0 && (!frontWait || frontWait === a.nodes);
+        return next?.id === id && next.reg === reg && next.ch === ch && !midRun;
       });
       return;
     }
@@ -780,7 +964,6 @@
     status = T().qHunting(name, cname);
     if (r.hits.some((hit) => hit.includes(id))) guard.count = 0;
     if (r.cur <= after) return;
-    if (!onAdventure()) { status = T().waitScreen; return; }
     const nodes = r.nodes;
     schedule('restart', ch, () => {
       const a = ADV(), fresh = queuePlan();
@@ -823,7 +1006,7 @@
     cancelQueued();
     emptyRuns = 0;
     if (queueEmpty?.id === id) queueEmpty = null;
-    if (isQueued) spotCache.key = '';
+    if (isQueued) spotCache.stamp = '';
     if (isPick && !qauto) {
       msg = T().got(rawName(id));
       if (auto) { auto = false; store.set('auto', false); }
@@ -901,15 +1084,16 @@
   let restoring = false;
   async function restoreLoops() {
     const backup = store.get(LOOP_KEY, null);
-    if (!backup || restoring || !NS || !ADV()) return;
+    if (!backup || restoring || off || !NS || !ADV()) return;
     restoring = true;
     await new Promise((r) => setTimeout(r, 1500));
     for (let i = 0; i < 1200; i++) {   // wait for the game's catch-up to finish first
-      if (document.hidden) { restoring = false; return; }
+      if (document.hidden || off) { restoring = false; return; }
       const C = NS.CatchUp;
       if (!C || !(C.held || C.pending || C.busy)) break;
       await new Promise((r) => setTimeout(r, 500));
     }
+    if (off) { restoring = false; return; }
     try {
       const loops = chapterList(Array.isArray(backup) ? backup : backup.loops);
       if (loops && backupFits(backup, ADV().loops || [])) setLoops(loops);
@@ -918,7 +1102,37 @@
     restoring = false;
     tick(true);
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) onHide(); else restoreLoops(); });
+  document.addEventListener('visibilitychange', () => { if (off) return; if (document.hidden) onHide(); else restoreLoops(); });
+
+  // ---------- Server tool warning ----------
+  // The server can send a warning that names a tool and sets a ban date. The game keeps it in the save
+  // (S.toolWarn) and shows a red banner (#tool-warn); what the server bases it on is not visible here. Once any
+  // such warning shows, Catch Compass turns off for good in this browser: it cancels the pending move, puts your
+  // own chapter loops back, removes its panel, records seal-pc-off and reloads, so the page runs without its
+  // hook. Egg Stargazing reads the same flag, so either script turns both off. Uninstalling is left to you.
+  // Function declarations hoist: the startup check calls isOff before this section runs.
+  function isOff() { try { return localStorage.getItem('seal-pc-off') != null; } catch { return false; } }
+  function offNotice() {
+    console.warn('[Catch Compass] Off for good after a server tool warning. Remove it in your userscript manager. / ' +
+      '收到服务器的违规插件警告后，按图索骥已永久停用，请在脚本管理器里删除它。');
+  }
+  const warned = () => { try { return !!NS?.Game?.S?.toolWarn || !!document.getElementById('tool-warn'); } catch { return false; } };
+  const cleanups = [];   // undo the panel, observers and timers; run newest first
+  let off = false;
+  function shutDown() {
+    if (off) return;
+    off = true;
+    cancelQueued();
+    try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
+    try {
+      const backup = store.get(LOOP_KEY, null), loops = backup && chapterList(Array.isArray(backup) ? backup : backup.loops);
+      if (loops && ADV() && backupFits(backup, ADV().loops || [])) setLoops(loops);
+      store.del(LOOP_KEY);
+    } catch {}
+    while (cleanups.length) { try { cleanups.pop()(); } catch {} }
+    offNotice();
+    try { location.reload(); } catch {}
+  }
 
   // ---------- Pokémon names, read from the game's own language packs ----------
   const NAME_LANG = { zh: 'zh-Hans', en: 'en' };
@@ -1158,6 +1372,7 @@
   <div class="cc-stat"></div>
 </div>`;
     root.append(btn, panel);
+    cleanups.push(() => { style.remove(); btn.remove(); panel.remove(); toastEl?.remove(); document.querySelectorAll('.dexcard .cc-dexadd').forEach((b) => b.remove()); });
     body = panel.querySelector('.cc-body');
     statEl = panel.querySelector('.cc-stat');
     qtop = panel.querySelector('.cc-qtop');
@@ -1338,12 +1553,12 @@
     });
     document.addEventListener('mousedown', (e) => { if (!qtop.contains(e.target)) sugEl.hidden = true; });
   }
-  function addToQueue(id) { const reg = queueReg(id); if (!inQueue(id, reg)) { queue.push({ id, reg }); saveQueue(); spotCache.key = ''; } tick(true); }
+  function addToQueue(id) { const reg = queueReg(id); if (!inQueue(id, reg)) { queue.push({ id, reg }); saveQueue(); spotCache.stamp = ''; } tick(true); }
   function toggleQueue(id) {
     const reg = queueReg(id);
     if (inQueue(id, reg)) queue = queue.filter((e) => !(e.id === id && e.reg === reg)); else queue.push({ id, reg });
     saveQueue();
-    spotCache.key = '';
+    spotCache.stamp = '';
     tick(true);
   }
 
@@ -1382,8 +1597,9 @@
     });
   }
   function watchDex() {
-    new MutationObserver(() => { if (!dexRaf) dexRaf = requestAnimationFrame(decorateDex); })
-      .observe(document.body, { childList: true, subtree: true });
+    const observer = new MutationObserver(() => { if (!dexRaf) dexRaf = requestAnimationFrame(decorateDex); });
+    observer.observe(document.body, { childList: true, subtree: true });
+    cleanups.push(() => { observer.disconnect(); cancelAnimationFrame(dexRaf); });
   }
 
   // ---------- Rendering ----------
@@ -1412,10 +1628,8 @@
     return { kind: 'chapter', targets: picks, active: mode === 'chapter' };
   }
   function roamAwayText(id) {
-    const t = T(), info = roamInfo(id);
-    if (!info.regions.includes(curRegion())) return t.roamOtherReg(regionName(info.regions[0]));
     const ch = roamChapter(id);
-    return ch == null ? t.roamMoving : t.roamAway(rawName(id), chapterName(ch));
+    return ch == null ? T().roamMoving : T().roamAway(rawName(id), placeName(ch));
   }
   function previewHTML() {
     const t = T();
@@ -1491,26 +1705,31 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const card = runCard(speciesHere(), huntFocus());
     if (!queue.length) return card + `<div class="cc-sec cc-empty">${t.qEmpty}</div>`;
     const plan = queuePlan();
-    const here = curRegion();
-    const active = qauto && plan.pick ? plan.pick.id : null;
+    const pick = qauto ? plan.pick : null;
     const rows = queue.map((e, qi) => {
       const id = e.id;
       let line, cls = '', tip = `${regionName(e.reg)} · ${t.drag}`;
       if (isDone(e)) { line = '<small>✓</small>'; cls = ' cc-done'; tip = `${regionName(e.reg)} · ${t.qDone}`; }
-      else if (e.reg !== here) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qOtherReg(regionName(e.reg)); }
+      else if (!regionOpen(e.reg)) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qRegionLocked(regionName(e.reg)); }
       else {
-        const spots = plan.idx.get(id) || [];
-        const on = spots.filter((r) => r.on).sort((a, b) => b.pct - a.pct);
-        if (id === active) {
-          const where = plan.pick.ch == null ? t.roamMoving : chapterName(plan.pick.ch);
-          line = `<small class="cc-hunt">▶ ${phIcon(plan.pick.ph)}${esc(where)}</small>`; cls = ' cc-active';
-          tip = plan.pick.ph ? t.qPhenom(t.phKinds[plan.pick.ph] || plan.pick.ph, where) : plan.pick.ch == null ? t.qRoamMoving(rawName(id)) : t.qActive(where);
+        const spots = plan.idx.get(qKey(e)) || [];
+        const on = spots.filter((r) => r.on).sort((a, b) => spotRate(b) - spotRate(a));
+        if (pick && pick.id === id && pick.reg === e.reg) {
+          const where = pick.ch == null ? t.roamMoving : placeName(pick.ch);
+          line = `<small class="cc-hunt">▶ ${phIcon(pick.ph)}${esc(where)}</small>`; cls = ' cc-active';
+          tip = (pick.ph ? t.qPhenom(t.phKinds[pick.ph] || pick.ph, where) : pick.ch == null ? t.qRoamMoving(rawName(id)) : t.qActive(where)) + rateText(spots.find((r) => r.ch === pick.ch));
         }
-        else if (on.length) { line = `<small class="cc-ok">${phIcon(on[0].ph)}${esc(chapterName(on[0].ch))}</small>`; tip = on[0].ph ? t.qPhenom(t.phKinds[on[0].ph] || on[0].ph, chapterName(on[0].ch)) : t.qNow(chapterName(on[0].ch)); }
+        else if (on.length) {
+          const where = placeName(on[0].ch);
+          line = `<small class="cc-ok">${phIcon(on[0].ph)}${esc(where)}</small>`;
+          tip = (on[0].ph ? t.qPhenom(t.phKinds[on[0].ph] || on[0].ph, where) : t.qNow(where)) + rateText(on[0]);
+        }
         else if (spots.length) {
-          const sp = spots[0];
-          line = `<small>${phIcon(sp.ph)}${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(chapterName(sp.ch))}</small>`;
-          tip = t.qNeed([...sp.when].map((k) => cond(k).name).join(' / '), chapterName(sp.ch));
+          // Not now: the spot where it comes first within 24 hours, and from when
+          const next = entryNext(e, spots), sp = next?.spot || spots[0], where = placeName(sp.ch), at = next ? fmtAt(next.at) : '';
+          const need = [...sp.when].map((k) => cond(k).name).join(' / ');
+          line = `<small>${phIcon(sp.ph)}${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(where)}${at ? ` · ${esc(at)}` : ''}</small>`;
+          tip = next ? t.qNeedAt(need, where, at) : `${t.qNeed(need, where)} · ${t.qNotSoon}`;
         } else if (isRoamer(id) && roamInfo(id).unlocked) { line = `<small>${t.roamMoving}</small>`; tip = t.roamMoving; }
         else { line = '<small>—</small>'; tip = t.qNowhere; }
       }
@@ -1525,16 +1744,15 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const t = T(), list = roamList();
     const card = runCard(speciesHere(), huntFocus());
     if (!list.length) return card + `<div class="cc-sec cc-empty">${t.roamNone}</div>`;
-    const here = curRegion(), now = gameNow();
+    const now = gameNow();
     // The queue hunts roamers like any other entry; this tab shows where they are and adds them to it
     const hunting = qauto ? queuePlan().pick?.id : null;
     const rows = list.map((r) => {
       const reg = r.regions[0] || '', queued = inQueue(r.id, reg), active = hunting === r.id;
       let line, cls = active ? ' cc-active' : '';
       if (r.caught) { line = '✓'; cls += ' cc-done'; }
-      else if (!r.regions.includes(here)) line = t.roamOtherReg(regionName(reg));
-      else if (!r.at || r.at.until <= now) line = t.roamMoving;
-      else line = t.roamAt(chapterName(r.at.ch), Math.max(1, Math.ceil((r.at.until - now) / 60000)));
+      else if (!r.at || r.at.until <= now || !Number.isInteger(r.at.ch)) line = t.roamMoving;
+      else line = t.roamAt(placeName(r.at.ch), Math.max(1, Math.ceil((r.at.until - now) / 60000)));
       const btn = r.caught ? '' : `<button class="cc-radd${queued ? ' cc-in' : ''}" data-rq="${r.id}">${queued ? t.dexIn : t.dexAdd}</button>`;
       return `<li class="cc-qi cc-ri${cls}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${active ? ' class="cc-hunt"' : ''}>${active ? '▶ ' : ''}${esc(line)}</small></span>${btn}</li>`;
     }).join('');
@@ -1572,6 +1790,8 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   }
 
   function tick(force) {
+    if (off) return;
+    if (isOff() || warned()) { shutDown(); return; }
     status = '';
     if (NS && ADV() && NS.STORY?.CHAPTERS) {
       normQueue();
@@ -1597,9 +1817,9 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       const root = document.getElementById('app');
       if (!root) return false;
       mountUI(root);
+      const timers = [setInterval(tick, 2000), setInterval(() => { if (NS && !off) checkCatch(); }, 700)];
+      cleanups.push(() => timers.forEach((t) => clearInterval(t)));
       tick(true);
-      setInterval(tick, 2000);
-      setInterval(() => { if (NS) checkCatch(); }, 700);
       return true;
     };
     if (!mount()) {
