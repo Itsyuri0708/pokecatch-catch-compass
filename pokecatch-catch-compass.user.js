@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.8.1
+// @version      2.9.0
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -122,7 +122,7 @@
   // ---------- Text ----------
   const TEXT = {
     zh: {
-      title: '按图索骥', tabChapter: '本章', tabQueue: '队列',
+      title: '按图索骥', tabChapter: '本章', tabQueue: '队列', tabDex: '补图鉴',
       step: (a, b) => `第 ${a}/${b} 步`, indoor: '室内', clear: '无特殊天气',
       now: '本章现在能抓', other: '换时间或天气才有', route: '本轮路线',
       clearPicks: '清空', uncaught: '未收录', pickHint: '点宝可梦设为目标，再点一次取消',
@@ -147,6 +147,14 @@
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
       dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
+      dexScope: '图鉴范围', dexCurrent: '当前地区图鉴', dexOpen: '已开放地区图鉴', dexFilter: '缺失类型',
+      dexMissing: '全部缺失', dexLost: '曾有现缺', dexNever: '从未收录', dexHeld: '当前已拥有',
+      dexSummary: (n, k) => `缺 ${n} 种 · ${k} 种有可追捕来源`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
+      dexNote: '按游戏图鉴的当前持有判定，包含进化后缺失的低阶形态。加入后到队列开启自动抓；不会自动进化、孵蛋或修改保留设置。',
+      dexNone: '这个范围内没有符合条件的缺失精灵', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
+      dexEvolve: (n) => `暂无普通捕捉来源；进化来源：${n}（手动）`, dexBaby: '暂无普通捕捉来源；请查看孵蛋途径',
+      dexRoamDone: '游荡神兽已捕获，不能再次追捕', dexWait: '等待条件', dexAdded: (n) => `已加入 ${n} 种缺失精灵；在队列页开启自动抓`,
+      dexPrev: '上一页', dexNext: '下一页', dexPage: (n, k) => `第 ${n}/${k} 页`,
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
       noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
       tabRoam: '游荡', roamNone: '还没有解锁游荡神兽：打败对应地区的冠军后才会出现',
@@ -160,7 +168,7 @@
       previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
     },
     en: {
-      title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue',
+      title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue', tabDex: 'Dex',
       step: (a, b) => `Step ${a}/${b}`, indoor: 'Indoors', clear: 'No weather',
       now: 'Catchable here now', other: 'Needs another time or weather', route: 'This run',
       clearPicks: 'Clear', uncaught: 'Not caught', pickHint: 'Click a Pokémon to target it, click again to drop it',
@@ -185,6 +193,14 @@
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
       dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
+      dexScope: 'Dex scope', dexCurrent: 'Current region dex', dexOpen: 'Opened regions dex', dexFilter: 'Missing status',
+      dexMissing: 'All missing', dexLost: 'No longer owned', dexNever: 'Never registered', dexHeld: 'Owned now',
+      dexSummary: (n, k) => `${n} missing · ${k} have a huntable source`, dexBulk: (n) => `Queue ${n} huntable species`,
+      dexNote: 'Uses the game’s current-ownership Pokédex, including lower forms lost to evolution. Enable hunting on the Queue tab after adding. No automatic evolution, breeding or keep-setting changes.',
+      dexNone: 'No matching missing Pokémon in this scope', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
+      dexEvolve: (n) => `No regular source; evolves from ${n} (manual)`, dexBaby: 'No regular source; check breeding methods',
+      dexRoamDone: 'Roamer already caught; cannot hunt it again', dexWait: 'Waiting for conditions', dexAdded: (n) => `${n} missing species queued; enable hunting on the Queue tab`,
+      dexPrev: 'Previous', dexNext: 'Next', dexPage: (n, k) => `Page ${n}/${k}`,
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
       tabRoam: 'Roamers', roamNone: 'No roaming legendaries yet: they appear after you beat that region’s Champion',
@@ -215,7 +231,7 @@
   const gameLang = (() => { try { return localStorage.getItem('pokecatch.lang'); } catch { return null; } })();
   const defaultLang = /^zh/.test(gameLang || navigator.language) ? 'zh' : 'en';
   let lang = oneOf(store.get('lang', defaultLang), ['zh', 'en'], defaultLang);
-  let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'roam'], 'chapter');
+  let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'roam', 'dex'], 'chapter');
   let picks = new Set(idList(store.get('picks', [])));
   let queue = queueList(store.get('queue', []));
   let auto = store.get('auto', false) === true;
@@ -223,6 +239,7 @@
   let extraMin = clampExtra(store.get('extraMin', 0), 0);
   let extraMax = clampExtra(store.get('extraMax', 2), 2);
   let previewOpen = store.get('previewOpen', true) !== false;
+  let dexScope = 'current', dexFilter = 'all', dexPage = 0;
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
   const T = () => TEXT[lang];
@@ -235,7 +252,7 @@
   const special = (adv) => !!(adv.event || adv.zone || adv.league || adv.tower);
   const onAdventure = () => NS.App?.current === 'adventure';
   const inDex = (id) => { try { return !!NS.Game.inDex(id); } catch { return false; } };
-  // Each region keeps its own Pokédex and box; the game's auto capture only skips species owned in the current region
+  // The live Pokédex requires current ownership; regional capture records are historical and survive evolution.
   const regionOfCh = (ch) => { try { return NS.STORY.regionOf(ch)?.key || null; } catch { return null; } };
   const curRegion = () => regionOfCh(ADV().chapter);
   const regionName = (reg) => tr(NS.STORY.REGIONS?.find((r) => r.key === reg)?.name || reg || '');
@@ -247,7 +264,7 @@
     return ch;
   }
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
-  const caughtHere = (id) => regCaught(id, curRegion());
+  const caughtHere = (id) => inDex(id);
   const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
   // A chapter's name, with its region when that is not the one you are in
   const placeName = (ch) => { const reg = regionOfCh(ch); return reg && reg !== curRegion() ? `${regionName(reg)} · ${chapterName(ch)}` : chapterName(ch); };
@@ -639,7 +656,7 @@
   const emptyLimit = (phenomOnly) => (phenomOnly ? PH_EMPTY_RUNS : 5);
 
   // ---------- Queue planning ----------
-  // Queue entries are { id, reg }: the species and the region it should be caught in
+  // Queue entries are { id, reg }: the species and its hunting destination, not an ownership boundary.
   function normQueue() {
     // A roaming lock saved by v2.5.0–2.5.2 becomes the first queue entry, hunted by the queue
     if (legacyRoamLock != null && ROAM()) {
@@ -657,12 +674,12 @@
     queue = queue.map((e) => (typeof e === 'object' ? e : { id: +e, reg }));
     saveQueue();
   }
-  // A roamer can only be caught once; the game records that catch itself
-  const isDone = (e) => (isRoamer(e.id) ? roamInfo(e.id).caught : regCaught(e.id, e.reg));
-  const inQueue = (id, reg) => queue.some((e) => e.id === id && e.reg === reg);
-  // The region a new entry belongs to. The game keeps a Pokédex per region, so a Pokémon that can be caught where
-  // you are is queued for this region; one that cannot goes to the open region where it comes most often, and
-  // otherwise stays with yours. A roamer always belongs to its own region.
+  // Ordinary species follow the live game Pokédex, not historical capture stamps. Lost forms become pending again.
+  // A roamer can only be caught once; never try to recatch one that was released.
+  const isDone = (e) => (isRoamer(e.id) ? roamInfo(e.id).caught : inDex(e.id));
+  const inQueue = (id) => queue.some((e) => e.id === id);
+  // Prefer the current region when it has a source; otherwise use the best open-region source.
+  // A roamer always belongs to its own region.
   function queueReg(id) {
     if (isRoamer(id)) return roamInfo(id).regions[0] || curRegion();
     const here = curRegion();
@@ -678,6 +695,36 @@
       }
     } catch {}
     return best?.key || here;
+  }
+  function enqueue(ids) {
+    if (off || !NS || !ADV()) return 0;
+    let added = 0;
+    for (const id of ids) {
+      if (!Number.isInteger(id) || id <= 0 || inQueue(id)) continue;
+      queue.push({ id, reg: queueReg(id) }); added++;
+    }
+    if (added) saveQueue();
+    return added;
+  }
+  // National species in the same region ranges as the game's Pokédex. Read its ownership API so daycare,
+  // underground and trading Pokémon count exactly as they do in the game; an evolved descendant is not its parent.
+  function missingDex() {
+    const regions = (NS.STORY.REGIONS || []).filter((r) => r.dex && regionOpen(r.key));
+    const scope = dexScope === 'current' ? curRegion() : dexScope;
+    const ranges = regions.filter((r) => scope === 'open' || r.key === scope).map((r) => r.dex);
+    const rows = [];
+    for (const mon of NS.POKEDEX || []) {
+      const id = mon.id;
+      if (!Number.isInteger(id) || !ranges.some(([a, b]) => id >= a && id <= b) || inDex(id)) continue;
+      const lost = !!NS.Game.S.dex?.[id];
+      if (dexFilter === 'lost' && !lost || dexFilter === 'never' && lost) continue;
+      const reg = queueReg(id), roam = isRoamer(id), r = roam ? roamInfo(id) : null;
+      const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
+      const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
+      const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : spots.length > 0;
+      rows.push({ id, reg, lost, huntable, spot: best, roamerCaught: !!r?.caught, queued: inQueue(id) });
+    }
+    return rows;
   }
   const pendingQueue = () => queue.filter((e) => !isDone(e));
   const qKey = (e) => e.id + ':' + e.reg;
@@ -1003,10 +1050,10 @@
       watch.set(key, { ...e, queued: true, pick: !!watch.get(key)?.pick });
     }
     for (const [k, w] of watch) {
-      const now = { n: countOf(S, w.id), dex: regCaught(w.id, w.reg) };
+      const now = { n: countOf(S, w.id), dex: regCaught(w.id, w.reg), owned: inDex(w.id) };
       const prev = catchBase.get(k);
       catchBase.set(k, now);
-      if (prev && ((now.dex && !prev.dex) || (w.reg === here && now.n > prev.n))) onCaught(w.id, w.queued, w.pick);
+      if (prev && ((w.queued && now.owned && !prev.owned) || (now.dex && !prev.dex) || (w.reg === here && now.n > prev.n))) onCaught(w.id, w.queued, w.pick);
     }
     for (const k of [...catchBase.keys()]) if (!watch.has(k)) catchBase.delete(k);
   }
@@ -1266,14 +1313,14 @@
 #cc-panel img{image-rendering:pixelated}
 #cc-panel button{font:inherit;color:inherit}
 #cc-panel button:focus-visible{outline:2px solid #f4c430;outline-offset:1px}
-#cc-panel .cc-head{display:flex;align-items:center;gap:6px;height:38px;padding:0 6px 0 10px;border-bottom:1px solid #333a52;cursor:move;user-select:none}
+#cc-panel .cc-head{display:flex;align-items:center;gap:3px;height:38px;padding:0 6px;border-bottom:1px solid #333a52;cursor:move;user-select:none}
 #cc-panel .cc-head>img{width:20px;height:20px}
 #cc-panel .cc-gap{flex:1}
-#cc-panel .cc-head button{background:none;border:0;color:#9aa3bb;font:600 12px/1 system-ui;padding:6px 5px;cursor:pointer}
+#cc-panel .cc-head button{background:none;border:0;color:#9aa3bb;font:600 12px/1 system-ui;padding:6px 4px;cursor:pointer;white-space:nowrap}
 #cc-panel .cc-head button.cc-sel{color:#eef1f8;box-shadow:inset 0 -2px 0 #f4c430}
 #cc-panel .cc-head .cc-x{font-size:15px;margin-left:2px}
 #cc-panel .cc-sec{padding:8px 10px;border-bottom:1px solid #252a3d}
-#cc-panel .cc-head,#cc-panel .cc-qtop,#cc-panel .cc-foot{flex:none}
+#cc-panel .cc-head,#cc-panel .cc-qtop,#cc-panel .cc-dextop,#cc-panel .cc-foot{flex:none}
 #cc-panel .cc-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#333a52 transparent}
 #cc-panel .cc-body>.cc-sec:last-child{border-bottom:0}
 #cc-panel .cc-where{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -1348,6 +1395,13 @@
 #cc-panel .cc-radd{padding:4px 9px;border:1px solid #333a52;border-radius:6px;background:#141826;color:#eef1f8;font-size:12px;cursor:pointer;white-space:nowrap}
 #cc-panel .cc-radd:hover{border-color:#f4c430}
 #cc-panel .cc-radd.cc-in{border-color:#f4c430;color:#f4c430}
+#cc-panel .cc-dextop{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid #252a3d}
+#cc-panel .cc-dextop[hidden]{display:none}
+#cc-panel .cc-dextop select{min-width:0;flex:1;width:50%;background:#1c2030;color:#eef1f8;border:1px solid #333a52;border-radius:5px;padding:5px;font:12px system-ui}
+#cc-panel .cc-radd:disabled{opacity:.5;cursor:default}
+#cc-panel .cc-dexrow .cc-qn small{white-space:normal;overflow-wrap:anywhere}
+#cc-panel .cc-dexnote{font-size:11px;color:#9aa3bb;margin:6px 0}
+#cc-panel .cc-dexpages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
 #cc-panel .cc-foot{padding:8px 10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #333a52}
 #cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12px;color:#c3c9d8}
 #cc-panel .cc-line>span:first-child{flex:1}
@@ -1388,9 +1442,10 @@
     panel = document.createElement('div');
     panel.id = 'cc-panel';
     panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt="">
-<button data-tab="chapter" data-t="tabChapter"></button><button data-tab="queue" data-t="tabQueue"></button><button data-tab="roam" data-t="tabRoam"></button><span class="cc-gap"></span>
+<button data-tab="chapter" data-t="tabChapter"></button><button data-tab="queue" data-t="tabQueue"></button><button data-tab="dex" data-t="tabDex"></button><button data-tab="roam" data-t="tabRoam"></button><span class="cc-gap"></span>
 <button data-l="zh">中</button><button data-l="en">EN</button><button class="cc-x" data-x aria-label="close">✕</button></div>
 <div class="cc-qtop" data-for="queue"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
+<div class="cc-dextop" data-for="dex"><select data-dex-scope></select><select data-dex-filter></select></div>
 <div class="cc-body"></div>
 <div class="cc-foot">
   <label class="cc-line" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
@@ -1434,13 +1489,23 @@
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
     }));
     panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); body.scrollTop = 0; render(true); }));
+    panel.querySelector('[data-dex-scope]').addEventListener('change', (e) => { dexScope = e.target.value; dexPage = 0; body.scrollTop = 0; render(true); });
+    panel.querySelector('[data-dex-filter]').addEventListener('change', (e) => { dexFilter = e.target.value; dexPage = 0; body.scrollTop = 0; render(true); });
 
     body.addEventListener('click', (e) => {
+      const add = e.target.closest('[data-dex-add]');
+      if (add) { const id = +add.dataset.dexAdd; if (missingDex().some((r) => r.id === id && r.huntable)) addToQueue(id); return; }
+      const page = e.target.closest('[data-dex-page]');
+      if (page) { dexPage = Math.max(0, dexPage + +page.dataset.dexPage); body.scrollTop = 0; render(true); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
       const act = e.target.closest('[data-act]');
       if (act) {
         if (act.dataset.act === 'clear') { cancelQueued(); picks.clear(); emptyRuns = 0; pausedByGuard = false; store.set('picks', []); }
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
+        if (act.dataset.act === 'dexbulk') {
+          const n = enqueue(missingDex().filter((r) => r.huntable && !r.queued).map((r) => r.id));
+          notice = T().dexAdded(n); noticeAt = Date.now();
+        }
         tick(true);
         return;
       }
@@ -1562,7 +1627,7 @@
         if (String(d[k]).toLowerCase().includes(q) || String(id) === q) hits.push(id);
         if (hits.length >= 8) break;
       }
-      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${inQueue(id, queueReg(id)) ? T().dexIn : caughtHere(id) ? T().caught : ''}</small></button>`).join('');
+      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${inQueue(id) ? T().dexIn : inDex(id) ? T().dexHeld : NS.Game.S.dex?.[id] ? T().dexLost : ''}</small></button>`).join('');
       sugEl.hidden = !hits.length;
       hydrate(sugEl);
     };
@@ -1582,10 +1647,9 @@
     });
     document.addEventListener('mousedown', (e) => { if (!qtop.contains(e.target)) sugEl.hidden = true; });
   }
-  function addToQueue(id) { const reg = queueReg(id); if (!inQueue(id, reg)) { queue.push({ id, reg }); saveQueue(); spotCache.stamp = ''; } tick(true); }
+  function addToQueue(id) { enqueue([id]); tick(true); }
   function toggleQueue(id) {
-    const reg = queueReg(id);
-    if (inQueue(id, reg)) queue = queue.filter((e) => !(e.id === id && e.reg === reg)); else queue.push({ id, reg });
+    if (inQueue(id)) queue = queue.filter((e) => e.id !== id); else { addToQueue(id); return; }
     saveQueue();
     spotCache.stamp = '';
     tick(true);
@@ -1601,7 +1665,7 @@
     return n || null;
   }
   function paintDexBtn(b) {
-    const inQ = !!NS && !!ADV() && inQueue(+b.dataset.id, queueReg(+b.dataset.id));
+    const inQ = !!NS && !!ADV() && inQueue(+b.dataset.id);
     const label = inQ ? T().dexIn : T().dexAdd;
     if (b.textContent !== label) b.textContent = label;   // identical writes would retrigger the page observer
     b.classList.toggle('cc-in', inQ);
@@ -1777,7 +1841,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     // The queue hunts roamers like any other entry; this tab shows where they are and adds them to it
     const hunting = qauto ? queuePlan().pick?.id : null;
     const rows = list.map((r) => {
-      const reg = r.regions[0] || '', queued = inQueue(r.id, reg), active = hunting === r.id;
+      const reg = r.regions[0] || '', queued = inQueue(r.id), active = hunting === r.id;
       let line, cls = active ? ' cc-active' : '';
       if (r.caught) { line = '✓'; cls += ' cc-done'; }
       else if (!r.at || r.at.until <= now || !Number.isInteger(r.at.ch)) line = t.roamMoving;
@@ -1788,12 +1852,41 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
   }
 
+  function dexControls() {
+    const t = T(), scope = panel.querySelector('[data-dex-scope]'), filter = panel.querySelector('[data-dex-filter]');
+    const regions = (NS?.STORY?.REGIONS || []).filter((r) => r.dex && ADV() && regionOpen(r.key));
+    if (!['current', 'open', ...regions.map((r) => r.key)].includes(dexScope)) dexScope = 'current';
+    const options = [['current', t.dexCurrent], ['open', t.dexOpen], ...regions.map((r) => [r.key, regionName(r.key)])];
+    const html = options.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
+    if (scope.innerHTML !== html) scope.innerHTML = html;
+    scope.value = dexScope; scope.setAttribute('aria-label', t.dexScope);
+    const filters = [['all', t.dexMissing], ['lost', t.dexLost], ['never', t.dexNever]].map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+    if (filter.innerHTML !== filters) filter.innerHTML = filters;
+    filter.value = dexFilter; filter.setAttribute('aria-label', t.dexFilter);
+  }
+  function missingDexHTML() {
+    const t = T(), rows = missingDex(), addable = rows.filter((r) => r.huntable && !r.queued).length;
+    const pages = Math.max(1, Math.ceil(rows.length / 30));
+    dexPage = Math.min(dexPage, pages - 1);
+    const list = rows.slice(dexPage * 30, (dexPage + 1) * 30).map((r) => {
+      let source;
+      if (r.roamerCaught) source = t.dexRoamDone;
+      else if (r.spot) source = placeName(r.spot.ch) + (r.spot.on ? rateText(r.spot) : ` · ${t.dexWait}`);
+      else if (r.huntable) source = t.roamMoving;
+      else if (NS.Game.DEX[r.id]?.baby) source = t.dexBaby;
+      else if (NS.Game.PREVO[r.id]?.from) source = t.dexEvolve(rawName(NS.Game.PREVO[r.id].from));
+      else source = t.dexNoRoute;
+      return `<li class="cc-qi cc-ri cc-dexrow" data-dex-id="${r.id}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${r.id} ${nameOf(r.id)}</b><small>${r.lost ? t.dexLost : t.dexNever}</small><small>${esc(source)}</small></span>${r.huntable ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.id}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : t.dexAdd}</button>` : ''}</li>`;
+    }).join('');
+    return `<div class="cc-sec"><b>${t.dexSummary(rows.length, rows.filter((r) => r.huntable).length)}</b><p class="cc-dexnote">${t.dexNote}</p><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div><div class="cc-sec"><ol class="cc-q">${list}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : ''}</div>`;
+  }
+
   let lastHtml = '';
   function render(force) {
     if (off) return;
     if (!panel) return;
     const t = T();
-    // Three tabs leave no room for a title in the header; the name lives in the icon's tooltip
+    // The name stays in the icon tooltip so the four tabs fit the fixed-width panel.
     panel.querySelector('.cc-head > img').title = t.title;
     panel.setAttribute('aria-label', t.title);
     panel.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.l === lang));
@@ -1801,6 +1894,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
     panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== tab; });
     if (qauto) els.autoRow.hidden = true;
+    if (tab === 'dex') dexControls();
     searchEl.placeholder = t.qSearch;
     els.extra.style.opacity = auto || qauto ? '1' : '.5';
     const fresh = notice && Date.now() - noticeAt < 20000;
@@ -1815,7 +1909,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
     else if (!ADV() || !NS.STORY?.CHAPTERS) html = `<div class="cc-sec cc-empty">${t.loading}</div>`;
-    else html = tab === 'queue' ? queueHTML() : tab === 'roam' ? roamHTML() : chapterHTML();
+    else html = tab === 'queue' ? queueHTML() : tab === 'dex' ? missingDexHTML() : tab === 'roam' ? roamHTML() : chapterHTML();
     if (force || html !== lastHtml) { body.innerHTML = html; lastHtml = html; hydrate(body); }
   }
 

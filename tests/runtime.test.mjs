@@ -23,7 +23,7 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
   let phase = 'day';
   const ns = {
     EVOLUTIONS: {}, ENCOUNTERS: {}, HABITATS: {}, FORMS: { baseOf: id => id },
-    Game: { S: state, time: () => Date.now(), inDex: id => !!state.dex[id], save: () => calls.push(['save']) },
+    Game: { S: state, time: () => Date.now(), inDex: id => !!state.dex[id] && state.mons.some(m => m.id === id), save: () => calls.push(['save']) },
     App: { current: 'adventure' }, CatchUp: { held: false, pending: false, busy: false },
     STORY: {
       CHAPTERS: [{ steps: [dust] }, { steps: [{ ...dust }] }, { steps: [day] }],
@@ -65,7 +65,7 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
   `, ctx);
   const run = code => vm.runInContext(code, ctx);
   const fire = () => { const next = timers.entries().next().value; assert.ok(next, 'expected scheduled move'); timers.delete(next[0]); next[1].fn(); };
-  const catchMon = (id, reg = 'unova') => { if (reg === 'unova') state.mons.push({ id }); state.dex[id] = { regs: { [reg]: true } }; };
+  const catchMon = (id, reg = 'unova') => { state.mons.push({ id, reg }); (state.dex[id] ||= { regs: {} }).regs[reg] = true; };
   return { run, fire, calls, timers, frames, adv, state, ns, document, values, catchMon,
     phase: value => { phase = value; }, roamerFree: value => { state.roam.caught = value ? [] : [641]; } };
 }
@@ -129,8 +129,8 @@ test('queue: captured target does not execute its old replay', () => {
   const g = game({ queueMode: true }); g.run('tick()'); g.catchMon(529); g.fire();
   assert.deepEqual(g.calls, []); assert.equal(g.run('qauto'), true);
 });
-test('capture in another region does not stop the current chapter hunt', () => {
-  const g = game(); g.run('queue = [{id:529,reg:"kanto"}]; checkCatch()'); g.catchMon(529, 'kanto');
+test('a historical registration in another region does not stop the current chapter hunt', () => {
+  const g = game(); g.run('queue = [{id:529,reg:"kanto"}]; checkCatch()'); g.state.dex[529] = { regs: { kanto: true } };
   g.run('checkCatch()'); assert.equal(g.run('auto'), true);
 });
 test('chapter: empty-run guard stays visible and blocks background handoff', () => {
@@ -390,6 +390,58 @@ test('queue: a chapter that also gives later entries wins only while the first k
   assert.equal(g.run('queuePlan().pick.ch'), 1);
   g.ns.STORY.CHAPTERS[1].steps[0].rates = { 25: 0.05, 26: 0.9 }; g.run('spotCache.stamp = ""');
   assert.equal(g.run('queuePlan().pick.ch'), 0);
+});
+test('Pokédex: an evolved-away base form remains huntable despite its historic capture record', () => {
+  const g = rateGame([25]);
+  g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'Cave', wild: 2, rates: { 25: 1 } }];
+  g.state.dex[25] = { regs: { unova: true } }; g.catchMon(26);
+  g.run('checkCatch(); tick()'); assert.equal(g.run('queuePlan().pick.id'), 25);
+  assert.equal(g.timers.size, 1);
+  g.catchMon(25); g.run('checkCatch()');
+  assert.equal(g.timers.size, 0); assert.equal(g.run('pendingQueue().length'), 0);
+  g.state.mons = g.state.mons.filter(m => m.id !== 25);
+  assert.equal(g.run('pendingQueue()[0].id'), 25);
+});
+test('Pokédex: current ownership in another region satisfies the queue without recapturing', () => {
+  const g = regionGame([{ id: 1, reg: 'kanto' }]);
+  g.catchMon(1, 'johto');
+  assert.equal(g.run('pendingQueue().length'), 0);
+  assert.equal(g.run('regCaught(1, "kanto")'), false);
+});
+function dexGame() {
+  const g = regionGame([]); g.adv.chapter = 0;
+  g.ns.STORY.REGIONS[0].dex = [1, 151]; g.ns.STORY.REGIONS[1].dex = [152, 386]; g.ns.STORY.REGIONS[2].dex = [387, 649];
+  g.ns.Game.DEX = { 1: {}, 2: {}, 3: {}, 7: {}, 243: {}, 333: {}, 387: {} };
+  g.run('NS = { ...NS, POKEDEX: Object.keys(NS.Game.DEX).map(id => ({ id: +id })) }');
+  g.state.dex[1] = { regs: { kanto: true } }; g.catchMon(2, 'kanto');
+  g.ns.Adventure.zonePool = node => node.name === 'Cave' ? [{ id: 1, on: true, pct: 0.5 }, { id: 7, on: false, pct: 0, when: ['rain'] }] : [{ id: 333, on: true, pct: 1 }];
+  return g;
+}
+test('Pokédex: scope and status filters include lost forms but exclude owned and unopened regions', () => {
+  const g = dexGame();
+  assert.deepEqual(Array.from(g.run('missingDex().map(r => r.id)')), [1, 3, 7]);
+  assert.deepEqual(Array.from(g.run('dexFilter="lost"; missingDex().map(r => r.id)')), [1]);
+  assert.deepEqual(Array.from(g.run('dexFilter="never"; missingDex().map(r => r.id)')), [3, 7]);
+  assert.deepEqual(Array.from(g.run('dexScope="open"; dexFilter="all"; missingDex().map(r => r.id)')), [1, 3, 7, 243, 333]);
+  assert.deepEqual(Array.from(g.run('dexScope="johto"; missingDex().map(r => r.id)')), [243, 333]);
+});
+test('Pokédex: bulk addition preserves priority, includes waiting sources and skips unavailable methods', () => {
+  const g = dexGame(); g.run('dexScope="open"; enqueue([333])');
+  g.run('enqueue(missingDex().filter(r => r.huntable && !r.queued).map(r => r.id))');
+  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 333, reg: 'johto' }, { id: 1, reg: 'kanto' }, { id: 7, reg: 'kanto' }]);
+  assert.equal(g.run('enqueue([1, 7, 333])'), 0);
+  assert.equal(g.run('queuePlan().pick.id'), 333);
+  g.catchMon(333, 'johto'); assert.equal(g.run('queuePlan().pick.id'), 1);
+  g.catchMon(1, 'kanto'); assert.equal(g.run('queuePlan().pick'), null);
+  assert.deepEqual(Array.from(g.run('pendingQueue().map(e => e.id)')), [7]);
+});
+test('Pokédex: use the game ownership result for Pokémon outside the box and never re-hunt a caught roamer', () => {
+  const g = dexGame(); g.run('dexScope="open"');
+  const inDex = g.ns.Game.inDex; g.ns.Game.inDex = id => id === 1 || inDex(id); // e.g. daycare, underground or pending trade
+  g.adv.badges.push('Maître Johto'); g.state.roam.caught.push(243);
+  assert.equal(g.run('missingDex().some(r => r.id===1)'), false);
+  assert.equal(g.run('missingDex().find(r => r.id===243).huntable'), false);
+  g.run('enqueue([243])'); assert.equal(g.run('pendingQueue().length'), 0);
 });
 
 test('queue: names the waiting entry due next from the game weather forecast', () => {

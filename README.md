@@ -44,19 +44,28 @@ Updates arrive automatically through your manager. The button sits next to [Egg 
 
 ## What you see
 
-The top of every tab shows the same **current run** card, so switching tabs never hides where the hunt stands. The panel keeps one fixed height (smaller only on short windows): tabs and live updates never resize it, and longer lists scroll inside it.
+The **Chapter**, **Queue** and **Roamers** tabs share a current-run card. The **Dex** tab instead puts missing species first. The panel keeps one fixed height (smaller only on short windows), with longer lists scrolling inside it.
 
 | Section | Shows |
 | --- | --- |
-| **Current run** (every tab) | The chapter you are in, the current step, the time of day and the weather at this step. Below it, every step of this run with the target steps marked, how many steps are left, and the step the run replays after. The line names the Pokémon the hunt is after, for example *Suicune at step 9, 5 to go · replays after step 18*, even when other targets share the run. The card follows what the automation is hunting: the queue, otherwise your chapter targets. With nothing running, it previews the open tab: your chapter targets, the queue's targets here, or the roamers in this chapter. |
-| **Encounter preview** (every tab) | Upcoming wild and static steps, with names and levels. Already generated enemies, fixed encounters and placed roamers are **Known**; calculated wild encounters are **Expected**. Random evolution stages show conditional percentages. Expand or hide the list; the setting is remembered. |
-| **Catchable now** (Chapter tab) | Every Pokémon the chapter spawns right now. A green dot means you have not caught it in this region yet; faded ones are caught. Pokémon that need another time or weather sit in a second row, with the condition as an icon. Pokémon only a phenomenon gives carry the phenomenon's icon. |
+| **Current run** (Chapter, Queue, Roamers) | The current chapter, step, time and weather, with target steps and replay point marked. The line names the current hunt and follows queue automation first, then chapter targets; without automation it previews the selected tab. |
+| **Encounter preview** (Chapter, Queue, Roamers) | Upcoming wild and static steps with names and levels. Existing enemies, fixed encounters and placed roamers are **Known**; calculated encounters are **Expected**. Random evolution stages show conditional percentages. Expand or hide the list; the setting is remembered. |
+| **Catchable now** (Chapter tab) | Every Pokémon the chapter spawns right now. Green dots and faded icons follow the game's current-ownership Pokédex, not historical regional catches. Pokémon that need another time or weather sit in a second row; phenomenon-only species carry a phenomenon icon. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 | **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a button to add it to the queue. |
+| **Dex** | Missing national species in the current region's Pokédex, all opened regions, or a selected opened region. Filter to never registered or no longer owned; add individual huntable species or queue all huntable missing species in the filter. |
 
-Click a Pokémon in the **Chapter** tab to make it a target; click it again to drop it. Add to the **Queue** by searching a name or Pokédex number, or with **+ Add to queue** on any Pokédex card (click it again to take it off). Drag the ⋮⋮ handle to reorder; the top goes first. Each region keeps its own Pokédex, so a queued Pokémon that can be caught in your current region belongs to that region. One that cannot is filed under the open region where it comes most often, and a roaming legendary always under its own region. The queue travels between chapters and regions by itself; see [Automation](#automation).
+Click a Pokémon in **Chapter** to set a replay target. Add to **Queue** through **Dex**, name/number search, or **+ Add to queue** on a game Pokédex card (click again to remove). Drag ⋮⋮ to reorder. Each species is queued once; its stored region is a hunting destination, not a separate ownership requirement. A source in the current region is preferred, otherwise the best open-region source; roamers belong to their own region. The queue travels automatically; see [Automation](#automation).
 
 The preview is read-only and assumes you continue along this run. It recalculates from the current encounter counter, time, weather, Pokédex and boosts; a catch, buff expiry, time change or route switch can change later results. It does not advance the counter, start a battle, simulate the run or write the save itself. It reads the weather through the game's own lookup; like the game's weather refresh every 30 seconds, that lookup lets the game move a roaming legendary whose time is up, at most 30 seconds before the game's own refresh would. Evolution percentages are conditional on the predicted base encounter, not the whole route's spawn rates. It does not predict capture success or shiny status. Yellow route marks still mean a target is in the encounter pool, not that it will definitely appear; automation continues to use those pools, never the forecast.
+
+## Fill the Pokédex
+
+Open **Dex**, choose a region scope and a missing-status filter, then add individual entries or click **Queue … huntable species**. Bulk addition covers the whole filtered list, not just the visible page, and appends in Pokédex order without changing existing priorities. Open **Queue** and enable **Hunt the queue automatically**, with the game's auto capture on. Adding entries alone does not enable automation.
+
+The list and ordinary queue completion use the game's `Game.inDex(id)` current-ownership check, including Pokémon the game counts in daycare, the underground and pending trades. Historical `S.dex` records alone are not completion. A lower form lost to evolution therefore appears as **No longer owned** and can be hunted again; a Pokémon still owned in another region does not need recatching just for this list. Entries left in the queue become pending again if that form is lost; remove finished entries if you do not want that behavior.
+
+Only species with an unlocked regular/phenomenon encounter source or an available, uncaught roamer are bulk-queued. Time/weather-dependent sources can be queued and wait as usual. Other missing species stay visible with breeding, evolution or special-method guidance rather than being sent to an impossible ordinary hunt. The list covers national species in opened-region dex ranges, not every alternate form; existing search/cards can still queue specific forms. Captured roamers are never re-hunted. The helper does not breed, evolve, de-evolve, change family retention settings, or edit the game save.
 
 ## Reading the panel
 
@@ -127,6 +136,12 @@ The server can send a warning that names a tool and sets a ban date. The game ke
 Both scripts reuse one notice deadline. If the off flag cannot be saved, Catch Compass stays stopped in this page rather than reloading into a loop; uninstall manually. A tab displaced by another game tab also skips the reload, so it cannot take that tab's game lock.
 
 Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
+
+## v2.9.0 changes
+
+- Added **Dex** with region/status filters, individual and bulk queue addition, and 30-row pages.
+- Ordinary queue completion now matches the live game Pokédex: evolved-away or released forms can be hunted again despite historical catches. Daycare/underground/trade ownership follows the game's own result.
+- Queue search and chapter indicators distinguish current ownership from history; adding through different regions no longer duplicates a species.
 
 ## v2.8.1 fixes
 
