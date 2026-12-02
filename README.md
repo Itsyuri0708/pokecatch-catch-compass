@@ -57,6 +57,8 @@ The **Chapter**, **Queue** and **Roamers** tabs share a current-run card. The **
 
 Click a Pokémon in **Chapter** to set a replay target. Add to **Queue** through **Dex**, name/number search, or **+ Add to queue** on a game Pokédex card (click again to remove). Drag ⋮⋮ to reorder. Each species is queued once; its stored region is a hunting destination, not a separate ownership requirement. A source in the current region is preferred, otherwise the best open-region source; roamers belong to their own region. The queue travels automatically; see [Automation](#automation).
 
+In **Queue**, click **Sort by location** to group hunting destinations once: the current region first, then other regions in their existing order; within each region, the current chapter first, then chapter order. Available destinations use the same encounter-rate/overlap choice as hunting; waiting entries use their first unlocked source, and entries without a source go last in their region. Caught entries go to the end. Equal-destination entries keep their relative priority. Sorting preserves every entry and its region, saves the new order, and cancels any move scheduled for the old order; it does not enable automation. Manual dragging still works. Weather changes and moving roamers can change the best destination later; click again when you want to regroup.
+
 The preview is read-only and assumes you continue along this run. It recalculates from the current encounter counter, time, weather, Pokédex and boosts; a catch, buff expiry, time change or route switch can change later results. It does not advance the counter, start a battle, simulate the run or write the save itself. It reads the weather through the game's own lookup; like the game's weather refresh every 30 seconds, that lookup lets the game move a roaming legendary whose time is up, at most 30 seconds before the game's own refresh would. Evolution percentages are conditional on the predicted base encounter, not the whole route's spawn rates. It does not predict capture success or shiny status. Yellow route marks still mean a target is in the encounter pool, not that it will definitely appear; automation continues to use those pools, never the forecast.
 
 ## Fill the Pokédex
@@ -136,6 +138,11 @@ The server can send a warning that names a tool and sets a ban date. The game ke
 Both scripts reuse one notice deadline. If the off flag cannot be saved, Catch Compass stays stopped in this page rather than reloading into a loop; uninstall manually. A tab displaced by another game tab also skips the reload, so it cannot take that tab's game lock.
 
 Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
+
+## v2.9.1 changes
+
+- Added **Sort by location** above the queue: group by region and selected chapter, keep equal-location priorities stable, and put caught entries last.
+- Sorting reuses encounter-rate/overlap selection, preserves manual reordering, and cancels delayed travel based on the old priorities.
 
 ## v2.9.0 changes
 

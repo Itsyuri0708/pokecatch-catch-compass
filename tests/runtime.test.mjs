@@ -391,6 +391,46 @@ test('queue: a chapter that also gives later entries wins only while the first k
   g.ns.STORY.CHAPTERS[1].steps[0].rates = { 25: 0.05, 26: 0.9 }; g.run('spotCache.stamp = ""');
   assert.equal(g.run('queuePlan().pick.ch'), 0);
 });
+test('queue sorting: groups destinations, keeps ties stable and preserves waiting and closed-region entries', () => {
+  const entries = [
+    { id: 20, reg: 'kanto' }, { id: 30, reg: 'johto' }, { id: 10, reg: 'kanto' },
+    { id: 31, reg: 'johto' }, { id: 11, reg: 'kanto' }, { id: 99, reg: 'hoenn' },
+    { id: 12, reg: 'kanto' }, { id: 40, reg: 'johto' }, { id: 21, reg: 'kanto' },
+  ];
+  const g = regionGame(entries);
+  g.ns.STORY.CHAPTERS.forEach((c, ch) => { c.steps = [{ kind: 'route', name: `Area ${ch}`, wild: 2,
+    rates: ch === 0 ? { 10: 0.3, 11: 0.3, 12: 0 } : ch === 1 ? { 20: 0.5, 21: 0.5 } : { 30: 0.5, 31: 0.5 } }]; });
+  g.ns.Adventure.zonePool = node => Object.entries(node.rates || {}).map(([id, pct]) => ({ id: +id, pct, on: pct > 0, when: pct ? [] : ['rain'] }));
+  g.catchMon(40, 'johto');
+  g.run('sortQueue()');
+  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [30, 31, 10, 11, 12, 20, 21, 99, 40].map(id => entries.find(e => e.id === id)));
+  assert.equal(g.run('queuePlan().pick.id'), 30);
+  const saved = g.values.get('cc-queue'); g.run('sortQueue()'); assert.equal(g.values.get('cc-queue'), saved);
+});
+test('queue sorting: shares a worthwhile chapter without grouping a target into a much worse source', () => {
+  const g = rateGame([25, 27, 26, 28]); g.adv.chapter = 2;
+  g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'A', wild: 2, rates: { 25: 0.2, 27: 0.5 } }];
+  g.ns.STORY.CHAPTERS[1].steps = [{ kind: 'route', name: 'B', wild: 2, rates: { 25: 0.15, 26: 0.5, 28: 0.3 } }];
+  g.ns.STORY.CHAPTERS[2].steps = [];
+  g.run('sortQueue()');
+  assert.deepEqual(Array.from(g.run('queue.map(e => e.id)')), [27, 25, 26, 28]);
+  g.ns.STORY.CHAPTERS[1].steps[0].rates[25] = 0.01;
+  g.run('queue = [25, 27, 26, 28].map(id => ({id, reg:"unova"})); spotCache.stamp = ""; sortQueue()');
+  assert.deepEqual(Array.from(g.run('queue.map(e => e.id)')), [25, 27, 26, 28]);
+});
+test('queue sorting: current-chapter roamer stays with local targets and cancels stale travel without enabling automation', () => {
+  const g = rateGame([25, 26, 641]);
+  g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'A', wild: 2, rates: { 25: 0.4 } }];
+  g.ns.STORY.CHAPTERS[1].steps = [{ kind: 'route', name: 'B', wild: 2, rates: { 26: 0.4 } }];
+  g.ns.STORY.CHAPTERS[2].steps = [];
+  g.adv.chapter = 1; g.run('tick()'); assert.equal(g.timers.size, 1);
+  g.run('qauto = false; sortQueue()');
+  assert.equal(g.timers.size, 0); assert.equal(g.run('qauto'), false);
+  assert.deepEqual(Array.from(g.run('queue.map(e => e.id)')), [26, 641, 25]);
+  g.run('qauto = true; tick()'); assert.equal(g.run('queuePlan().pick.id'), 26);
+  assert.deepEqual(g.calls, []);
+});
+
 test('Pokédex: an evolved-away base form remains huntable despite its historic capture record', () => {
   const g = rateGame([25]);
   g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'Cave', wild: 2, rates: { 25: 1 } }];

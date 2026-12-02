@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.9.0
+// @version      2.9.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -138,6 +138,8 @@
       types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆' },
       qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
       qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
+      qSort: '按地点排序', qSortTip: '当前地区优先，同地区、同章节的目标排在一起；只排这一次，仍可拖动调整',
+      qSorted: '已按捕捉地点分组，已完成的放在末尾；仍可拖动调整',
       qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
       qNeed: (w, c) => `要 ${w} · ${c}`, qNeedAt: (w, c, at) => `要 ${w} · ${c} · 预计 ${at} 起`, qNotSoon: '24 小时内条件都不满足',
       qNowhere: '已解锁的地图里抓不到', qRegionLocked: (r) => `还没到过${r}，到了以后才会去抓`, tomorrow: '明天',
@@ -184,6 +186,8 @@
       types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym' },
       qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
       qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
+      qSort: 'Sort by location', qSortTip: 'Current region first, then group by region and chapter; sorts once and keeps manual reordering available',
+      qSorted: 'Grouped by hunting location, with caught entries last; you can still drag to reorder',
       qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
       qNeed: (w, c) => `Needs ${w} · ${c}`, qNeedAt: (w, c, at) => `Needs ${w} · ${c} · from about ${at}`, qNotSoon: 'Not within the next 24 hours',
       qNowhere: 'Not in any unlocked chapter', qRegionLocked: (r) => `${r} is not open yet; hunted once you get there`, tomorrow: 'tomorrow',
@@ -751,6 +755,33 @@
     const here = fit.find((x) => x.s.ch === curCh);
     return (here && here.all >= fit[0].all * 0.9 ? here : fit[0]).s;
   }
+  // A one-shot ordering aid, not a second planner: use the same rate/overlap choice, then group destinations.
+  // Keep entry regions and equal-destination priorities intact; unavailable sources stay last in their region.
+  function sortQueue() {
+    if (off || !NS || !ADV()) return;
+    normQueue();
+    const groups = new Map(), done = [], here = curRegion(), curCh = ADV().chapter;
+    for (const e of queue) {
+      if (isDone(e)) { done.push(e); continue; }
+      const spots = regionOpen(e.reg) ? isRoamer(e.id) ? roamSpots(e.id) : spotIndex(e.reg).get(e.id) || [] : [];
+      if (!groups.has(e.reg)) groups.set(e.reg, []);
+      groups.get(e.reg).push({ e, spots, on: spots.filter((s) => s.on), ch: Infinity });
+    }
+    const ordered = [];
+    const regions = [...groups.keys()].sort((a, b) => Number(b === here) - Number(a === here));
+    for (const reg of regions) {
+      const rows = groups.get(reg);
+      for (const r of rows) {
+        if (r.on.length) r.ch = pickSpot(r.on, rows.filter((o) => o !== r).map((o) => o.on), curCh).ch;
+        else if (r.spots.length) r.ch = Math.min(...r.spots.map((s) => s.ch));
+      }
+      rows.sort((a, b) => Number(b.ch === curCh) - Number(a.ch === curCh) || a.ch - b.ch);
+      for (const r of rows) ordered.push(r.e);
+    }
+    queue = ordered.concat(done);
+    saveQueue(); // Cancel a delayed move chosen for the old priority order.
+  }
+
   // The first entry, in queue order, that can be caught somewhere right now, in any region you can enter.
   // The game swaps wallets and teams only across the two sides of an unfinished new-region expedition (S.link).
   function queuePlan() {
@@ -1502,6 +1533,7 @@
       if (act) {
         if (act.dataset.act === 'clear') { cancelQueued(); picks.clear(); emptyRuns = 0; pausedByGuard = false; store.set('picks', []); }
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
+        if (act.dataset.act === 'sortqueue') { sortQueue(); notice = T().qSorted; noticeAt = Date.now(); }
         if (act.dataset.act === 'dexbulk') {
           const n = enqueue(missingDex().filter((r) => r.huntable && !r.queued).map((r) => r.id));
           notice = T().dexAdded(n); noticeAt = Date.now();
@@ -1830,7 +1862,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
 <span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${qi}" aria-label="remove">✕</button></li>`;
     }).join('');
     const doneCount = queue.filter(isDone).length;
-    return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol>${doneCount ? `<div class="cc-acts cc-end"><button data-act="cleardone">${t.qClearDone}</button></div>` : ''}</div>`;
+    return `<div class="cc-sec cc-acts"><button data-act="sortqueue" title="${esc(t.qSortTip)}">${t.qSort}</button>${doneCount ? `<button data-act="cleardone">${t.qClearDone}</button>` : ''}</div>` + card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
   }
 
   function roamHTML() {
