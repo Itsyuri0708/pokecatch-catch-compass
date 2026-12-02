@@ -467,7 +467,7 @@ test('Pokédex: scope and status filters include lost forms but exclude owned an
 });
 test('Pokédex: bulk addition preserves priority, includes waiting sources and skips unavailable methods', () => {
   const g = dexGame(); g.run('dexScope="open"; enqueue([333])');
-  g.run('enqueue(missingDex().filter(r => r.huntable && !r.queued).map(r => r.id))');
+  g.run('enqueue(missingDex().filter(r => r.add != null && !r.queued).map(r => r.add))');
   assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 333, reg: 'johto' }, { id: 1, reg: 'kanto' }, { id: 7, reg: 'kanto' }]);
   assert.equal(g.run('enqueue([1, 7, 333])'), 0);
   assert.equal(g.run('queuePlan().pick.id'), 333);
@@ -482,6 +482,38 @@ test('Pokédex: use the game ownership result for Pokémon outside the box and n
   assert.equal(g.run('missingDex().some(r => r.id===1)'), false);
   assert.equal(g.run('missingDex().find(r => r.id===243).huntable'), false);
   g.run('enqueue([243])'); assert.equal(g.run('pendingQueue().length'), 0);
+});
+// Caterpie (10) -> Metapod (11, Lv 7) -> Butterfree (12, Lv 10); Pichu (172) -> Pikachu (25) -> Raichu (26) need items.
+// Kanto's cave gives Caterpie, a rare wild Metapod and Pikachu; Pichu comes only from Johto.
+function evoGame() {
+  const g = dexGame(); g.run('dexScope = "open"');
+  g.ns.Game.DEX = { 10: {}, 11: {}, 12: {}, 25: {}, 26: {}, 172: {} };
+  g.ns.Game.PREVO = {
+    11: { from: 10, to: 11, level: 7 }, 12: { from: 11, to: 12, level: 10 },
+    25: { from: 172, to: 25, item: 'soothe-bell' }, 26: { from: 25, to: 26, item: 'thunder-stone' },
+  };
+  g.ns.Adventure.zonePool = node => node.name === 'Cave'
+    ? [{ id: 10, on: true, pct: 0.6 }, { id: 11, on: true, pct: 0.05 }, { id: 25, on: true, pct: 0.3 }]
+    : [{ id: 172, on: true, pct: 0.2 }];
+  g.run('NS = { ...NS, POKEDEX: Object.keys(NS.Game.DEX).map(id => ({ id: +id })) }; spotCache.stamp = ""');
+  return g;
+}
+test('Pokédex: level-up forms queue their lowest huntable form; item forms only when they have no source', () => {
+  const g = evoGame();
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(missingDex().map(r => [r.id, r.add]))')), [[10, 10], [11, 10], [12, 10], [25, 25], [26, 25], [172, 172]]);
+  g.run('enqueue(missingDex().filter(r => r.add != null && !r.queued).map(r => r.add))');
+  assert.deepEqual(Array.from(g.run('queue.map(e => e.id)')), [10, 25, 172]);
+  // The lower form stays queued: evolving it away makes the queue catch another
+  g.catchMon(10, 'kanto'); assert.equal(g.run('queuePlan().pick.id'), 25);
+  g.state.mons = g.state.mons.filter(m => m.id !== 10); g.catchMon(11, 'kanto');
+  assert.equal(g.run('queuePlan().pick.id'), 10);
+});
+test('queue: evolved entries switch to their lower form in place, once, leaving caught and catchable item forms', () => {
+  const g = evoGame(); g.catchMon(12, 'kanto');
+  g.run('queue = [11, 172, 12, 26, 25].map(id => ({ id, reg: id === 172 ? "johto" : "kanto" })); saveQueue()');
+  assert.equal(g.run('useLowerForms()'), 2);
+  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 10, reg: 'kanto' }, { id: 172, reg: 'johto' }, { id: 12, reg: 'kanto' }, { id: 25, reg: 'kanto' }]);
+  assert.equal(g.run('useLowerForms()'), 0);
 });
 
 test('queue: names the waiting entry due next from the game weather forecast', () => {

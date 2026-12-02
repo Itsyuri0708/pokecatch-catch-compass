@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.9.1
+// @version      2.9.2
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -140,6 +140,8 @@
       qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
       qSort: '按地点排序', qSortTip: '当前地区优先，同地区、同章节的目标排在一起；只排这一次，仍可拖动调整',
       qSorted: '已按捕捉地点分组，已完成的放在末尾；仍可拖动调整',
+      qLower: (n) => `进化型改抓低阶（${n}）`, qLowerTip: '把队列里能由低阶进化得到的形态换成低阶，规则同补图鉴页；已在队列的低阶不重复加入',
+      qLowered: (n) => `已把 ${n} 个进化型换成低阶；进化由你自己来`,
       qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
       qNeed: (w, c) => `要 ${w} · ${c}`, qNeedAt: (w, c, at) => `要 ${w} · ${c} · 预计 ${at} 起`, qNotSoon: '24 小时内条件都不满足',
       qNowhere: '已解锁的地图里抓不到', qRegionLocked: (r) => `还没到过${r}，到了以后才会去抓`, tomorrow: '明天',
@@ -148,11 +150,12 @@
       qIdle: '队列里暂时没有能抓的，推最新章节中', qIdleNext: (n, at) => `队列里暂时没有能抓的，推最新章节中；${n}预计 ${at} 起能抓`, qAllDone: '队列都抓完了，推最新章节中',
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
-      dexAdd: '＋ 加入队列', dexIn: '✓ 已在队列', drag: '拖动排序',
+      dexAdd: '＋ 加入队列', dexAddBase: '＋ 加入低阶', dexIn: '✓ 已在队列', drag: '拖动排序',
       dexScope: '图鉴范围', dexCurrent: '当前地区图鉴', dexOpen: '已开放地区图鉴', dexFilter: '缺失类型',
       dexMissing: '全部缺失', dexLost: '曾有现缺', dexNever: '从未收录', dexHeld: '当前已拥有',
-      dexSummary: (n, k) => `缺 ${n} 种 · ${k} 种有可追捕来源`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
-      dexNote: '按游戏图鉴的当前持有判定，包含进化后缺失的低阶形态。加入后到队列开启自动抓；不会自动进化、孵蛋或修改保留设置。',
+      dexSummary: (n, k, e) => `缺 ${n} 种 · ${k} 种可直接抓 · ${e} 种抓低阶进化`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
+      dexNote: '按游戏图鉴的当前持有判定。升级就能进化出的形态改抓低阶，由你自己进化；要道具进化的，只在野外抓不到时才改抓低阶。加入后到队列开启自动抓；不会自动进化、孵蛋或修改保留设置。',
+      dexVia: (n, how, own) => `抓${n}自己进化（${how}）${own ? `；已有${own}可先进化` : ''}`,
       dexNone: '这个范围内没有符合条件的缺失精灵', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
       dexEvolve: (n) => `暂无普通捕捉来源；进化来源：${n}（手动）`, dexBaby: '暂无普通捕捉来源；请查看孵蛋途径',
       dexRoamDone: '游荡神兽已捕获，不能再次追捕', dexWait: '等待条件', dexAdded: (n) => `已加入 ${n} 种缺失精灵；在队列页开启自动抓`,
@@ -188,6 +191,8 @@
       qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
       qSort: 'Sort by location', qSortTip: 'Current region first, then group by region and chapter; sorts once and keeps manual reordering available',
       qSorted: 'Grouped by hunting location, with caught entries last; you can still drag to reorder',
+      qLower: (n) => `Use lower forms (${n})`, qLowerTip: 'Replace queued forms you can evolve from a huntable lower form, with the same rule as the Dex tab; a lower form already queued is not added twice',
+      qLowered: (n) => `${n} evolved entries now hunt their lower form; evolving is up to you`,
       qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
       qNeed: (w, c) => `Needs ${w} · ${c}`, qNeedAt: (w, c, at) => `Needs ${w} · ${c} · from about ${at}`, qNotSoon: 'Not within the next 24 hours',
       qNowhere: 'Not in any unlocked chapter', qRegionLocked: (r) => `${r} is not open yet; hunted once you get there`, tomorrow: 'tomorrow',
@@ -196,11 +201,12 @@
       qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qIdleNext: (n, at) => `Nothing in the queue is catchable now, pushing the newest chapter; ${n} from about ${at}`, qAllDone: 'Queue done, pushing the newest chapter',
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
-      dexAdd: '+ Add to queue', dexIn: '✓ In queue', drag: 'Drag to reorder',
+      dexAdd: '+ Add to queue', dexAddBase: '+ Queue lower form', dexIn: '✓ In queue', drag: 'Drag to reorder',
       dexScope: 'Dex scope', dexCurrent: 'Current region dex', dexOpen: 'Opened regions dex', dexFilter: 'Missing status',
       dexMissing: 'All missing', dexLost: 'No longer owned', dexNever: 'Never registered', dexHeld: 'Owned now',
-      dexSummary: (n, k) => `${n} missing · ${k} have a huntable source`, dexBulk: (n) => `Queue ${n} huntable species`,
-      dexNote: 'Uses the game’s current-ownership Pokédex, including lower forms lost to evolution. Enable hunting on the Queue tab after adding. No automatic evolution, breeding or keep-setting changes.',
+      dexSummary: (n, k, e) => `${n} missing · ${k} catchable directly · ${e} via lower forms`, dexBulk: (n) => `Queue ${n} huntable species`,
+      dexNote: 'Uses the game’s current-ownership Pokédex. Forms reached by levelling up are replaced by their lower form for you to evolve; item evolutions only when the form has no wild source. Enable hunting on the Queue tab after adding. No automatic evolution, breeding or keep-setting changes.',
+      dexVia: (n, how, own) => `Catch ${n} and evolve it (${how})${own ? `; you already own ${own}` : ''}`,
       dexNone: 'No matching missing Pokémon in this scope', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
       dexEvolve: (n) => `No regular source; evolves from ${n} (manual)`, dexBaby: 'No regular source; check breeding methods',
       dexRoamDone: 'Roamer already caught; cannot hunt it again', dexWait: 'Waiting for conditions', dexAdded: (n) => `${n} missing species queued; enable hunting on the Queue tab`,
@@ -710,6 +716,50 @@
     if (added) saveQueue();
     return added;
   }
+  // A missing form you can get by evolving a lower form that has a source: hunt that lower form and evolve it yourself.
+  // Fewest item steps first, then the lowest stage. A level-up chain always qualifies; a chain that needs an item only
+  // when the form has no source of its own, so a catchable form is never swapped for a shop purchase.
+  // Family links without a level or item (Porygon2, Porygon-Z) are not evolutions in this game.
+  const evoLink = (id) => { const l = NS.Game.PREVO?.[id]; return l && Number.isInteger(l.from) && (l.level || l.item) ? l : null; };
+  const hasSource = (id) => { const reg = queueReg(id); return regionOpen(reg) && !!spotIndex(reg).get(id)?.length; };
+  function evolvePlan(id, direct) {
+    const steps = [];
+    let best = null, items = 0;
+    for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) {
+      steps.unshift(link);
+      if (link.item) items++;
+      if (hasSource(link.from) && (!best || items <= best.items)) best = { from: link.from, items, steps: [...steps] };
+    }
+    return best && !(best.items && direct) ? best : null;
+  }
+  const evolveHow = (steps) => steps.map((s) => {
+    const time = NS.CONFIG?.TIME_EVOLUTIONS?.[s.to];
+    return (s.item ? NS.ITEM_NAMES?.[s.item] || s.item : `Lv ${s.level}`) + (time ? ' ' + cond(time).icon : '') + (s.party ? ' + ' + rawName(s.party) : '');
+  }).join(' → ');
+  // The nearest lower form held now, which can evolve before the queue brings another
+  function ownedLower(id) {
+    for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) if (inDex(link.from)) return link.from;
+    return null;
+  }
+  // Pending queued forms the same rule reaches by evolving: each becomes its lower form in place, or goes when that
+  // lower form is already queued. Caught entries and roamers stay.
+  const lowerFor = (e) => (isRoamer(e.id) || isDone(e) ? null : evolvePlan(e.id, hasSource(e.id))?.from ?? null);
+  function useLowerForms() {
+    if (off || !NS || !ADV()) return 0;
+    normQueue();
+    const have = new Set(queue.map((e) => e.id));
+    let n = 0;
+    queue = queue.flatMap((e) => {
+      const from = lowerFor(e);
+      if (from == null) return [e];
+      n++;
+      if (have.has(from)) return [];
+      have.add(from);
+      return [{ id: from, reg: queueReg(from) }];
+    });
+    if (n) saveQueue();
+    return n;
+  }
   // National species in the same region ranges as the game's Pokédex. Read its ownership API so daycare,
   // underground and trading Pokémon count exactly as they do in the game; an evolved descendant is not its parent.
   function missingDex() {
@@ -726,7 +776,10 @@
       const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
       const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
       const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : spots.length > 0;
-      rows.push({ id, reg, lost, huntable, spot: best, roamerCaught: !!r?.caught, queued: inQueue(id) });
+      // The species to queue for this row: its lower form when you evolve it yourself, else itself when it has a source
+      const plan = roam ? null : evolvePlan(id, huntable);
+      const add = plan ? plan.from : huntable ? id : null;
+      rows.push({ id, reg, lost, huntable, plan, add, spot: best, roamerCaught: !!r?.caught, queued: add != null && inQueue(add) });
     }
     return rows;
   }
@@ -1359,7 +1412,7 @@
 #cc-panel .cc-stepn{font:18px/1 "Jersey 10",system-ui;color:#c3c9d8;white-space:nowrap}
 #cc-panel .cc-cond{display:flex;gap:14px;margin-top:4px;font-size:12px;color:#c3c9d8}
 #cc-panel .cc-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#9aa3bb;margin-bottom:4px}
-#cc-panel .cc-acts{display:flex;gap:10px}
+#cc-panel .cc-acts{display:flex;flex-wrap:wrap;gap:6px 10px}
 #cc-panel .cc-acts.cc-end{justify-content:flex-end;margin-top:6px}
 #cc-panel .cc-acts button{background:none;border:0;padding:0;font-size:12px;color:#9aa3bb;cursor:pointer;text-decoration:underline;text-decoration-color:#333a52;text-underline-offset:3px}
 #cc-panel .cc-acts button:hover{color:#eef1f8}
@@ -1525,7 +1578,7 @@
 
     body.addEventListener('click', (e) => {
       const add = e.target.closest('[data-dex-add]');
-      if (add) { const id = +add.dataset.dexAdd; if (missingDex().some((r) => r.id === id && r.huntable)) addToQueue(id); return; }
+      if (add) { const id = +add.dataset.dexAdd; if (missingDex().some((r) => r.add === id)) addToQueue(id); return; }
       const page = e.target.closest('[data-dex-page]');
       if (page) { dexPage = Math.max(0, dexPage + +page.dataset.dexPage); body.scrollTop = 0; render(true); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
@@ -1534,8 +1587,9 @@
         if (act.dataset.act === 'clear') { cancelQueued(); picks.clear(); emptyRuns = 0; pausedByGuard = false; store.set('picks', []); }
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
         if (act.dataset.act === 'sortqueue') { sortQueue(); notice = T().qSorted; noticeAt = Date.now(); }
+        if (act.dataset.act === 'uselower') { const n = useLowerForms(); notice = T().qLowered(n); noticeAt = Date.now(); }
         if (act.dataset.act === 'dexbulk') {
-          const n = enqueue(missingDex().filter((r) => r.huntable && !r.queued).map((r) => r.id));
+          const n = enqueue(missingDex().filter((r) => r.add != null && !r.queued).map((r) => r.add));
           notice = T().dexAdded(n); noticeAt = Date.now();
         }
         tick(true);
@@ -1861,8 +1915,8 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       return `<li class="cc-qi${cls}" draggable="true" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
 <span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${qi}" aria-label="remove">✕</button></li>`;
     }).join('');
-    const doneCount = queue.filter(isDone).length;
-    return `<div class="cc-sec cc-acts"><button data-act="sortqueue" title="${esc(t.qSortTip)}">${t.qSort}</button>${doneCount ? `<button data-act="cleardone">${t.qClearDone}</button>` : ''}</div>` + card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
+    const doneCount = queue.filter(isDone).length, lowerCount = queue.filter((e) => lowerFor(e) != null).length;
+    return `<div class="cc-sec cc-acts"><button data-act="sortqueue" title="${esc(t.qSortTip)}">${t.qSort}</button>${lowerCount ? `<button data-act="uselower" title="${esc(t.qLowerTip)}">${t.qLower(lowerCount)}</button>` : ''}${doneCount ? `<button data-act="cleardone">${t.qClearDone}</button>` : ''}</div>` + card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
   }
 
   function roamHTML() {
@@ -1897,20 +1951,21 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     filter.value = dexFilter; filter.setAttribute('aria-label', t.dexFilter);
   }
   function missingDexHTML() {
-    const t = T(), rows = missingDex(), addable = rows.filter((r) => r.huntable && !r.queued).length;
+    const t = T(), rows = missingDex(), addable = new Set(rows.filter((r) => r.add != null && !r.queued).map((r) => r.add)).size;
     const pages = Math.max(1, Math.ceil(rows.length / 30));
     dexPage = Math.min(dexPage, pages - 1);
     const list = rows.slice(dexPage * 30, (dexPage + 1) * 30).map((r) => {
       let source;
-      if (r.roamerCaught) source = t.dexRoamDone;
+      if (r.plan) { const own = ownedLower(r.id); source = t.dexVia(rawName(r.plan.from), evolveHow(r.plan.steps), own != null ? rawName(own) : ''); }
+      else if (r.roamerCaught) source = t.dexRoamDone;
       else if (r.spot) source = placeName(r.spot.ch) + (r.spot.on ? rateText(r.spot) : ` · ${t.dexWait}`);
       else if (r.huntable) source = t.roamMoving;
       else if (NS.Game.DEX[r.id]?.baby) source = t.dexBaby;
-      else if (NS.Game.PREVO[r.id]?.from) source = t.dexEvolve(rawName(NS.Game.PREVO[r.id].from));
+      else if (evoLink(r.id)) source = t.dexEvolve(rawName(evoLink(r.id).from));
       else source = t.dexNoRoute;
-      return `<li class="cc-qi cc-ri cc-dexrow" data-dex-id="${r.id}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${r.id} ${nameOf(r.id)}</b><small>${r.lost ? t.dexLost : t.dexNever}</small><small>${esc(source)}</small></span>${r.huntable ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.id}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : t.dexAdd}</button>` : ''}</li>`;
+      return `<li class="cc-qi cc-ri cc-dexrow" data-dex-id="${r.id}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${r.id} ${nameOf(r.id)}</b><small>${r.lost ? t.dexLost : t.dexNever}</small><small>${esc(source)}</small></span>${r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : ''}</li>`;
     }).join('');
-    return `<div class="cc-sec"><b>${t.dexSummary(rows.length, rows.filter((r) => r.huntable).length)}</b><p class="cc-dexnote">${t.dexNote}</p><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div><div class="cc-sec"><ol class="cc-q">${list}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : ''}</div>`;
+    return `<div class="cc-sec"><b>${t.dexSummary(rows.length, rows.filter((r) => !r.plan && r.huntable).length, rows.filter((r) => r.plan).length)}</b><p class="cc-dexnote">${t.dexNote}</p><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div><div class="cc-sec"><ol class="cc-q">${list}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : ''}</div>`;
   }
 
   let lastHtml = '';

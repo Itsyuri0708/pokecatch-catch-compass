@@ -53,7 +53,7 @@ The **Chapter**, **Queue** and **Roamers** tabs share a current-run card. The **
 | **Catchable now** (Chapter tab) | Every Pokémon the chapter spawns right now. Green dots and faded icons follow the game's current-ownership Pokédex, not historical regional catches. Pokémon that need another time or weather sit in a second row; phenomenon-only species carry a phenomenon icon. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
 | **Roamers** | Your unlocked roaming legendaries, the chapter each one is in, the minutes until it moves, and a button to add it to the queue. |
-| **Dex** | Missing national species in the current region's Pokédex, all opened regions, or a selected opened region. Filter to never registered or no longer owned; add individual huntable species or queue all huntable missing species in the filter. |
+| **Dex** | Missing national species in the current region's Pokédex, all opened regions, or a selected opened region. Filter to never registered or no longer owned; add individual entries or queue everything huntable in the filter. Forms you can evolve from a huntable lower form queue that lower form instead. |
 
 Click a Pokémon in **Chapter** to set a replay target. Add to **Queue** through **Dex**, name/number search, or **+ Add to queue** on a game Pokédex card (click again to remove). Drag ⋮⋮ to reorder. Each species is queued once; its stored region is a hunting destination, not a separate ownership requirement. A source in the current region is preferred, otherwise the best open-region source; roamers belong to their own region. The queue travels automatically; see [Automation](#automation).
 
@@ -67,7 +67,13 @@ Open **Dex**, choose a region scope and a missing-status filter, then add indivi
 
 The list and ordinary queue completion use the game's `Game.inDex(id)` current-ownership check, including Pokémon the game counts in daycare, the underground and pending trades. Historical `S.dex` records alone are not completion. A lower form lost to evolution therefore appears as **No longer owned** and can be hunted again; a Pokémon still owned in another region does not need recatching just for this list. Entries left in the queue become pending again if that form is lost; remove finished entries if you do not want that behavior.
 
-Only species with an unlocked regular/phenomenon encounter source or an available, uncaught roamer are bulk-queued. Time/weather-dependent sources can be queued and wait as usual. Other missing species stay visible with breeding, evolution or special-method guidance rather than being sent to an impossible ordinary hunt. The list covers national species in opened-region dex ranges, not every alternate form; existing search/cards can still queue specific forms. Captured roamers are never re-hunted. The helper does not breed, evolve, de-evolve, change family retention settings, or edit the game save.
+Only species with an unlocked regular/phenomenon encounter source or an available, uncaught roamer are bulk-queued, either themselves or as the lower form described below. Time/weather-dependent sources can be queued and wait as usual. Other missing species stay visible with breeding, evolution or special-method guidance rather than being sent to an impossible ordinary hunt. The list covers national species in opened-region dex ranges, not every alternate form; existing search/cards can still queue specific forms. Captured roamers are never re-hunted. The helper does not breed, evolve, de-evolve, use items, change family retention settings, or edit the game save.
+
+### Evolve instead of hunting evolved forms
+
+Evolved forms mostly appear as rare wild evolutions, so a missing form you can get by evolving a lower form with a source queues that lower form instead; the row shows the steps, for example *Catch Caterpie and evolve it (Lv 7 → Lv 10)*. With several lower forms, the one needing the fewest items wins, then the lowest stage. Level-up chains always qualify. A chain that needs an item (most evolution items cost 100,000 or 500,000 in the game's shop) qualifies only when the form has no source of its own, so a catchable form is never swapped for a purchase. Family links the game does not evolve, such as Porygon2, are not treated as evolutions.
+
+The lower form stays in the queue after you own it: when you evolve it away, the queue hunts it again. The game's own auto capture also keeps extra lower forms while the family still needs them and turns further duplicates into family candies. Evolving is up to you. **Use lower forms (N)** in **Queue** applies the same rule to entries already queued: each pending evolved form becomes its lower form in place, or is dropped when that lower form is already queued. Caught entries and roamers stay; search or a Pokédex card still adds an evolved form directly if you prefer hunting it.
 
 ## Reading the panel
 
@@ -138,6 +144,12 @@ The server can send a warning that names a tool and sets a ban date. The game ke
 Both scripts reuse one notice deadline. If the off flag cannot be saved, Catch Compass stays stopped in this page rather than reloading into a loop; uninstall manually. A tab displaced by another game tab also skips the reload, so it cannot take that tab's game lock.
 
 Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
+
+## v2.9.2 changes
+
+- **Dex** queues the lower form for missing forms you can evolve from it: level-up chains always, item chains only when the form has no source. Rows show the evolution steps and any lower form you already own.
+- Added **Use lower forms (N)** above the queue to convert evolved entries already queued, keeping their place.
+- Porygon2 and Porygon-Z are no longer shown as evolving from Porygon and Porygon2; the game keeps them in one candy family without an evolution.
 
 ## v2.9.1 changes
 
