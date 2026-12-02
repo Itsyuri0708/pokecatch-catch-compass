@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.9.2
+// @version      2.9.3
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -228,7 +228,7 @@
   // ---------- Settings ----------
   const store = {
     get: (k, d) => { try { const v = localStorage.getItem('cc-' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem('cc-' + k, JSON.stringify(v)); } catch {} },
+    set: (k, v) => { try { localStorage.setItem('cc-' + k, JSON.stringify(v)); return true; } catch { return false; } },
     del: (k) => { try { localStorage.removeItem('cc-' + k); } catch {} },
   };
   // Stored values reach timers and markup: anything malformed falls back to the default
@@ -259,6 +259,7 @@
   const tr = (s) => { try { return NS._t ? NS._t(s) : s; } catch { return s; } };
   const CATCH_TYPES = new Set(['wild', 'static']);
   const ADV = () => NS?.Game?.S?.adv;
+  const ownsGameLock = () => { try { return NS?.TabLock?.mine() === true; } catch { return false; } };
   const special = (adv) => !!(adv.event || adv.zone || adv.league || adv.tower);
   const onAdventure = () => NS.App?.current === 'adventure';
   const inDex = (id) => { try { return !!NS.Game.inDex(id); } catch { return false; } };
@@ -1007,7 +1008,7 @@
     if (off) return false;
     if (isOff() || warned()) { shutDown(); return false; }
     const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
-    if (!mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
+    if (!ownsGameLock() || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
     return mode === 'queue' ? adv.capture?.on !== false || !!queuePlan().pick : !pausedByGuard && picks.size > 0;
   }
   // Moves use the game's own chapter calls: on the Adventure screen its buttons' handlers; on any other screen
@@ -1123,6 +1124,7 @@
   function checkCatch() {
     if (off) return;
     if (isOff() || warned()) { shutDown(); return; }
+    if (!ownsGameLock()) return;
     const S = NS?.Game?.S;
     if (!S || !Array.isArray(S.mons) || !ADV()) return;
     normQueue();
@@ -1197,24 +1199,30 @@
     } else if (auto && !pausedByGuard && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
     return ch != null && ch !== (adv.unlocked | 0) ? ch : null;
   }
-  // Chapters the game can loop; a stored list is filtered before it reaches toggleLoop
-  const chapterList = (v) => (Array.isArray(v) ? v.filter((c) => Number.isInteger(c) && c >= 0 && c < NS.STORY.CHAPTERS.length) : null);
+  // Chapter numbers and the game's canonical League loop keys are both valid saved loops.
+  const loopList = (v) => Array.isArray(v) ? v.filter((key) => Number.isInteger(key)
+    ? key >= 0 && key < NS.STORY.CHAPTERS.length
+    : typeof key === 'string' && NS.STORY.CHAPTERS.some((ch, i) => ch?.league && NS.Adventure.loopKey(i) === key)) : null;
   const trainerKey = () => { const t = NS.Game.S.trainer; return t ? `${t.since ?? ''}:${t.id ?? ''}` : ''; };
   function setLoops(list) {
+    if (!ownsGameLock() || !ADV()) return false;
     const A = NS.Adventure;
     for (const c of [...(ADV().loops || [])]) if (!list.includes(c)) A.toggleLoop(c);
     for (const c of list) if (!A.isLooping(c)) A.toggleLoop(c);
     try { NS.Game.save(); } catch {}
+    return true;
   }
   function onHide() {
     if (off) return;
     if (isOff() || warned()) { shutDown(); return; }
     cancelQueued();
-    if (!NS || !ADV() || store.get(LOOP_KEY, null)) return;
+    if (!NS || !ADV() || !ownsGameLock() || store.get(LOOP_KEY, null)) return;
     let ch = null;
     try { ch = huntingChapter(); } catch {}
     if (ch == null) return;
-    try { store.set(LOOP_KEY, { who: trainerKey(), loops: [...(ADV().loops || [])], set: [ch] }); setLoops([ch]); } catch {}
+    try {
+      if (store.set(LOOP_KEY, { who: trainerKey(), loops: [...(ADV().loops || [])], set: [ch] })) setLoops([ch]);
+    } catch {}
   }
   // A backup belongs to one trainer and is applied only while the loops are still what the hunt set.
   // Up to v2.7.0 it was a bare list: restore that only while a single hunt loop is still set.
@@ -1225,23 +1233,23 @@
   }
   let restoring = false;
   async function restoreLoops() {
+    if (restoring || off || !NS || !ADV() || !ownsGameLock()) return;
     const backup = store.get(LOOP_KEY, null);
-    if (!backup || restoring || off || !NS || !ADV()) return;
+    if (!backup) return;
     restoring = true;
-    await new Promise((r) => setTimeout(r, 1500));
-    for (let i = 0; i < 1200; i++) {   // wait for the game's catch-up to finish first
-      if (document.hidden || off) { restoring = false; return; }
-      const C = NS.CatchUp;
-      if (!C || !(C.held || C.pending || C.busy)) break;
-      await new Promise((r) => setTimeout(r, 500));
-    }
-    if (off) { restoring = false; return; }
     try {
-      const loops = chapterList(Array.isArray(backup) ? backup : backup.loops);
-      if (loops && backupFits(backup, ADV().loops || [])) setLoops(loops);
+      await new Promise((r) => setTimeout(r, 1500));
+      for (let i = 0; i < 1200; i++) {   // wait for the game's catch-up to finish first
+        if (document.hidden || off || !ownsGameLock()) return;
+        const C = NS.CatchUp;
+        if (!C || !(C.held || C.pending || C.busy)) break;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      if (document.hidden || off || !ownsGameLock()) return;
+      const loops = loopList(Array.isArray(backup) ? backup : backup.loops);
+      if (loops && backupFits(backup, ADV().loops || []) && !setLoops(loops)) return;
       store.del(LOOP_KEY);
-    } catch {}
-    restoring = false;
+    } catch {} finally { restoring = false; }
     tick(true);
   }
   document.addEventListener('visibilitychange', () => { if (off) return; if (document.hidden) onHide(); else restoreLoops(); });
@@ -1265,11 +1273,15 @@
     if (off) return;
     off = true;
     cancelQueued();
+    auto = qauto = false;
+    legacyRoamLock = null;
+    for (const key of ['auto', 'qauto', 'roamLock']) store.del(key);
     try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
     try {
-      const backup = store.get(LOOP_KEY, null), loops = backup && chapterList(Array.isArray(backup) ? backup : backup.loops);
-      if (loops && ADV() && backupFits(backup, ADV().loops || [])) setLoops(loops);
-      store.del(LOOP_KEY);
+      if (NS && ADV() && ownsGameLock()) {
+        const backup = store.get(LOOP_KEY, null), loops = backup && loopList(Array.isArray(backup) ? backup : backup.loops);
+        if (!loops || !backupFits(backup, ADV().loops || []) || setLoops(loops)) store.del(LOOP_KEY);
+      }
     } catch {}
     while (cleanups.length) { try { cleanups.pop()(); } catch {} }
     offNotice();
@@ -1286,10 +1298,16 @@
       notice.textContent = '收到服务器警告，插件已停用，不再自动操作。请在脚本管理器里卸载。提示将在 2–5 分钟后关闭；若按图索骥正在运行，届时会刷新页面。 / Server warning: helpers disabled, no more automation. Uninstall them in your userscript manager. This notice closes in 2–5 minutes; Catch Compass, if running, will then reload the page.';
       root.append(notice);
     }
+    if (!isOff()) {
+      const failed = '插件在当前页面已停止，但停用标记未能保存，不会自动刷新。请在脚本管理器里卸载；无法保证刷新后仍停用。 / Helpers stopped in this page, but the off flag could not be saved. No automatic reload. Uninstall them in your userscript manager; staying disabled after a reload cannot be guaranteed.';
+      console.warn('[Catch Compass] ' + failed);
+      if (notice) notice.textContent = failed;
+    }
     setTimeout(() => {
+      // Keep a storage-failure notice visible; without a flag a reload could restart the helper.
+      if (!isOff()) return;
       notice?.remove();
-      // Without a persisted flag a reload would restart the helper; a displaced tab must not take the game lock.
-      if (isOff() && !NS?.TabLock?.lost) { try { location.reload(); } catch {} }
+      if (ownsGameLock()) { try { location.reload(); } catch {} }
     }, delay);
   }
 
@@ -2003,6 +2021,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   function tick(force) {
     if (off) return;
     if (isOff() || warned()) { shutDown(); return; }
+    if (!ownsGameLock()) { cancelQueued(); render(force === true); return; }
     status = '';
     if (NS && ADV() && NS.STORY?.CHAPTERS) {
       normQueue();

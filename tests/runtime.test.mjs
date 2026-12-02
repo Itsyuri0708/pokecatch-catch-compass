@@ -25,6 +25,7 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
     EVOLUTIONS: {}, ENCOUNTERS: {}, HABITATS: {}, FORMS: { baseOf: id => id },
     Game: { S: state, time: () => Date.now(), inDex: id => !!state.dex[id] && state.mons.some(m => m.id === id), save: () => calls.push(['save']) },
     App: { current: 'adventure' }, CatchUp: { held: false, pending: false, busy: false },
+    TabLock: { lost: false, mine() { return !this.lost; } },
     STORY: {
       CHAPTERS: [{ steps: [dust] }, { steps: [{ ...dust }] }, { steps: [day] }],
       REGIONS: [{ key: 'unova' }], regionOf: () => ({ key: 'unova' }), routeBand: () => [5, 10],
@@ -33,6 +34,7 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
       zonePool: node => (node.species || [1]).map(id => ({ id, on: true, pct: 10 })),
       toggleLoop: ch => { adv.loops = adv.loops.includes(ch) ? adv.loops.filter(c => c !== ch) : [...adv.loops, ch]; },
       isLooping: ch => adv.loops.includes(ch),
+      loopKey: ch => { const c = ns.STORY.CHAPTERS[ch]; return c?.league ? c.reg && c.reg !== 'kanto' ? 'L:' + c.reg : 'L' : ch; },
       // The chapter call the map's buttons make: a fresh run of that chapter
       setChapter: ch => { calls.push(['set', ch]); adv.chapter = ch; adv.nodes = adv.nodes.map(n => ({ ...n })); adv.node = 0; return true; },
     },
@@ -89,6 +91,7 @@ for (const queueMode of [false, true]) {
     ['new run', g => { g.adv.nodes = [...g.adv.nodes]; }],
     ['special adventure', g => { g.adv.event = {}; }],
     ['automation off', g => { g.run('auto = false; qauto = false'); }],
+    ['lost game lock', g => { g.ns.TabLock.lost = true; }],
   ]) test(`${mode}: ${name} during delay cancels the move`, () => {
     const g = game({ queueMode }); g.run('tick()'); change(g); g.fire(); assert.deepEqual(g.calls, []);
   });
@@ -586,6 +589,22 @@ test('server tool warning: failed persistent storage never starts a reload loop'
   assert.equal(g.run('off'), true); assert.equal(g.values.has('seal-pc-off'), false);
   g.fire(); assert.deepEqual(g.calls, []); assert.equal(g.timers.size, 0);
 });
+test('server tool warning: failed off-flag storage cannot retain saved automatic modes after the warning expires', () => {
+  const g = game({ queueMode: true, stored: { 'cc-auto': 'true', 'cc-roamLock': '641' } });
+  g.run('localStorage.setItem = () => { throw new Error("quota"); }');
+  g.state.toolWarn = {}; g.run('tick()');
+  assert.equal(g.run('autoMode()'), null);
+  for (const key of ['cc-auto', 'cc-qauto', 'cc-roamLock']) assert.equal(g.values.has(key), false);
+  const next = game({ stored: { 'cc-auto': 'false', 'cc-qauto': 'false', ...Object.fromEntries(g.values) } });
+  next.run('tick()');
+  assert.equal(next.run('autoMode()'), null); assert.deepEqual(next.calls, []); assert.equal(next.timers.size, 0);
+});
+test('server tool warning: missing or unreadable game lock never permits an automatic reload', () => {
+  for (const setup of ['NS = null', 'NS = { ...NS, TabLock: null }', 'NS.TabLock.mine = () => { throw new Error("lock"); }']) {
+    const g = game(); g.run(setup + '; shutDown()'); g.fire();
+    assert.deepEqual(g.calls, []); assert.equal(g.run('off'), true);
+  }
+});
 test('server tool warning: a displaced tab never reloads to take the active game lock', () => {
   const g = game(); g.run('shutDown()');
   g.run('NS = { ...NS, TabLock: { lost: true } }');
@@ -687,6 +706,56 @@ test('background: a v2.7.0 loop backup is restored only while a single hunt loop
     g.run('restoreLoops()'); g.fire(); await settle();
     assert.deepEqual(g.adv.loops, want); assert.equal(g.values.has('cc-loopsBackup'), false);
   }
+});
+test('background: ordinary and League loop keys survive both restoration and warning shutdown', async () => {
+  for (const warning of [false, true]) {
+    const g = game();
+    g.ns.STORY.CHAPTERS.push({ league: true, reg: 'kanto' }, { league: true, reg: 'johto' });
+    const loops = [2, 'L', 'L:johto']; g.adv.loops = [...loops];
+    g.run('onHide()'); assert.deepEqual(g.adv.loops, [0]);
+    if (warning) { g.state.toolWarn = {}; g.run('tick()'); }
+    else { const restored = g.run('restoreLoops()'); g.fire(); await restored; }
+    assert.deepEqual(g.adv.loops, loops); assert.equal(g.values.has('cc-loopsBackup'), false);
+  }
+});
+test('background: a failed backup write leaves all user loops untouched', () => {
+  const g = game(); g.adv.loops = [1, 2];
+  g.run('localStorage.setItem = () => { throw new Error("quota"); }; onHide()');
+  assert.deepEqual(g.adv.loops, [1, 2]); assert.deepEqual(g.calls, []);
+  assert.equal(g.values.has('cc-loopsBackup'), false);
+});
+test('background: a lost game lock blocks handoff and leaves a shared backup for the active tab', async () => {
+  const old = game(), active = game();
+  old.adv.loops = [1, 2]; old.run('onHide()'); old.calls.length = 0;
+  const backup = old.values.get('cc-loopsBackup');
+  active.adv.loops = [...old.adv.loops];
+  Object.assign(active.run('localStorage'), {
+    getItem: k => old.values.get(k) ?? null,
+    setItem: (k, v) => old.values.set(k, String(v)), removeItem: k => old.values.delete(k),
+  });
+  old.ns.TabLock.lost = true;
+  old.run('tick(); onHide()'); await old.run('restoreLoops()');
+  assert.deepEqual(old.calls, []); assert.equal(old.timers.size, 0);
+  assert.equal(old.values.get('cc-loopsBackup'), backup);
+  const restored = active.run('restoreLoops()'); active.fire(); await restored;
+  assert.deepEqual(active.adv.loops, [1, 2]); assert.equal(old.values.has('cc-loopsBackup'), false);
+  const displaced = game(); displaced.ns.TabLock.lost = true; displaced.run('onHide()');
+  assert.deepEqual(displaced.adv.loops, [2]); assert.equal(displaced.values.has('cc-loopsBackup'), false);
+});
+test('background: losing the game lock while waiting for catch-up preserves the backup', async () => {
+  const g = game(); g.run('onHide()'); const backup = g.values.get('cc-loopsBackup'); g.calls.length = 0;
+  g.ns.CatchUp.busy = true;
+  const restored = g.run('restoreLoops()'); g.fire(); await settle();
+  g.ns.TabLock.lost = true; g.fire(); await restored;
+  assert.deepEqual(g.adv.loops, [0]); assert.deepEqual(g.calls, []);
+  assert.equal(g.values.get('cc-loopsBackup'), backup); assert.equal(g.run('restoring'), false);
+});
+test('server tool warning: a displaced tab stops without changing loops or consuming the active tab backup', () => {
+  const g = game(); g.run('onHide()'); const backup = g.values.get('cc-loopsBackup'); g.calls.length = 0;
+  g.ns.TabLock.lost = true; g.state.toolWarn = {}; g.run('tick()');
+  assert.equal(g.run('off'), true); assert.equal(g.values.has('seal-pc-off'), true);
+  assert.deepEqual(g.adv.loops, [0]); assert.equal(g.values.get('cc-loopsBackup'), backup);
+  g.fire(); assert.deepEqual(g.calls, []);
 });
 test('stored settings: malformed values fall back instead of driving replays or markup', () => {
   const g = game({ stored: {
