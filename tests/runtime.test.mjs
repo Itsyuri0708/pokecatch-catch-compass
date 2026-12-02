@@ -331,6 +331,28 @@ test('queue: travels to another region in queue order, skipping one not open, th
   assert.match(g.frames.at(-1), /推最新章节中/);
   g.fire(); assert.deepEqual(g.calls, [['go', 0], ['go', 2]]);
 });
+test('queue: returning to the newest chapter never bypasses departure into an unopened region', () => {
+  for (const screen of ['adventure', 'shop']) {
+    const g = regionGame([]); g.adv.chapter = 0; g.adv.unlocked = 3; g.ns.App.current = screen;
+    g.ns.STORY.CHAPTERS.push({ steps: [] });
+    g.ns.STORY.regionOf = ch => ({ key: ch === 3 ? 'hoenn' : ch === 2 ? 'johto' : 'kanto' });
+    g.run('tick()'); g.fire();
+    assert.deepEqual(g.calls, [[screen === 'adventure' ? 'go' : 'set', 2]]);
+    g.run('lastSwitch = 0; tick()'); assert.equal(g.timers.size, 0);
+  }
+});
+test('queue: the return destination is rechecked if region access changes during the delay', () => {
+  const g = regionGame([]); g.adv.chapter = 0;
+  g.run('tick()'); g.ns.STORY.regionUnlocked = reg => reg === 'kanto'; g.fire();
+  assert.deepEqual(g.calls, []);
+});
+test('queue: an unopened next region does not remove the current frontier run protection', () => {
+  const g = regionGame([{ id: 1, reg: 'kanto' }]); g.adv.unlocked = 3; g.adv.node = 1;
+  g.ns.STORY.CHAPTERS.push({ steps: [] });
+  g.ns.STORY.regionOf = ch => ({ key: ch === 3 ? 'hoenn' : ch === 2 ? 'johto' : 'kanto' });
+  g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.nodes = [...g.adv.nodes]; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 0]]);
+});
 test('queue: a Pokémon found only in another open region is queued for that region', () => {
   const g = regionGame([]); g.adv.chapter = 0;
   assert.equal(g.run('queueReg(333)'), 'johto');
@@ -400,19 +422,59 @@ test('a low-tide room is out until low tide', () => {
   assert.equal(g.run('queuePlan().pick.ch'), 1);
 });
 
-test('server tool warning: cancels the move, records the flag and reloads once', () => {
+test('server tool warning: stops work now and reloads only after the notice grace period, once', () => {
   for (const warn of [g => { g.state.toolWarn = { tool: 'X', banAt: '2030-01-01' }; }, g => { g.document.getElementById = id => (id === 'tool-warn' ? {} : null); }]) {
     const g = game(); g.run('tick()'); assert.equal(g.timers.size, 1);
+    const pendingMove = [...g.timers.values()][0].fn;
     warn(g); g.run('tick()');
-    assert.equal(g.timers.size, 0); assert.ok(g.values.has('seal-pc-off')); assert.deepEqual(g.calls, [['reload']]);
-    g.run('tick(); tick()'); assert.deepEqual(g.calls, [['reload']]); assert.equal(g.run('canAutomate()'), false);
+    assert.ok(g.values.has('seal-pc-off')); assert.deepEqual(g.calls, []);
+    assert.equal(g.timers.size, 1);
+    const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 120000 && delay <= 300000);
+    pendingMove(); g.run('tick(); tick()');
+    assert.deepEqual(g.calls, []); assert.equal(g.timers.size, 1); assert.equal(g.run('canAutomate()'), false);
+    g.fire(); assert.deepEqual(g.calls, [['reload']]);
+    g.run('tick()'); assert.equal(g.timers.size, 0);
+  }
+});
+test('server tool warning: a queued move and background handoff stop before the next polling tick', () => {
+  for (const trigger of [g => { g.state.toolWarn = {}; }, g => { g.values.set('seal-pc-off', 'another helper'); }]) {
+    const g = game(); g.run('tick()'); trigger(g); g.fire();
+    assert.deepEqual(g.calls, []); assert.equal(g.run('off'), true);
+    const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 120000 && delay <= 300000);
+    g.run('onHide()'); assert.deepEqual(g.adv.loops, [2]);
+    g.fire(); assert.deepEqual(g.calls, [['reload']]);
+    const hidden = game(); trigger(hidden); hidden.run('onHide()');
+    assert.deepEqual(hidden.adv.loops, [2]); assert.equal(hidden.run('off'), true);
   }
 });
 test('server tool warning: a flag set by Egg Stargazing puts the loops back and reloads', () => {
   const g = game(); g.run('tick(); onHide()'); assert.deepEqual(g.adv.loops, [0]);
   g.values.set('seal-pc-off', '2026-01-01T00:00:00.000Z'); g.run('tick()');
   assert.deepEqual(g.adv.loops, [2]); assert.equal(g.values.has('cc-loopsBackup'), false);
-  assert.deepEqual(g.calls.at(-1), ['reload']); assert.equal(g.values.get('seal-pc-off'), '2026-01-01T00:00:00.000Z');
+  assert.equal(g.values.get('seal-pc-off'), '2026-01-01T00:00:00.000Z');
+  assert.equal(g.calls.some(c => c[0] === 'reload'), false);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['reload']);
+});
+test('server tool warning: failed persistent storage never starts a reload loop', () => {
+  const g = game();
+  g.run('localStorage.setItem = () => { throw new Error("quota"); }');
+  g.state.toolWarn = {}; g.run('tick()');
+  assert.equal(g.run('off'), true); assert.equal(g.values.has('seal-pc-off'), false);
+  g.fire(); assert.deepEqual(g.calls, []); assert.equal(g.timers.size, 0);
+});
+test('server tool warning: a displaced tab never reloads to take the active game lock', () => {
+  const g = game(); g.run('shutDown()');
+  g.run('NS = { ...NS, TabLock: { lost: true } }');
+  g.fire(); assert.deepEqual(g.calls, []); assert.equal(g.run('off'), true);
+});
+test('server tool warning: reuses the other helper notice deadline rather than choosing another delay', () => {
+  const g = game(), until = Date.now() + 180000;
+  let removed = false;
+  g.document.getElementById = id => id === 'seal-pc-off-notice' ? { dataset: { until: String(until) }, remove() { removed = true; } } : null;
+  g.run('shutDown()');
+  const delay = [...g.timers.values()][0].ms;
+  assert.ok(delay > 175000 && delay <= 180000); assert.equal(removed, false);
+  g.fire(); assert.equal(removed, true); assert.deepEqual(g.calls, [['reload']]);
 });
 
 function previewGame() {

@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.8.0
+// @version      2.8.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -241,6 +241,11 @@
   const regionName = (reg) => tr(NS.STORY.REGIONS?.find((r) => r.key === reg)?.name || reg || '');
   // A region you can enter from the game's map: its first chapter unlocked and the region opened
   const regionOpen = (reg) => { if (reg === curRegion()) return true; try { return !!NS.STORY.regionUnlocked(reg, ADV()); } catch { return false; } };
+  function frontierChapter() {
+    let ch = Math.min(ADV().unlocked | 0, NS.STORY.CHAPTERS.length - 1);
+    while (ch > 0 && !regionOpen(regionOfCh(ch))) ch--;
+    return ch;
+  }
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
   const caughtHere = (id) => regCaught(id, curRegion());
   const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
@@ -700,7 +705,7 @@
     return (here && here.all >= fit[0].all * 0.9 ? here : fit[0]).s;
   }
   // The first entry, in queue order, that can be caught somewhere right now, in any region you can enter.
-  // Going to another region's chapter is the game's own region change: it swaps in that region's team, bag and money.
+  // The game swaps wallets and teams only across the two sides of an unfinished new-region expedition (S.link).
   function queuePlan() {
     const entries = pendingQueue().filter((e) => regionOpen(e.reg));
     const idx = new Map();   // qKey -> spots
@@ -868,8 +873,10 @@
   // The queue takes over from chapter replays
   const autoMode = () => (qauto ? 'queue' : auto ? 'chapter' : null);
   function canAutomate() {
+    if (off) return false;
+    if (isOff() || warned()) { shutDown(); return false; }
     const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
-    if (off || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
+    if (!mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
     return mode === 'queue' ? adv.capture?.on !== false || !!queuePlan().pick : !pausedByGuard && picks.size > 0;
   }
   // Moves use the game's own chapter calls: on the Adventure screen its buttons' handlers; on any other screen
@@ -922,7 +929,7 @@
     if (special(adv)) { cancelQueued(); status = T().special; return; }
     const plan = queuePlan();
     if (!plan.pick) queueEmpty = null;
-    const frontier = Math.min(adv.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
+    const frontier = frontierChapter();
     if (adv.chapter !== frontier || !plan.pick || plan.pick.ch === adv.chapter) frontWait = null;
     // With the game's auto capture off, only roamers can still be caught
     if (!plan.pick && adv.capture?.on === false) { cancelQueued(); status = T().qCaptureOff; return; }
@@ -931,7 +938,7 @@
       const left = pendingQueue().length, next = left ? soonest(plan) : null;
       status = !left ? T().qAllDone : next ? T().qIdleNext(rawName(next.id), fmtAt(next.at)) : T().qIdle;
       if (adv.chapter !== frontier && !NS.STORY.CHAPTERS[frontier]?.league && Date.now() - lastSwitch > 15000) schedule('go', frontier, () =>
-        Math.min(ADV().unlocked | 0, NS.STORY.CHAPTERS.length - 1) === frontier && !queuePlan().pick);
+        frontierChapter() === frontier && !queuePlan().pick);
       return;
     }
     const { id, reg, ch } = plan.pick;
@@ -951,7 +958,7 @@
       if (Date.now() - lastSwitch < 15000) return;
       schedule('go', ch, () => {
         const a = ADV(), next = queuePlan().pick;
-        const latest = Math.min(a.unlocked | 0, NS.STORY.CHAPTERS.length - 1);
+        const latest = frontierChapter();
         const midRun = a.chapter === latest && (a.node | 0) > 0 && (!frontWait || frontWait === a.nodes);
         return next?.id === id && next.reg === reg && next.ch === ch && !midRun;
       });
@@ -983,6 +990,8 @@
   const catchBase = new Map();
   function countOf(S, id) { let n = 0; for (const mm of S.mons) if (mm && mm.id === id) n++; return n; }
   function checkCatch() {
+    if (off) return;
+    if (isOff() || warned()) { shutDown(); return; }
     const S = NS?.Game?.S;
     if (!S || !Array.isArray(S.mons) || !ADV()) return;
     normQueue();
@@ -1067,6 +1076,8 @@
     try { NS.Game.save(); } catch {}
   }
   function onHide() {
+    if (off) return;
+    if (isOff() || warned()) { shutDown(); return; }
     cancelQueued();
     if (!NS || !ADV() || store.get(LOOP_KEY, null)) return;
     let ch = null;
@@ -1107,9 +1118,9 @@
   // ---------- Server tool warning ----------
   // The server can send a warning that names a tool and sets a ban date. The game keeps it in the save
   // (S.toolWarn) and shows a red banner (#tool-warn); what the server bases it on is not visible here. Once any
-  // such warning shows, Catch Compass turns off for good in this browser: it cancels the pending move, puts your
-  // own chapter loops back, removes its panel, records seal-pc-off and reloads, so the page runs without its
-  // hook. Egg Stargazing reads the same flag, so either script turns both off. Uninstalling is left to you.
+  // such warning shows, Catch Compass stops all work immediately, cancels the pending move, restores chapter
+  // loops and records seal-pc-off. Only a static notice remains for two to five minutes before reloading to remove
+  // the hook. Egg Stargazing reads the same flag. The random UI grace period never permits continued automation.
   // Function declarations hoist: the startup check calls isOff before this section runs.
   function isOff() { try { return localStorage.getItem('seal-pc-off') != null; } catch { return false; } }
   function offNotice() {
@@ -1131,7 +1142,24 @@
     } catch {}
     while (cleanups.length) { try { cleanups.pop()(); } catch {} }
     offNotice();
-    try { location.reload(); } catch {}
+    const root = document.getElementById('app');
+    let notice = document.getElementById('seal-pc-off-notice');
+    const now = Date.now(), until = Number(notice?.dataset?.until);
+    const delay = Number.isFinite(until) && until >= now && until <= now + 300000 ? until - now : randInt(120000, 300000);
+    if (root && !notice) {
+      notice = document.createElement('div');
+      notice.id = 'seal-pc-off-notice';
+      notice.dataset.until = String(now + delay);
+      notice.setAttribute('role', 'status');
+      notice.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:10001;max-width:320px;padding:16px;border:1px solid #9aa3bb;border-radius:12px;background:#1c2030;color:#eef1f8;font:14px/1.5 system-ui';
+      notice.textContent = '收到服务器警告，插件已停用，不再自动操作。请在脚本管理器里卸载。提示将在 2–5 分钟后关闭；若按图索骥正在运行，届时会刷新页面。 / Server warning: helpers disabled, no more automation. Uninstall them in your userscript manager. This notice closes in 2–5 minutes; Catch Compass, if running, will then reload the page.';
+      root.append(notice);
+    }
+    setTimeout(() => {
+      notice?.remove();
+      // Without a persisted flag a reload would restart the helper; a displaced tab must not take the game lock.
+      if (isOff() && !NS?.TabLock?.lost) { try { location.reload(); } catch {} }
+    }, delay);
   }
 
   // ---------- Pokémon names, read from the game's own language packs ----------
@@ -1397,6 +1425,7 @@
     };
     const toFront = () => { window.__pcZ = (window.__pcZ || 100000) + 1; panel.style.zIndex = window.__pcZ; };
     addEventListener('resize', keepOnScreen);
+    cleanups.push(() => removeEventListener('resize', keepOnScreen));
     panel.addEventListener('mousedown', toFront);
     const setOpen = (on) => { panel.classList.toggle('cc-open', on); store.set('open', on); if (on) toFront(); render(true); keepOnScreen(); };
     btn.onclick = () => setOpen(!panel.classList.contains('cc-open'));
@@ -1761,6 +1790,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
 
   let lastHtml = '';
   function render(force) {
+    if (off) return;
     if (!panel) return;
     const t = T();
     // Three tabs leave no room for a title in the header; the name lives in the icon's tooltip

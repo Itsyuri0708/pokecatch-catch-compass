@@ -112,9 +112,9 @@ Every move waits 1.5 to 4 seconds and happens on any screen while the game is no
 
 **Choosing the chapter.** When an entry can be caught in several chapters, the queue goes where it comes most often per battle played: its share of the encounters at each step times that step's wild Pokémon, divided by the battles a run plays up to the replay point. A chapter that has it early beats one where the run has to go further for the same share. Other queued Pokémon that the same runs can give count half, as long as the first one keeps at least half its best rate there, so overlapping entries are caught together. The current chapter stays unless another one is more than 10% better. The catch chance itself does not depend on the place: the game takes it from the species and your capture boosts.
 
-**Regions.** Going to a chapter in another region is the game's own region change, the same as using its map: the game swaps in that region's team, team sets, bag and money, and a boost bought in one region does not apply in the other. If that region's team is weak or has no balls left, the game may stop there and wait for you. A region you have not opened yet is skipped until you have been there.
+**Regions.** Going to another region uses the game's own chapter switch. Separate wallets, bags, teams and team sets apply only while a new-region expedition is still separated (`S.link` exists): switching between the new region and the old regions swaps those two sides. The old side's berry boosts do not apply on the new side. Completing that expedition's League triggers the game's reunion, merges money and items, and removes `S.link`; travel between completed regions then keeps the shared wallet and bag, and berry boosts are no longer blocked by that separation. You do not need to finish every region first. During a separated expedition, a weak team or missing balls can still interrupt hunting. Unopened regions are skipped.
 
-**Newest chapter.** While you are pushing your newest chapter, the queue lets the run in progress finish and leaves right after, at any step of the next run. With nothing catchable, it goes back to your newest chapter, in whichever region that is, unless it is a league.
+**Newest chapter.** While you are pushing your newest chapter in an opened region, the queue lets the run in progress finish and leaves right after, at any step of the next run. With nothing catchable, it goes back to that newest open-region chapter unless it is a league. An `unlocked` chapter in a region you have not departed for is not a destination; use the game's departure flow yourself.
 
 **Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
 
@@ -122,9 +122,18 @@ Your original loops are saved under `cc-loopsBackup` together with the trainer t
 
 ## Server tool warning
 
-The server can send a warning that names a tool and sets a ban date. The game keeps it in the save and shows a red banner at the top of the page: a forbidden extension was detected, it is overloading the server, and the account is banned automatically after a countdown. As soon as Catch Compass sees such a warning, whatever tool it names, it turns itself off for good in this browser: it cancels the pending move, puts your chapter loops back if it had changed them, removes its panel, records `seal-pc-off` in this site's storage and reloads the page, so the game runs without its hook. Egg Stargazing reads the same key, so a warning seen by either script turns both off. From then on both exit at startup without touching the page.
+The server can send a warning that names a tool and sets a ban date. The game keeps it in the save and shows a red banner at the top of the page. On detecting either, Catch Compass immediately stops work: it cancels pending moves, restores eligible backed-up chapter loops, stops its observers and timers, removes its normal UI, and records `seal-pc-off` in this site's storage. Egg Stargazing reads the same key, so either script disables both. Only a static shared notice remains; Catch Compass reloads after a randomly selected 2–5 minutes to remove its module hook. No hunting, replaying or prediction continues during that grace period. Browser timer throttling can postpone the reload, but cannot resume plugin work. Later starts exit immediately while the flag exists. Random cleanup timing does not hide the script or prevent detection or penalties.
+
+Both scripts reuse one notice deadline. If the off flag cannot be saved, Catch Compass stays stopped in this page rather than reloading into a loop; uninstall manually. A tab displaced by another game tab also skips the reload, so it cannot take that tab's game lock.
 
 Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
+
+## v2.8.1 fixes
+
+- A warning stops plugin work immediately; only a static notice remains during a random 2–5 minute wait before reloading. Pending moves and background handoffs also check for a warning before acting.
+- Corrected the region explanation: wallets and old-side berry boosts are separated only during an unfinished new-region expedition, not permanently per region.
+- Returning to the newest chapter now checks region access, including immediately before the move, and never bypasses the game's departure flow.
+- The two helpers share one notice deadline. Failed storage cannot cause repeated reloads, and an inactive game tab cannot steal the active tab's lock by reloading.
 
 ## v2.8.0 changes
 
@@ -195,7 +204,7 @@ After this check passes, Catch Compass watches for Poke'Catch to gather its modu
 
 ## Privacy
 
-- **No direct save edits.** It reads the running game's state and writes nothing to the save itself. What it changes goes through the game's own controls: which chapter you play (and with it the region, which swaps team, bag and money as the game's map does), and while the tab is hidden, the chapter loop, which it puts back when you return. The preview's weather lookup and the queue's forecast can let the game move an overdue roamer, as described above.
+- **No direct save edits.** It reads the running game's state and writes nothing to the save itself. Changes use the game's own controls: chapter/region switches (including wallet and team swaps only while a separated expedition is active), and background chapter loops, restored when you return. Weather lookups can let the game move an overdue roamer, as described above.
 - **Own keys only.** Settings and the queue live under `cc-*` keys. Pokémon names are cached under `eggq-names-*`, shared with Egg Stargazing. `seal-pc-off`, shared with Egg Stargazing, records a server tool warning; both scripts stay off while it exists. It reads the game's language setting (`pokecatch.lang`) to pick its own default.
 - **Untrusted input.** Save data, including imported saves, and stored settings are checked before they reach the panel or the automation; anything malformed is skipped or falls back to its default.
 - **Same site only.** Pokémon names come from the game's own language files. When the panel's language is not the one the game loaded, it downloads that file from the game's own list, and only from `pokecatch-online.app`. Sprites and icons are the game's own images. No analytics, no other hosts.
