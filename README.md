@@ -145,6 +145,12 @@ Both scripts reuse one notice deadline. If the off flag cannot be saved, Catch C
 
 Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
 
+## v2.9.4 changes
+
+- Verified game v0.5.21 (`451b9f1a63`, `app.6cf4932077.js`); unknown builds remain disabled.
+- Rechecked encounter pools, chapter/region travel, weather, evolution planning, ownership and tab-lock interfaces. Rotom's increased post-quest encounter weights are read from the game's updated habitat data; no separate probability table is needed.
+- Queue/replay behavior, the 1.5–4 second action delay, immediate warning shutdown and the 2–5 minute reload grace period are unchanged. Reviewed client integrity, reporting and warning paths retain their existing contracts; this is not a guarantee about server-side detection.
+
 ## v2.9.3 changes
 
 - Preserved unattended warning shutdown and the 2–5 minute reload grace period; automatic reload now requires a saved off flag and confirmed game-lock ownership.
@@ -237,7 +243,7 @@ Regression checks: `node --test tests/runtime.test.mjs` (Node.js, no extra depen
 
 ## How it works
 
-**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.20: `window.BUILD === '0971e7400f'` and `https://pokecatch-online.app/bundle/app.f382fb907a.js`, with either no query or `?r=0971e7400f`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
+**Build check (since v2.3.3):** At `document-start` in the top frame only, Catch Compass uses a `MutationObserver` to wait up to 3 minutes for a newly inserted external main script. If the game's own script preload list already names another main script or build, it stops right away. Pages without the game's boot script, such as the privacy page, are skipped silently. It only starts for the verified game v0.5.21: `window.BUILD === '451b9f1a63'` and `https://pokecatch-online.app/bundle/app.6cf4932077.js`, with either no query or `?r=451b9f1a63`. Until both match, it creates no plugin globals, reads or writes no storage, wraps no browser functions, and starts no UI or automation. A main script already present at startup (late injection), an unknown or mismatched build or URL, a missing build, or a timeout leaves it disabled, with only a bilingual console warning and no in-game notice. There is no network version check, version cache, or manual override.
 
 After this check passes, Catch Compass watches for Poke'Catch to gather its modules into one object and freeze it with `Object.freeze`. It forwards calls through a stable proxy and retains a read-only reference to that module table; it does not restore or swap the callable later. It then uses the game's encounter tables, phenomenon settings, clock, weather system and weather forecast, and reads phenomena from the nodes of the current run. Automatic moves call the game's own chapter switch and replay, the same as pressing the buttons; on other screens they make the same chapter call without changing screens. The button, panel and catch notifications mount inside the game's `#app` container.
 

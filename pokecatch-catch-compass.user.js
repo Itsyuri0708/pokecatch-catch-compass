@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.9.3
+// @version      2.9.4
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
 // @license      MIT
@@ -23,8 +23,8 @@
   'use strict';
   // Start only when the verified main script is inserted, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
-  const BUILD = '0971e7400f';
-  const MAIN = 'https://pokecatch-online.app/bundle/app.f382fb907a.js';
+  const BUILD = '451b9f1a63';
+  const MAIN = 'https://pokecatch-online.app/bundle/app.6cf4932077.js';
   const GAME_ORIGIN = 'https://pokecatch-online.app';
   // Covers slow CSS, vendor and language downloads plus boot.js's bounded waits.
   const MAX_WAIT_MS = 180000;
@@ -460,7 +460,7 @@
   // True when the targets catchable here right now only come from phenomena
   const onlyPhenom = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length > 0 && hit.every((s) => s.ph); };
 
-  // ---------- Read-only encounter forecast (game v0.5.20) ----------
+  // ---------- Read-only encounter forecast (game v0.5.21) ----------
   // zonePool sorts and merges entries for display. A roll needs the original order and level ranges.
   // Never call nextWild, random, simulate, step or a save-mutating initialization method here.
   const previewInRegion = (id, ch) => (NS.FORMS?.baseOf(id) ?? id) <= (NS.STORY.regionOf(ch)?.dex?.[1] ?? 151);
