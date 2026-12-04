@@ -1315,7 +1315,7 @@ test('shiny list: runs to the third shiny at the base rate, carries on as the sa
   assert.deepEqual(ahead(), [-104, 107, 109, -111, 115]);
   assert.equal(rolls.length, 28);   // 104 to 115 again
 });
-test('shiny recommendations: the guide order, the wild form whose one ball lands most often, the nearest on a tie', () => {
+test('shiny recommendations: the guide order, the wild form whose one ball lands most often, the nearest on a tie, no owned shiny', () => {
   const g = shinyGame();
   Object.assign(g.ns.Game.PREVO, { 289: { from: 288, level: 36 }, 288: { from: 287, level: 18 }, 445: { from: 444, level: 48 }, 444: { from: 443, level: 24 } });
   Object.assign(g.ns.Game.DEX, { 287: { captureRate: 255 }, 288: { captureRate: 120 }, 443: { captureRate: 45 }, 444: { captureRate: 45 }, 589: { captureRate: 75 }, 609: { captureRate: 45 }, 530: { captureRate: 60 }, 235: { captureRate: 45 } });
@@ -1327,6 +1327,9 @@ test('shiny recommendations: the guide order, the wild form whose one ball lands
   assert.deepEqual(Array.from(recs[0].steps, (s) => s.level), [18, 36]);
   // 589 only as a fixed encounter, 609 only from a phenomenon and 530 only in a league chapter are left out, and 235
   // on a route all the same: the guide ranks it past its first 100
+  // A species whose shiny the Pokédex records as caught drops out at once, while the route list is still cached
+  g.ns.Game.dexState = (id, shiny) => (shiny && id === 289 ? 'caught' : 'seen');
+  assert.deepEqual(Array.from(g.run('shinyRecs()'), (r) => r.target), [445]);
 });
 test('shiny targets: a species stands for its best wild form; a stored target no route gives moves to it', () => {
   const g = shinyGame({ stored: { 'cc-shinyPicks': '[289, 288, 445]' } });

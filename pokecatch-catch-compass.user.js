@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.2.1
+// @version      3.2.2
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.2.1';
+  window.__pcTools = '3.2.2';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -1939,18 +1939,20 @@
     }
     if (moved) store.set('shinyPicks', [...shinyPicks]);
   }
-  // The guide's first SHINY_GUIDE_TOP that a route gives, directly or as a lower form, in its order; kept a minute
+  // The guide's first SHINY_GUIDE_TOP that a route gives, directly or as a lower form, in its order, without the species
+  // whose shiny the Pokédex records as caught. The route part is kept a minute; a shiny caught meanwhile drops out at once.
   let shinyRecCache = { key: '', list: [] };
   function shinyRecs() {
     const wild = routeWild();
-    if (shinyRecCache.key === routeWildCache.key) return shinyRecCache.list;
-    const list = [];
-    for (const [i, entry] of SHINY_GUIDE.split(' ').slice(0, SHINY_GUIDE_TOP).entries()) {
-      const [id, score] = entry.split(':').map(Number), form = shinyForm(id, wild);
-      if (form) list.push({ rank: i + 1, target: id, score, ...form });
+    if (shinyRecCache.key !== routeWildCache.key) {
+      const list = [];
+      for (const [i, entry] of SHINY_GUIDE.split(' ').slice(0, SHINY_GUIDE_TOP).entries()) {
+        const [id, score] = entry.split(':').map(Number), form = shinyForm(id, wild);
+        if (form) list.push({ rank: i + 1, target: id, score, ...form });
+      }
+      shinyRecCache = { key: routeWildCache.key, list };
     }
-    shinyRecCache = { key: routeWildCache.key, list };
-    return list;
+    return shinyRecCache.list.filter((r) => !shinyOwned(r.target));
   }
 
   // ---------- Game Corner slots (game v0.5.21) ----------
@@ -3457,7 +3459,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         const picked = shinyPicks.has(r.id), lv = r.p >= 0.4 ? 0 : r.p >= 0.15 ? 1 : 2, as = r.id === r.target ? t.shRecSelf : esc(rawName(r.id));
         const via = r.id === r.target ? '' : `<small title="${esc(t.dexVia(rawName(r.id), evolveHow(r.steps), ''))}">${esc(t.shRecVia(rawName(r.id)))}</small>`;
         const diff = `<span class="${['cc-okc', '', 'cc-warn'][lv]}" title="${esc(t.shRecTip)}">${t.shRecCatch(lv, pctText(r.p))}</span>`;
-        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}${shinyOwned(r.target) ? ' · ' + t.shOwned : ''}</small>${via}</span><button class="cc-radd${picked ? ' cc-in' : ''}" data-shpick="${r.id}">${picked ? t.shRecIn(as) : t.shRecAdd(as)}</button></li>`;
+        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}</small>${via}</span><button class="cc-radd${picked ? ' cc-in' : ''}" data-shpick="${r.id}">${picked ? t.shRecIn(as) : t.shRecAdd(as)}</button></li>`;
       }).join('');
       const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-shrec-page="-1"${shinyRecPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(shinyRecPage + 1, pages)}</span><button class="cc-radd" data-shrec-page="1"${shinyRecPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
       if (rows) recBody = `<ol class="cc-q">${rows}</ol>${pager}`;
