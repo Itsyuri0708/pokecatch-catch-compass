@@ -2,7 +2,7 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.11.0
+// @version      2.11.1
 // @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt (fixed encounters and legend zones included), and let it travel between chapters and regions, replay and head back to the newest chapter on its own; or replay a chapter for its item steps.
 // @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列（定点和传说区域也行），按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图；也可拿完本章道具点就重玩。
 // @license      MIT
@@ -180,12 +180,15 @@
       zoneLost: '连输 5 轮已退出；调整队伍后重新开关队列模式再试', dexZone: (z) => `传说区域 · ${z}`,
       qZoneGo: (n, z) => `去传说区域抓${n} · ${z}`, qZoneIn: (n, z) => `传说区域 · ${z} · 游戏会一直重打到抓到${n}`,
       qZoneOut: (n) => `传说区域连输 5 轮，一次都没能对${n}投球，退出`,
+      qZoneRemoved: (n) => `${n}已移出队列，退出传说区域`, zoneSpent: '此形态已收录过，区域不会再次开放捕捉',
       howGift: (p) => `剧情赠送 · ${p}`, howEgg: (p) => `剧情赠蛋 · ${p}`, howFossil: (i, p) => `复活${i} · ${p}`,
       howDrop: (p, c) => `路线上找到的蛋 · ${p}${c ? ` · ${c}` : ''}`, howAfter: (b) => `获得${b}后`, howEggs: (n) => `在培育屋孵化 ${n} 个蛋`,
       howTrade: (p, n) => `交换 · ${p} · 用你的${n}换`, howCasino: (c, n) => `${c} · ${n} 代币`,
       howLays: (n) => `培育屋：${n}生的蛋`, howFamily: (n) => `培育屋：${n}一家生的蛋`, howHatch: (n, w) => `培育屋孵化${n}的蛋 · 孵化时${w}`,
       howHoney: '甜甜蜜树 · 每天换一个地方', howDaily: '每天换一个地方出现', howPlate: (p) => `在阿尔宙斯的详情页交给它${p}`,
       howBoss: '世界 Boss · 每周五', howUnique: '特殊个体，只能从活动或赠送获得', howLater: (p) => `${p} · 章节未解锁`,
+      howOnce: '仅一次', howChoice: (n) => `${n} 选 1，仅一次`, howRandom: (n) => `随机 ${n} 种之一，仅一次`, howDone: '已领取或使用，不能再从此处获得',
+      howStarter: (n) => `初始选择为${n}时`, howBlocked: '不符合当前初始选择', howLocked: '尚未解锁',
     },
     en: {
       title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue', tabDex: 'Dex',
@@ -246,12 +249,15 @@
       zoneLost: 'Left after losing five runs in a row; adjust your team, then switch queue hunting off and on', dexZone: (z) => `Legend zone · ${z}`,
       qZoneGo: (n, z) => `Heading to the legend zone for ${n} · ${z}`, qZoneIn: (n, z) => `Legend zone · ${z} · the game repeats it until ${n} is caught`,
       qZoneOut: (n) => `Lost five legend zone runs in a row without a throw at ${n}; leaving`,
+      qZoneRemoved: (n) => `${n} was removed from the queue; leaving the legend zone`, zoneSpent: 'This form was already registered; the zone cannot offer it again',
       howGift: (p) => `Story gift · ${p}`, howEgg: (p) => `Story egg · ${p}`, howFossil: (i, p) => `Revive the ${i} · ${p}`,
       howDrop: (p, c) => `Egg found on a route · ${p}${c ? ` · ${c}` : ''}`, howAfter: (b) => `after ${b}`, howEggs: (n) => `hatch ${n} eggs at the daycare`,
       howTrade: (p, n) => `Trade · ${p} · for your ${n}`, howCasino: (c, n) => `${c} · ${n} coins`,
       howLays: (n) => `Daycare: an egg laid by ${n}`, howFamily: (n) => `Daycare: an egg from the ${n} family`, howHatch: (n, w) => `Hatch a ${n} egg at the daycare · in ${w}`,
       howHoney: 'Honey trees · a different place each day', howDaily: 'Appears in a different place each day', howPlate: (p) => `Give an Arceus the ${p} from its page`,
       howBoss: 'World boss · every Friday', howUnique: 'Unique Pokémon from events or gifts only', howLater: (p) => `${p} · chapter not unlocked yet`,
+      howOnce: 'Once only', howChoice: (n) => `Choose one of ${n}, once only`, howRandom: (n) => `One of ${n} at random, once only`, howDone: 'Already claimed or used; no repeat from this source',
+      howStarter: (n) => `With ${n} as your starter`, howBlocked: 'Not for your current starter', howLocked: 'Not unlocked yet',
     },
   };
 
@@ -369,7 +375,7 @@
     if (step.needs) {
       const need = +step.needN || 1;
       let have = 0;
-      try { have = +NS.Game.itemCount(step.needs) || 0; } catch {}
+      try { have = +NS.Game.withWallet(NS.Game.groupOf(regionOfCh(ch)), () => NS.Game.itemCount(step.needs)) || 0; } catch {}
       if (have < need) req.push({ item: step.needs, have, need });
     }
     if (Array.isArray(step.caught)) {
@@ -385,6 +391,19 @@
   // The weather the game checks it against: the encounter's own climate in its chapter
   function staticWeather(ch, step) {
     try { return NS.WEATHER.current({ name: step.name, bg: step.bg, fallback: step.fallback, scene: step.scene, indoor: step.indoor, climate: step.climate, habitat: step.habitat, loot: step.loot, ch }); } catch { return null; }
+  }
+  // The game checks these conditions when building a run, not when fighting its already placed encounters.
+  // Keep this separate from the minute-cached generation sources: passing a node or replacing the run expires it.
+  function runStatics(ch) {
+    const adv = ADV(), out = [];
+    if (special(adv) || adv.chapter !== ch) return out;
+    let upto = 0;
+    for (let i = adv.node | 0; i < (adv.nodes?.length || 0); i++) {
+      const node = adv.nodes[i];
+      if (CATCH_TYPES.has(node?.type) || node?.type === 'trainer' || node?.type === 'gym') upto++;
+      if (node?.type === 'static' && !node.spirit && !node.shiny && Number.isInteger(node.id) && node.id > 0) out.push({ node, upto });
+    }
+    return out;
   }
 
   // Every species one chapter can give, with whether it shows up right now.
@@ -426,6 +445,11 @@
       if (!m) out.set(st.id, (m = { id: st.id, on: false, when: new Set(), st: true, chance: st.chance }));
       if (st.on) { m.on = true; m.ph = undefined; } else st.when.forEach((w) => m.when.add(w));
     }
+    for (const { node } of runStatics(ch)) {
+      const m = out.get(node.id) || { id: node.id, when: new Set(), st: true };
+      m.on = true; m.ph = undefined; m.chance = 1;
+      out.set(node.id, m);
+    }
     return [...out.values()];
   }
 
@@ -447,7 +471,7 @@
   // played by its last step (upto); one that is off keeps each step's conditions (occ) for the forecast, or what a fixed
   // encounter still waits for (req). st marks a spot only a fixed encounter gives, with its chance per run.
   let spotCache = { stamp: '', maps: new Map() };
-  function spotIndex(reg) {
+  function sourceIndex(reg) {
     const adv = ADV();
     const unlocked = adv.unlocked | 0;
     let phase = '';
@@ -510,6 +534,19 @@
       }
     }
     spotCache.maps.set(reg, map);
+    return map;
+  }
+  function spotIndex(reg) {
+    const base = sourceIndex(reg), ch = ADV().chapter;
+    if (regionOfCh(ch) !== reg) return base;
+    const placed = runStatics(ch);
+    if (!placed.length) return base;
+    const map = new Map(base);
+    for (const { node, upto } of placed) {
+      const spots = map.get(node.id) || [], known = spots.find((s) => s.ch === ch);
+      const live = { ...known, ch, on: true, exp: Math.max(1, known?.exp || 0), upto, when: new Set(), occ: [], st: node, chance: 1, ph: undefined, req: undefined };
+      map.set(node.id, known ? spots.map((s) => s === known ? live : s) : [...spots, live]);
+    }
     return map;
   }
 
@@ -882,7 +919,7 @@
       const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
       const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
       // A legend zone's Pokémon waits in the queue until the game opens its zone
-      const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : zone ? regionOpen(reg) : spots.length > 0;
+      const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : zone ? regionOpen(reg) && !zone.spent : spots.length > 0;
       // The species to queue for this row: its lower form when you evolve it yourself, else itself when it has a source
       const plan = roam || zone ? null : evolvePlan(id, huntable);
       const add = plan ? plan.from : huntable ? id : null;
@@ -893,21 +930,49 @@
   // How the game hands out a Pokémon outside the wild, read from the tables its own Pokédex "where to find" list uses:
   // story gifts (a calmed spirit's too), story eggs, revived fossils, eggs found on a route, trades, Game Corner prizes,
   // daycare eggs, honey trees, the weather a form hatches in, Arceus plates and the world boss. Shown, never automated.
-  let howCache = null;
+  let howCache = null, howBranchStamp = '', howBranches = [];
+  // A few story gifts have live getters selected by the starter. Rebuild only when their exposed choices change.
+  const howBranchKey = () => howBranches.map((s) => s.gift?.choices?.join(',') || '').join('|');
   function howIndex() {
-    if (howCache) return howCache;
-    const map = new Map(), add = (id, h) => { if (Number.isInteger(id) && !map.has(id)) map.set(id, h); };
-    (NS.STORY.CHAPTERS || []).forEach((c, ch) => (c?.steps || []).forEach((s) => {
-      const gifts = [s.kind === 'gift' ? s.gift : s.kind === 'static' ? s.reward : null, ...Object.values((s.kind === 'gift' && s.byStarter) || {}).map((b) => b?.gift)];
-      for (const g of gifts) for (const id of g?.choices || []) add(id, { k: 'gift', ch, s });
-      if (s.kind === 'egg') for (const id of [].concat(s.id)) add(id, { k: 'egg', ch, s });
+    if (howCache && howBranchStamp === howBranchKey()) return howCache;
+    const map = new Map(), CH = NS.STORY.CHAPTERS || [];
+    const add = (id, h) => { if (!Number.isInteger(id)) return; if (!map.has(id)) map.set(id, []); map.get(id).push(h); };
+    howBranches = [];
+    CH.forEach((c, ch) => (c?.steps || []).forEach((s) => {
+      const gift = s.kind === 'gift' ? s.gift : s.kind === 'static' ? s.reward : null;
+      const give = (g, extra = {}) => { for (const id of g?.choices || []) add(id, { k: 'gift', ch, s, once: g.key, choices: g.choices, badge: s.badge, ...extra }); };
+      if (s.kind === 'gift' && s.byStarter) {
+        howBranches.push(s);
+        const starterKey = s.byStarter.starter;
+        const starterChoices = CH.flatMap((c) => c?.steps || []).find((s) => s.kind === 'gift' && s.gift?.key === starterKey)?.gift.choices || [];
+        const branches = Object.entries(s.byStarter).filter(([, b]) => b?.gift);
+        for (const [id, b] of branches) give(b.gift, { starterKey, starterChoices, starter: [+id] });
+        if (!branches.some(([, b]) => b.gift.key === gift?.key && b.gift.choices?.join(',') === gift?.choices?.join(','))) {
+          give(gift, { starterKey, starterChoices, starter: starterChoices.filter((id) => !s.byStarter[id]?.gift) });
+        }
+      } else give(gift);
+      if (s.kind === 'egg') for (const id of [].concat(s.id)) add(id, { k: 'egg', ch, s, once: s.once, choices: [].concat(s.id) });
       if (s.kind === 'trade') for (const [item, id] of s.offers || []) add(id, { k: 'fossil', ch, s, item });
-      if (s.kind === 'route') for (const [key, e] of Object.entries(s.loot || {})) { const m = /^egg:(\d+)$/.exec(key); if (m && e) add(+m[1], { k: 'drop', ch, s, e }); }
+      if (s.kind === 'route') for (const [key, e] of Object.entries(s.loot || {})) { const m = /^egg:(\d+)$/.exec(key); if (m && e) add(+m[1], { k: 'drop', ch, s, e, once: key, badge: e.badge }); }
     }));
-    for (const [place, list] of Object.entries(NS.STORY.TOWN_TRADES || {})) for (const [give, id] of list || []) add(id, { k: 'trade', place, give });
-    for (const c of NS.CONFIG?.CASINOS || []) for (const p of c.prizes || []) add(p.id, { k: 'casino', name: c.name, price: p.price });
+    for (const [place, list] of Object.entries(NS.STORY.TOWN_TRADES || {})) {
+      const ch = CH.findIndex((c) => c?.steps?.some((s) => s.kind === 'heal' && s.name === place));
+      for (const [give, id] of list || []) add(id, { k: 'trade', ch: ch >= 0 ? ch : undefined, place, give, trade: `${give}>${id}` });
+    }
+    for (const c of NS.CONFIG?.CASINOS || []) for (const p of c.prizes || []) add(p.id, { k: 'casino', name: c.name, price: p.price, regions: c.regions, badge: c.after });
     for (const [from, id] of Object.entries(NS.CONFIG?.PENSION?.LAYS || {})) if (+from !== id) add(id, { k: 'lays', from: +from });
+    howBranchStamp = howBranchKey();
     return (howCache = map);
+  }
+  // Availability is live, not part of the static index: claiming one gift must not hide another source.
+  function howState(h) {
+    const adv = ADV(), done = !!(h.once && adv.gifts?.[h.once] || h.trade && NS.Game.S.npcTrades?.includes(h.trade));
+    let chosen = adv.gifts?.[h.starterKey];
+    if (h.starterKey && NS.STORY.starterOf) chosen = NS.STORY.starterOf(h.starterKey, h.starterChoices);
+    const blocked = !!h.starter && Number.isInteger(chosen) && !h.starter.includes(chosen);
+    const locked = h.k === 'later' || h.ch != null && (h.ch > (adv.unlocked | 0) || !regionOpen(regionOfCh(h.ch))) ||
+      !!h.regions?.length && !h.regions.some(regionOpen) || !!h.badge && !adv.badges?.includes(h.badge) || !!h.starter && !Number.isInteger(chosen);
+    return { ...h, done, blocked, locked: !!locked };
   }
   // The first chapter you have not reached where a species is wild or a fixed encounter, rebuilt once an hour like the
   // game's own Pokédex list
@@ -926,21 +991,21 @@
     return map;
   }
   function howOf(id) {
-    const known = howIndex().get(id), later = laterIndex().get(id);
-    // A chapter not reached yet comes first, unless the story hands the Pokémon out before it
-    if (later && !(known?.ch != null && known.ch < later.ch)) return later;
-    if (known) return known;
+    const list = [...(howIndex().get(id) || [])], later = laterIndex().get(id);
+    if (later) list.push(later);
     const C = NS.CONFIG || {}, base = NS.FORMS?.baseOf?.(id) ?? id, form = (NS.FORMS?.LIST || []).find((f) => f.id === id);
-    if ((C.DAILY_SPOTS || []).some((d) => d.honey && +d.pool?.[base] > 0)) return { k: 'honey' };
-    if ((C.DAILY_SPOTS || []).some((d) => !d.honey && d.id === id)) return { k: 'daily' };
-    if (form?.weather) return { k: 'hatch', base: form.base, weather: form.weather };
-    if (form?.plate) return { k: 'plate', plate: form.plate };
-    if (id === 493 && C.WORLDBOSS) return { k: 'boss' };
+    if ((C.DAILY_SPOTS || []).some((d) => d.honey && +d.pool?.[base] > 0)) list.push({ k: 'honey' });
+    if ((C.DAILY_SPOTS || []).some((d) => !d.honey && d.id === id)) list.push({ k: 'daily' });
+    if (form?.weather) list.push({ k: 'hatch', base: form.base, weather: form.weather });
+    if (form?.plate) list.push({ k: 'plate', plate: form.plate });
+    if (id === 493 && C.WORLDBOSS) list.push({ k: 'boss' });
     const family = NS.Game.DEX?.[id]?.baby ? NS.EVOLUTIONS?.[id]?.[0]?.to : null;
-    if (family) return { k: 'family', from: family };
-    if ((NS.POKEDEX || []).find((m) => m.id === id)?.unique) return { k: 'unique' };
+    if (family) list.push({ k: 'family', from: family });
+    if ((NS.POKEDEX || []).find((m) => m.id === id)?.unique) list.push({ k: 'unique' });
     const link = evoLink(id);
-    return link ? { k: 'evolve', from: link.from } : null;
+    if (link) list.push({ k: 'evolve', from: link.from });
+    const rank = (h) => h.done || h.blocked ? 2 : h.locked ? 1 : 0;
+    return list.map(howState).sort((a, b) => rank(a) - rank(b));
   }
   const pendingQueue = () => queue.filter((e) => !isDone(e));
   const qKey = (e) => e.id + ':' + e.reg;
@@ -1079,8 +1144,8 @@
     if (!z) return null;
     let state = 'locked', foe = null;
     try { state = LZ().state(z); foe = LZ().foe(z); } catch {}
-    const lost = zoneLost.has(id);
-    return { zone: z, state, foe, lost, open: state === 'open' && foe === id && regionOpen(z.region) && !lost };
+    const lost = zoneLost.has(id), spent = !!z.forms && !!NS.Game.S.dex?.[id];
+    return { zone: z, state, foe, lost, spent, open: state === 'open' && foe === id && regionOpen(z.region) && !lost && !spent };
   }
   const zoneName = (z) => (z.region && z.region !== curRegion() ? `${regionName(z.region)} · ` : '') + tr(z.zone || '');
   const legTries = (id) => { try { return +NS.Game.S.legTries?.[id] || 0; } catch { return 0; } };
@@ -1351,6 +1416,11 @@
   // Pokémon until queue hunting is switched off and on again.
   function zoneTick(adv) {
     const run = zoneRun, name = rawName(run.foe);
+    if (!inQueue(run.foe)) {
+      status = T().qZoneRemoved(name);
+      schedule('go', run.back, () => zoneRun === run && ownZone(ADV()) && !inQueue(run.foe));
+      return;
+    }
     if (adv.nodes !== run.nodes) {
       run.lost = legTries(run.foe) > run.tries ? 0 : run.lost + 1;
       run.nodes = adv.nodes;
@@ -2077,6 +2147,7 @@
   // What a legend zone waits for, in the game's own words where it has them
   function zoneStateText(z, id) {
     const t = T();
+    if (z.spent) return t.zoneSpent;
     if (z.lost) return t.zoneLost;
     try {
       if (z.state === 'open') return z.foe === id ? t.zoneOpen : t.zoneForm(rawName(z.foe));
@@ -2085,8 +2156,23 @@
     } catch {}
     return z.state === 'sealed' ? t.zoneSealed : z.state === 'wait' ? t.zoneWait : t.dexWait;
   }
-  // The Dex tab's line for a Pokémon with no source to hunt
-  function howText(h) {
+  // Each method has its own line of restrictions; one-time and starter choices are never presented as repeatable.
+  function howText(list) {
+    const t = T();
+    if (!list.length) return t.dexNoRoute;
+    return list.map((h) => {
+      const notes = [];
+      if (h.choices?.length > 1) notes.push(h.k === 'egg' ? t.howRandom(h.choices.length) : t.howChoice(h.choices.length));
+      else if (h.once || h.trade) notes.push(t.howOnce);
+      if (h.starter?.length) notes.push(t.howStarter(h.starter.map(rawName).join(' / ')));
+      if (h.badge && h.k !== 'drop') notes.push(t.howAfter(tr(h.badge)));
+      if (h.done) notes.push(t.howDone);
+      else if (h.blocked) notes.push(t.howBlocked);
+      else if (h.locked && h.k !== 'later') notes.push(t.howLocked);
+      return [howMethodText(h), ...notes].join(' · ');
+    }).join('； ');
+  }
+  function howMethodText(h) {
     const t = T(), at = () => `${placeName(h.ch)} · ${tr(h.s.name)}`;
     switch (h?.k) {
       case 'later': return t.howLater(at() + (h.s.kind === 'static' ? ` · ${t.types.static}` : ''));
