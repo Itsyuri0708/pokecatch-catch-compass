@@ -41,7 +41,7 @@ A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Ca
 
 Updates arrive automatically through your manager.
 
-- **Coming from Catch Compass:** nothing to do. It is the same script under a new name at the same install link; your settings, targets and queue stay.
+- **Coming from Catch Compass:** nothing to do. The automatic update renames the installed script and keeps your settings, targets and queue. If you install from the link above instead, your manager may add it as a second script; delete the old Catch Compass entry. Only one copy runs on a page, whichever starts first.
 - **Coming from Egg Stargazing:** uninstall it in your userscript manager. From v1.6.0 it stands down by itself whenever PokeCatch Tools runs, and its server-check records carry over to the Eggs tab.
 
 > [!TIP]
