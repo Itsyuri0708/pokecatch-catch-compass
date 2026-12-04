@@ -1535,6 +1535,56 @@ test('shiny landing: with the berry switch on and a berry held, steering plans f
   const far = make(2, { 141: 0.015, 160: 0.005 }); far.run('tick()');
   assert.equal(far.timers.size, 0); assert.match(far.frames.at(-1), /第 141 场吃了starf是异色，还要 41 场/);
 });
+test('shiny landing: within reach it goes ahead to the chapter of a landing still to come, holds it, starts it again when its wild battles run out, and restarts on time', () => {
+  // Too far ahead, the status already names where it will go
+  const far = shinyGame({ shiny: [141] }); far.run('tick()');
+  assert.equal(far.timers.size, 0); assert.match(far.frames.at(-1), /还要 41 场；剩 40 场时去.*守着/);
+  // 120 is 20 wild battles away: no fresh run reaches that far, but chapter 2's does once one or none are left
+  const g = shinyGame({ shiny: [120] });
+  g.run('tick()');
+  assert.match(g.frames.at(-1), /去.*守着这只异色：333/);
+  g.fire(); assert.deepEqual(g.calls, [['go', 2]]); assert.equal(g.run('landRun.moves'), 0);
+  // There it waits, holding the other modes back
+  g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 120 场还要 20 场，到还差 1 场时重开：333/); assert.equal(g.run('landing != null'), true);
+  // With this run's wild battles done, the chapter starts again rather than letting the game move on
+  g.adv.node = 1; g.run('tick()');
+  assert.match(g.frames.at(-1), /重开本章接着守/);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 2]); assert.equal(g.run('landRun.moves'), 0);
+  // One battle left: the restart that lands it, counted as a try
+  g.state.wildN = 119; g.run('tick()');
+  assert.match(g.frames.at(-1), /重开到/);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 2]); assert.equal(g.run('landRun.moves'), 1);
+});
+test('shiny landing: a target whose one ball needs the capture berry is steered to while one is held, and the berry is eaten in time', () => {
+  const make = (have, opts) => {
+    const g = shinyGame(opts), clicks = [];
+    g.rolls.catch = [0.2, 0.9, 0.3, 0.1];   // the one ball needs 0.9 ** 4
+    g.ns.Game.DEX[333].captureRate = 255;   // 0.6 alone, 0.9 with the berry
+    g.ns.CONFIG.BUFF_BERRIES['golden-razz'] = { family: 'capture', mult: 1.5 };
+    g.ns.Game.itemCount = (key) => (key === 'golden-razz' ? have : 0);
+    g.document.querySelector = () => ({ click() { clicks.push(1); have--; g.state.buffs.capture = { key: 'golden-razz', until: Date.now() + 3600000 }; } });
+    return { g, clicks };
+  };
+  // None held: the target is out of reach as before
+  const none = make(0).g; none.run('tick()');
+  assert.equal(none.timers.size, 0); assert.match(none.frames.at(-1), /出不了抓得到的目标/);
+  // One held: steering goes, and the berry is eaten first, one battle ahead
+  const { g, clicks } = make(1);
+  g.run('tick()');
+  assert.match(g.frames.at(-1), /重开到.+333/); assert.equal(g.timers.size, 2);
+  g.fire(); g.fire();
+  assert.equal(clicks.length, 1); assert.deepEqual(g.calls, [['go', 2]]);
+  // The berry eaten covers the ball: the landing restart goes on without another
+  g.run('tick()'); g.fire();
+  assert.equal(clicks.length, 1); assert.deepEqual(g.calls.at(-1), ['restart', 2]);
+  // A target's shiny on now with the berry not yet eaten: eaten at once, the battle left to the game
+  const live = make(1, { wildN: 101, shiny: [100] });
+  live.g.adv.battle = { kind: 'wild', wk: 100, enemies: [{ id: 333, level: 5, shiny: true }] };
+  live.g.run('tick()');
+  assert.match(live.g.frames.at(-1), /异色333出现了/); assert.equal(live.g.timers.size, 1);
+  live.g.fire(); assert.equal(live.clicks.length, 1); assert.deepEqual(live.g.calls, []);
+});
 test('shiny pick: the next shiny lists every species it can be where steering can still put it; a pick steers for it alone until it passes', () => {
   const g = shinyGame();
   const opts = () => JSON.parse(g.run('JSON.stringify(shinyOptions(101).map((o) => [o.id, o.reach, o.ok, o.stay != null ? "run" : "ch" + o.ch, o.places]).sort())'));
