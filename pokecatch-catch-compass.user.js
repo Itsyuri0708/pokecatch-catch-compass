@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.4.0
+// @version      3.5.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.4.0';
+  window.__pcTools = '3.5.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -221,7 +221,7 @@
       shRecScore: (s) => `综合 ${s}`, shRecCatch: (lv, p) => `${['易抓', '一般', '难抓'][lv]} ${p}`, shRecVia: (n) => `抓${n}自己进化`,
       shRecTip: '打赢后只投一个球，这是它抓住的概率，不算捕获果子', shRecAdd: (n) => `＋ ${n}`, shRecIn: (n) => `✓ ${n}`, shRecSelf: '目标',
       shRecNone: '已解锁的地图里还抓不到推荐的宝可梦',
-      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slSpins: () => '转', slSmall: '小奖', slAfford: (n) => `够转 ${n} 次`, slReach: '绿色：钱够转到那一次；小奖后面是那一转得的币',
+      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slTabCost: (c) => `每转 ${c} ₽ × 倍率`, slSpins: () => '转', slSmall: '小奖', slAfford: (n) => `够转 ${n} 次`, slAffordH: '够转', slReach: '绿色：钱够转到那一次；小奖后面是那一转得的币',
       csSlots: '老虎机', csPachi: '弹珠台',
       pcCounts: (s, b) => `已打 ${s} 发 · 进洞 ${b} 次`, pcTop: '往后进洞的好奖品', pcNext: (n) => `往后 ${n} 次进洞的奖品`,
       pcAt: (n) => `第 ${n} 次进洞`, pcNoTop: (n) => `往后 ${n} 次进洞都没有`, pcStone: '进化石',
@@ -333,7 +333,7 @@
       shRecScore: (s) => `score ${s}`, shRecCatch: (lv, p) => `${['easy', 'fair', 'hard'][lv]} ${p}`, shRecVia: (n) => `catch ${n} and evolve`,
       shRecTip: 'Chance the one ball after a won battle lands, without a capture berry', shRecAdd: (n) => `+ ${n}`, shRecIn: (n) => `✓ ${n}`, shRecSelf: 'Target',
       shRecNone: 'No recommended Pokémon is in your unlocked chapters yet',
-      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slSpins: (n) => (n === 1 ? 'spin' : 'spins'), slSmall: 'Small', slAfford: (n) => `can afford ${n}`, slReach: 'Green: your money lasts until that spin. Small: the coins that spin pays',
+      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slTabCost: (c) => `${c} ₽ × bet per spin`, slSpins: (n) => (n === 1 ? 'spin' : 'spins'), slSmall: 'Small', slAfford: (n) => `can afford ${n}`, slAffordH: 'Afford', slReach: 'Green: your money lasts until that spin. Small: the coins that spin pays',
       csSlots: 'Slots', csPachi: 'Pachinko',
       pcCounts: (s, b) => `${s} shots · ${b} kept`, pcTop: 'Good items from the middle hole', pcNext: (n) => `The hole's next ${n} items`,
       pcAt: (n) => `${ordinal(n)} ball it keeps`, pcNoTop: (n) => `none in the next ${n} balls it keeps`, pcStone: 'Evolution stone',
@@ -2006,21 +2006,22 @@
   }
   // The coins a line pays at ×1: three of a kind, else two berries or two Shellder starting it
   const SLOT_PAY = { seven: 220, bar: 66, pika: 15, magneti: 12, psy: 10, koki: 8, berry: 6 }, SLOT_PAIR = { berry: 2, koki: 1 };
-  // Spin i of a sequence (0 = its first ever): whether any of the five lines shows 777 or BAR, and the coins it pays at
-  // ×1; the game pays that times the multiplier
+  // Spin i of a sequence (0 = its first ever): whether any of the five lines shows 777, BAR or three of another kind,
+  // and the coins it pays at ×1; the game pays that times the multiplier
   function slotSpin(key, i) {
     const len = SLOT_REELS[0].length;
     const stops = SLOT_REELS.map((_, r) => Math.min(len - 1, Math.floor(NS.Game.fixedRoll('slot', `${key}:${i}`, r) * len)));
-    let seven = false, bar = false, pay = 0;
+    let seven = false, bar = false, three = false, pay = 0;
     for (const rows of SLOT_LINES) {
       const [a, b, c] = rows.map((row, r) => SLOT_REELS[r][(stops[r] + row) % len]);
-      if (a === b && b === c) { seven ||= a === 'seven'; bar ||= a === 'bar'; pay += SLOT_PAY[a] || 0; }
+      if (a === b && b === c) { seven ||= a === 'seven'; bar ||= a === 'bar'; three ||= a !== 'seven' && a !== 'bar'; pay += SLOT_PAY[a] || 0; }
       else if (a === b) pay += SLOT_PAIR[a] || 0;
     }
-    return { seven, bar, pay };
+    return { seven, bar, three, pay };
   }
-  // A sequence from its next spin: the spins to its next 777 and BAR, and to its next small win, a spin that pays
-  // without either, with its coins at ×1 (1 = the next spin). Kept until the trainer or the count changes.
+  // A sequence from its next spin: the spins to its next 777 and BAR, and to its next small win, three of another kind
+  // on a line without either, with all that spin pays at ×1 (1 = the next spin). Kept until the trainer or the count
+  // changes.
   const slotScans = new Map();
   function slotForecast(key) {
     const who = trainerKey(), from = slotCount(key), known = slotScans.get(key);
@@ -2030,7 +2031,7 @@
       const s = slotSpin(key, from + k);
       if (s.seven && !out.seven) out.seven = { at: k + 1 };
       if (s.bar && !out.bar) out.bar = { at: k + 1 };
-      if (s.pay && !s.seven && !s.bar && !out.small) out.small = { at: k + 1, pay: s.pay };
+      if (s.three && !s.seven && !s.bar && !out.small) out.small = { at: k + 1, pay: s.pay };
     }
     slotScans.set(key, out);
     return out;
@@ -2608,6 +2609,8 @@
 #cc-panel .cc-langs button.cc-sel{background:var(--acc);color:var(--ink)}
 #cc-panel .cc-x{border:0;background:none;color:var(--dim);font-size:15px;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer}
 #cc-panel .cc-x:hover{color:var(--text);background:var(--card)}
+#cc-panel .cc-grab{display:none;flex:none;justify-content:center;align-items:center;width:100%;height:18px;padding:0;border:0;background:var(--head);cursor:grab;touch-action:none}
+#cc-panel .cc-grab i{width:38px;height:4px;border-radius:2px;background:var(--line2)}
 #cc-panel .cc-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:0 6px 6px;background:var(--head);border-bottom:1px solid var(--line);user-select:none}
 #cc-panel .cc-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 0 5px;border:0;border-radius:9px;background:none;color:var(--faint);font:600 10.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:color .15s,background .15s}
 #cc-panel .cc-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2796,15 +2799,41 @@
 .dexcard .cc-dexadd{margin-right:6px;padding:4px 9px;border:1px solid #353e5d;border-radius:8px;background:#1f2538;color:#eef1f8;font:600 12px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap}
 .dexcard .cc-dexadd:hover{border-color:#f6c445}
 .dexcard .cc-dexadd.cc-in{border-color:#f6c445;color:#f6c445}
+#cc-panel .cc-btab,#cc-panel .cc-btab-cost{display:none}
+#cc-panel .cc-btab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#cc-panel .cc-btab th,#cc-panel .cc-btab td{padding:6px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line);font:18px/1 "Jersey 10",system-ui;color:var(--text)}
+#cc-panel .cc-btab thead th{padding:0 3px 6px;border-top:0;font:600 11px/1.1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--dim)}
+#cc-panel .cc-btab tbody th{text-align:left;color:var(--acc)}
+#cc-panel .cc-btab td.cc-okc{color:var(--good)}
+#cc-panel .cc-btab td.cc-dim{color:var(--faint)}
+#cc-panel .cc-btab td i{margin-left:3px;font:normal 11px system-ui,sans-serif;color:var(--acc)}
+#cc-panel .cc-btab td:last-child{font:12px/1 system-ui,sans-serif;color:var(--dim)}
+#cc-panel .cc-btab tr.cc-poor{opacity:.55}
+/* Phones: a sheet above the game's bottom bar, half the screen high or tall (.cc-full), slots as one table */
 @media ${PHONE}{
 #cc-btn{right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
-#cc-panel{left:8px!important;right:8px!important;top:calc(8px + env(safe-area-inset-top,0px))!important;bottom:calc(142px + env(safe-area-inset-bottom,0px))!important;width:auto;height:auto;max-height:none}
-#cc-panel .cc-head{cursor:default}
+#cc-panel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;width:auto;height:46vh;height:46dvh;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));border-radius:16px;transition:height .2s ease}
+#cc-panel.cc-full{height:calc(100vh - 100px);height:calc(100dvh - 100px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px))}
+#cc-panel.cc-drag{transition:none}
+#cc-panel .cc-grab{display:flex}
+#cc-panel .cc-head{height:30px;cursor:default}
+#cc-panel .cc-tabs{display:flex;padding:0 4px 4px}
+#cc-panel .cc-tabs button{flex:1 1 auto;padding:6px 3px;font-size:12px}
+#cc-panel .cc-tabs svg{display:none}
+#cc-panel .cc-qtop{padding:6px 6px 0}
+#cc-panel .cc-body{padding:6px 2px 8px 6px;gap:6px}
+#cc-panel .cc-sec{padding:8px 9px}
+#cc-panel .cc-foot{padding:6px 10px 7px;gap:4px}
+#cc-panel .cc-tog{padding:3px 2px 3px 4px;border-color:transparent;background:none}
+#cc-panel .cc-foot:not(:has(.cc-tog:not([hidden]) input:checked)) [data-extra]{display:none}
 #cc-panel .cc-search,#cc-panel .cc-dextop select{font-size:16px}
+#cc-panel .cc-bets{display:none}
+#cc-panel .cc-btab{display:table}
+#cc-panel .cc-btab-cost{display:inline}
 #cc-toast{width:max-content;max-width:calc(100vw - 24px)}
 .dexcard .dc-head:has(.cc-dexadd){flex-wrap:wrap;row-gap:6px}
 }
-@media (prefers-reduced-motion:reduce){#cc-panel .cc-switch i,#cc-panel .cc-switch i::after,#cc-panel .cc-tabs button,#cc-toast{transition:none}}
+@media (prefers-reduced-motion:reduce){#cc-panel,#cc-panel .cc-switch i,#cc-panel .cc-switch i::after,#cc-panel .cc-tabs button,#cc-toast{transition:none}}
 `;
 
   let btn, panel, body, statEl, qtop, sugEl, searchEl;
@@ -2819,7 +2848,7 @@
     btn.innerHTML = `<img src="${ICON.ball}" alt="">`;
     panel = document.createElement('div');
     panel.id = 'cc-panel';
-    panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span>
+    panel.innerHTML = `<button class="cc-grab" type="button" aria-label="resize"><i></i></button><div class="cc-head"><img src="${ICON.ball}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span>
 <span class="cc-langs"><button data-l="zh">中</button><button data-l="en">EN</button></span><button class="cc-x" data-x aria-label="close">✕</button></div>
 <nav class="cc-tabs">${TABS.map(([k, label]) => `<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[k]}</svg><span data-t="${label}"></span></button>`).join('')}</nav>
 <div class="cc-qtop" data-for="queue shiny"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
@@ -2854,9 +2883,12 @@
     els.max.value = extraMax;
     syncControls();
 
-    // Pin a fixed element at x, y, kept whole inside the window
+    // Pin a fixed element at x, y, kept whole inside the page's visible area (the window less its scrollbars) with a
+    // margin, so neither edge nor the button's status dot runs past it
+    const EDGE = 8;
     const place = (el, x, y) => {
-      const p = { x: Math.max(0, Math.min(innerWidth - el.offsetWidth, x)), y: Math.max(0, Math.min(innerHeight - el.offsetHeight, y)) };
+      const vw = document.documentElement.clientWidth || innerWidth, vh = document.documentElement.clientHeight || innerHeight;
+      const p = { x: Math.max(EDGE, Math.min(vw - el.offsetWidth - EDGE, x)), y: Math.max(EDGE, Math.min(vh - el.offsetHeight - EDGE, y)) };
       Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', right: 'auto', bottom: 'auto' });
       return p;
     };
@@ -2906,7 +2938,7 @@
       const page = e.target.closest('[data-dex-page]');
       if (page) { dexPage = Math.max(0, dexPage + +page.dataset.dexPage); dexOpen = null; body.scrollTop = 0; render(true); return; }
       const card = e.target.closest('[data-dex-card]');
-      // On a phone the panel covers the page, so it steps aside for the game's card
+      // On a phone the sheet sits over the game's card, so it steps aside for it
       if (card) { if (matchMedia(PHONE).matches) setOpen(false); openDexCard(+card.dataset.dexCard); return; }
       const row = e.target.closest('.cc-dexrow[data-dex-id]');
       if (row && !e.target.closest('button, .cc-dexmore')) { const id = +row.dataset.dexId; dexOpen = dexOpen === id ? null : id; render(true); return; }
@@ -2967,7 +2999,7 @@
     if (pos) Object.assign(panel.style, { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' });
     const bpos = store.get('btnPos', null);
     if (bpos) place(btn, +bpos.x || 0, +bpos.y || 0);
-    // The head drags the panel, by mouse or touch; on a phone the panel fills the width and stays put
+    // The head drags the panel, by mouse or touch; on a phone it sizes the sheet instead (below)
     const head = panel.querySelector('.cc-head');
     head.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button') || matchMedia(PHONE).matches) return;
@@ -2982,6 +3014,46 @@
       head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
       e.preventDefault();
     });
+    // On a phone the panel is a sheet above the game's bar, half the screen high or tall. The grabber or the head drags
+    // it between the two, a tap on the grabber switches them, and a drag well below half closes it.
+    const grab = panel.querySelector('.cc-grab');
+    let sheetFull = !!store.get('sheetFull', false), sheetMoved = false;
+    const setSheet = (full) => { sheetFull = full; panel.classList.toggle('cc-full', full); store.set('sheetFull', full); };
+    panel.classList.toggle('cc-full', sheetFull);
+    grab.onclick = () => { if (sheetMoved) sheetMoved = false; else setSheet(!sheetFull); };
+    const sheetDrag = (e) => {
+      const b = e.target.closest('button');
+      if (e.button !== 0 || (b && b !== grab) || !matchMedia(PHONE).matches) return;
+      const el = e.currentTarget, y0 = e.clientY, h0 = panel.offsetHeight;
+      sheetMoved = false;
+      const move = (ev) => {
+        if (!sheetMoved && Math.abs(ev.clientY - y0) < 6) return;
+        sheetMoved = true;
+        panel.classList.add('cc-drag');
+        panel.style.height = Math.max(60, h0 - (ev.clientY - y0)) + 'px';
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        if (!sheetMoved) return;
+        // Measure both heights without the animation, then animate from where the finger left it
+        const h = panel.offsetHeight;
+        panel.style.height = '';
+        panel.classList.remove('cc-full'); const half = panel.offsetHeight;
+        panel.classList.add('cc-full'); const full = panel.offsetHeight;
+        const close = h < half * 0.6, next = close ? sheetFull : full - h < h - half;
+        panel.classList.toggle('cc-full', next);
+        panel.style.height = h + 'px';
+        void panel.offsetHeight;
+        panel.classList.remove('cc-drag');
+        panel.style.height = '';
+        if (close) setOpen(false); else setSheet(next);
+      };
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      e.preventDefault();
+    };
+    grab.addEventListener('pointerdown', sheetDrag);
+    head.addEventListener('pointerdown', sheetDrag);
     if (store.get('open', false)) { panel.classList.add('cc-open'); requestAnimationFrame(keepOnScreen); }
     loadNames(lang);
     watchDex();
@@ -3544,12 +3616,17 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     try { money = Math.max(0, +NS.Game.S.money || 0); } catch {}
     try { coins = Math.max(0, +NS.Game.itemCount('coin') || 0); } catch {}
     const jack = (cls, label, j, afford, extra = '') => `<div class="cc-jack"><span class="${cls}">${label}</span>${j ? `${extra}<b${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</b><small>${t.slSpins(j.at)}</small>` : '<b class="cc-dim">—</b>'}</div>`;
-    const cards = SLOT_MULTS.map((m) => {
-      const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m));
-      return `<div class="cc-bet${afford ? '' : ' cc-poor'}"><div class="cc-bet-h"><b>×${m}</b><span>${t.slCost(num(bet * m))}</span></div>
-${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}${jack('cc-jsm', t.slSmall, f.small, afford, f.small ? `<i>+${num(f.small.pay * m)}</i>` : '')}<div class="cc-bet-f">${t.slAfford(num(afford))}</div></div>`;
-    }).join('');
-    return `<div class="cc-sec"><div class="cc-label"><span>${t.slWallet(num(money), num(coins))}</span></div><div class="cc-bets" title="${esc(t.slReach)}">${cards}</div></div>`;
+    const cell = (j, afford, extra = '') => (j ? `<td${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}${extra}</td>` : '<td class="cc-dim">—</td>');
+    // Cards, or on a phone one row a bet (the stylesheet shows one of the two)
+    const cards = [], rows = [];
+    for (const m of SLOT_MULTS) {
+      const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m)), won = f.small ? `<i>+${num(f.small.pay * m)}</i>` : '';
+      cards.push(`<div class="cc-bet${afford ? '' : ' cc-poor'}"><div class="cc-bet-h"><b>×${m}</b><span>${t.slCost(num(bet * m))}</span></div>
+${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}${jack('cc-jsm', t.slSmall, f.small, afford, won)}<div class="cc-bet-f">${t.slAfford(num(afford))}</div></div>`);
+      rows.push(`<tr${afford ? '' : ' class="cc-poor"'}><th>×${m}</th>${cell(f.seven, afford)}${cell(f.bar, afford)}${cell(f.small, afford, won)}<td>${num(afford)}</td></tr>`);
+    }
+    const table = `<table class="cc-btab" title="${esc(t.slReach)}"><thead><tr><th></th><th><span class="cc-j7">777</span></th><th><span class="cc-jbar">BAR</span></th><th><span class="cc-jsm">${t.slSmall}</span></th><th>${t.slAffordH}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    return `<div class="cc-sec"><div class="cc-label"><span>${t.slWallet(num(money), num(coins))}</span><span class="cc-btab-cost">${t.slTabCost(num(bet))}</span></div><div class="cc-bets" title="${esc(t.slReach)}">${cards.join('')}</div>${table}</div>`;
   }
   function pachiHTML() {
     const t = T(), f = pachiForecast();
