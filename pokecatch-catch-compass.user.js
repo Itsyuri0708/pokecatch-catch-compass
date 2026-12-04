@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.0.0
+// @version      3.0.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and pachinko box prizes ahead.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台箱子奖品预测。
 // @license      MIT
@@ -24,7 +24,8 @@
   // Start only when the verified main script is inserted, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
   const BUILD = '451b9f1a63';
-  const MAIN = 'https://pokecatch-online.app/bundle/app.6cf4932077.js';
+  // Both bundles carry this BUILD; the second only re-obfuscates the game's domain-lock code.
+  const MAINS = ['https://pokecatch-online.app/bundle/app.6cf4932077.js', 'https://pokecatch-online.app/bundle/app.d9070633e4.js'];
   const GAME_ORIGIN = 'https://pokecatch-online.app';
   // Covers slow CSS, vendor and language downloads plus boot.js's bounded waits.
   const MAX_WAIT_MS = 180000;
@@ -39,7 +40,7 @@
     } catch { return null; }
   };
   const verified = (url, script) => window.BUILD === BUILD &&
-    (url.href === MAIN || (script && url.href === MAIN + '?r=' + BUILD));
+    MAINS.some((main) => url.href === main || (script && url.href === main + '?r=' + BUILD));
   const warn = () => console.warn('[PokeCatch Tools / PokeCatch 工具箱] 已停用：游戏构建未验证、加载超时或脚本启动过晚。请更新插件并刷新。Disabled: unverified game build, load timeout or late injection. Update the userscript and reload.');
   if ([...document.scripts].some(mainURL)) { warn(); return; }
 
@@ -94,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.0.0';
+  window.__pcTools = '3.0.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
