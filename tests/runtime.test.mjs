@@ -1318,14 +1318,26 @@ test('shiny list: runs to the third shiny at the base rate, carries on as the sa
 test('shiny recommendations: the guide order, the wild form whose one ball lands most often, the nearest on a tie', () => {
   const g = shinyGame();
   Object.assign(g.ns.Game.PREVO, { 289: { from: 288, level: 36 }, 288: { from: 287, level: 18 }, 445: { from: 444, level: 48 }, 444: { from: 443, level: 24 } });
-  Object.assign(g.ns.Game.DEX, { 287: { captureRate: 255 }, 288: { captureRate: 120 }, 443: { captureRate: 45 }, 444: { captureRate: 45 }, 589: { captureRate: 75 }, 609: { captureRate: 45 }, 530: { captureRate: 60 } });
+  Object.assign(g.ns.Game.DEX, { 287: { captureRate: 255 }, 288: { captureRate: 120 }, 443: { captureRate: 45 }, 444: { captureRate: 45 }, 589: { captureRate: 75 }, 609: { captureRate: 45 }, 530: { captureRate: 60 }, 235: { captureRate: 45 } });
   g.ns.STORY.CHAPTERS[2].league = true;
   g.run(`spotIndex = () => new Map([[287, [{ ch: 1 }]], [288, [{ ch: 0 }]], [443, [{ ch: 0 }]], [444, [{ ch: 1 }]],
-    [589, [{ ch: 0, st: {} }]], [609, [{ ch: 1, ph: 'dust' }]], [530, [{ ch: 2 }]]])`);
+    [589, [{ ch: 0, st: {} }]], [609, [{ ch: 1, ph: 'dust' }]], [530, [{ ch: 2 }]], [235, [{ ch: 0 }]]])`);
   const recs = g.run('shinyRecs()');
   assert.deepEqual(Array.from(recs, (r) => [r.rank, r.target, r.id, r.score, +r.p.toFixed(4)]), [[1, 289, 287, 100, 0.6], [2, 445, 444, 87, 0.1059]]);
   assert.deepEqual(Array.from(recs[0].steps, (s) => s.level), [18, 36]);
-  // 589 only as a fixed encounter, 609 only from a phenomenon and 530 only in a league chapter are left out
+  // 589 only as a fixed encounter, 609 only from a phenomenon and 530 only in a league chapter are left out, and 235
+  // on a route all the same: the guide ranks it past its first 100
+});
+test('shiny targets: a species stands for its best wild form; a stored target no route gives moves to it', () => {
+  const g = shinyGame({ stored: { 'cc-shinyPicks': '[289, 288, 445]' } });
+  Object.assign(g.ns.Game.PREVO, { 289: { from: 288, level: 36 }, 288: { from: 287, level: 18 } });
+  Object.assign(g.ns.Game.DEX, { 287: { captureRate: 255 }, 288: { captureRate: 120 } });
+  g.run('spotIndex = () => new Map([[287, [{ ch: 1 }]], [288, [{ ch: 0 }]]])');
+  // What the search adds: the form whose one ball lands most often, the species itself when no route gives any
+  assert.deepEqual([289, 288, 287, 445].map((id) => g.run(`shinyFormId(${id})`)), [287, 287, 287, 445]);
+  // 289 moves to 287; 288, which a route gives, and 445, with no route form, stay
+  g.run('normShinyPicks()');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyPicks')), [288, 445, 287]);
 });
 test('shiny landing: moves where a fresh run puts the shiny on a target, after a bounded wait', () => {
   const g = shinyGame();

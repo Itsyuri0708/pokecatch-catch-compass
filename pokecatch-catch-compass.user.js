@@ -2,9 +2,9 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.1.0
-// @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and pachinko box prizes ahead.
-// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台箱子奖品预测。
+// @version      3.2.0
+// @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
+// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.1.0';
+  window.__pcTools = '3.2.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -124,6 +124,7 @@
   });
 
   // ---------- Text ----------
+  const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   const TEXT = {
     zh: {
       title: 'PokeCatch 工具箱', tabChapter: '本章', tabQueue: '队列', tabDex: '图鉴', tabShiny: '异色', tabEgg: '孵蛋', tabSlots: '游戏城',
@@ -172,7 +173,7 @@
       typeNames: { normal: '一般', fire: '火', water: '水', grass: '草', electric: '电', ice: '冰', fighting: '格斗', poison: '毒', ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫', rock: '岩石', ghost: '幽灵', dragon: '龙', dark: '恶', steel: '钢', fairy: '妖精' },
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
       noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
-      tabRoam: '游荡', roamNone: '还没有游荡神兽，打败该地区冠军后出现',
+      tabRoam: '游荡', roamNone: '还没有游荡神兽，打败该地区冠军后出现', roamAllCaught: '游荡神兽都抓到了',
       roamAt: (c, m) => `${c} · 约 ${m} 分钟后换地方`, roamMoving: '正在换地方…', roamHere: '游荡',
       qRoamMoving: (n) => `${n}正在换地方，等它落脚`,
       noTargets: '还没有设目标', qNoneHere: '队列里没有这一章现在能抓的', roamNoneHere: '这一章现在没有游荡神兽',
@@ -207,8 +208,9 @@
       shCatchNeed: (p) => `那一场只投一个球，捕获率要高于 ${p}`, shCatchOk: '抓得到', shCatchNo: '抓不到', shCatchBerry: (b) => `要先吃${b}`,
       shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色就在这一步`), shNotRun: (n) => `第 ${n} 场异色不在这一轮`, shShiny: '异色',
       shTip: '野生战斗按顺序编号：编号决定是否异色、遇到哪种和那一个球能否抓到。打到一半重开或换章，编号会还回去。',
-      shTargets: '异色目标', shSearch: '搜宝可梦设为异色目标', shNoTargets: '还没有异色目标，在上面搜索添加', shOwned: '已有异色',
-      shAuto: '自动把异色卡到目标', shWhere: (n) => `第 ${n} 场在这些地方`, shWhereNone: (n) => `第 ${n} 场在已解锁的地图里遇不到目标`,
+      shTargets: '异色目标', shSearch: '搜宝可梦设为异色目标', shNoTargets: '还没有异色目标，在上面搜索或从下面的推荐里添加', shOwned: '已有异色',
+      shAuto: '异色快到了自动去抓', shAutoTip: (a) => `离下一只异色 ${a} 场以内时，自动重开或换章，让它落在目标上，由游戏的自动捕捉去抓`,
+      shWhere: (n) => `第 ${n} 场在这些地方`, shWhereNone: (n) => `第 ${n} 场在已解锁的地图里遇不到目标`,
       shFresh: (a, b) => (a === b ? `重开后第 ${a} 场野生` : `重开后第 ${a}–${b} 场野生`), shFreshNow: '现在重开正好落在这里',
       shFar: (n, k, a) => `第 ${n} 场是异色，还要 ${k} 场；剩 ${a} 场以内才开始安排`,
       shStay: (n, s, who) => `第 ${n} 场在本轮第 ${s} 步：${who}`, shMove: (place, who) => `重开到${place}：${who}`,
@@ -218,12 +220,13 @@
       shRisk: '卡异色会在异色附近反复重开或换章；服务器是否分析这类记录无从得知。',
       shRecLabel: '异色推荐', shRecFrom: '攻略站', shRecSrc: '顺序和综合分来自 PokeCatch Online 攻略站的「异色推荐」（作者 EEEEEEEEdison）',
       shRecScore: (s) => `综合 ${s}`, shRecCatch: (lv, p) => `${['易抓', '一般', '难抓'][lv]} ${p}`, shRecVia: (n) => `抓${n}自己进化`,
-      shRecTip: '打赢后只投一个球，这是它抓住的概率，不算捕获果子', shRecAdd: '＋ 目标', shRecIn: '✓ 目标',
+      shRecTip: '打赢后只投一个球，这是它抓住的概率，不算捕获果子', shRecAdd: (n) => `＋ ${n}`, shRecIn: (n) => `✓ ${n}`, shRecSelf: '目标',
       shRecNone: '已解锁的地图里还抓不到推荐的宝可梦',
-      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slMult: '倍率', slCost: '每转', slNext7: '下次 777', slNextBar: '下次 BAR', slAfford: '够转',
+      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slSpins: '转', slAfford: (n) => `够转 ${n} 次`, slReach: '绿色：钱够转到那一次',
       csSlots: '老虎机', csPachi: '弹珠台',
-      pcCounts: (s, b) => `已打 ${s} 发 · 已开 ${b} 箱`, pcTop: '值钱的箱子', pcNext: (n) => `接下来 ${n} 个箱子`,
-      pcAt: (n) => `第 ${n} 个箱子`, pcNoTop: (n) => `往后 ${n} 个箱子里没有`, pcStone: '进化石',
+      pcCounts: (s, b) => `已打 ${s} 发 · 进洞 ${b} 次`, pcTop: '往后进洞的好奖品', pcNext: (n) => `往后 ${n} 次进洞的奖品`,
+      pcAt: (n) => `第 ${n} 次进洞`, pcNoTop: (n) => `往后 ${n} 次进洞都没有`, pcStone: '进化石',
+      pcTip: '中间的洞有时会留住弹珠，给一件道具；第几次进洞给什么是定好的',
       eggNoSave: '还没读到存档',
       eggInc: '孵化器', eggIncEmpty: '孵化器是空的', eggReady: '可以孵了',
       eggNext: '下一颗', eggNoParent: '培育屋里没有能生蛋的宝可梦', eggFrom: (p) => `${p} 下的蛋`, eggBerry: (n) => `靛莓果加成 ${n} 颗`,
@@ -283,7 +286,7 @@
       typeNames: { normal: 'Normal', fire: 'Fire', water: 'Water', grass: 'Grass', electric: 'Electric', ice: 'Ice', fighting: 'Fighting', poison: 'Poison', ground: 'Ground', flying: 'Flying', psychic: 'Psychic', bug: 'Bug', rock: 'Rock', ghost: 'Ghost', dragon: 'Dragon', dark: 'Dark', steel: 'Steel', fairy: 'Fairy' },
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
-      tabRoam: 'Roam', roamNone: 'No roaming legendaries yet; beat a region’s Champion first',
+      tabRoam: 'Roam', roamNone: 'No roaming legendaries yet; beat a region’s Champion first', roamAllCaught: 'Every roaming legendary is caught',
       roamAt: (c, m) => `${c} · moves in about ${m} min`, roamMoving: 'Moving…', roamHere: 'Roaming',
       qRoamMoving: (n) => `${n} is moving; waiting for it to land`,
       noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now', roamNoneHere: 'No roaming legendary in this chapter now',
@@ -318,8 +321,9 @@
       shCatchNeed: (p) => `One ball after the win: needs a capture chance above ${p}`, shCatchOk: 'catchable', shCatchNo: 'not catchable', shCatchBerry: (b) => `needs a ${b} first`,
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
       shTip: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
-      shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shNoTargets: 'No shiny targets yet; search above to add one', shOwned: 'shiny owned',
-      shAuto: 'Steer shinies to the targets', shWhere: (n) => `Where battle ${n} lands`, shWhereNone: (n) => `Battle ${n} gives no target in any unlocked chapter`,
+      shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shNoTargets: 'No shiny targets yet; search above or add a recommended one', shOwned: 'shiny owned',
+      shAuto: 'Go catch it when a shiny is near', shAutoTip: (a) => `Within ${a} wild battles of the next shiny, restarts or switches chapters so it lands on a target; the game's auto capture catches it`,
+      shWhere: (n) => `Where battle ${n} lands`, shWhereNone: (n) => `Battle ${n} gives no target in any unlocked chapter`,
       shFresh: (a, b) => (a === b ? `wild battle ${a} after a restart` : `wild battles ${a}–${b} after a restart`), shFreshNow: 'a restart now lands it here',
       shFar: (n, k, a) => `Battle ${n} is shiny, ${k} to go; steering starts within ${a}`,
       shStay: (n, s, who) => `Battle ${n} lands on step ${s} of this run: ${who}`, shMove: (place, who) => `Restarting at ${place}: ${who}`,
@@ -329,12 +333,13 @@
       shRisk: 'Steering restarts or switches chapters repeatedly around a shiny; whether the server analyses such records is unknown.',
       shRecLabel: 'Recommended shinies', shRecFrom: 'Guide', shRecSrc: "Order and scores from the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
       shRecScore: (s) => `score ${s}`, shRecCatch: (lv, p) => `${['easy', 'fair', 'hard'][lv]} ${p}`, shRecVia: (n) => `catch ${n} and evolve`,
-      shRecTip: 'Chance the one ball after a won battle lands, without a capture berry', shRecAdd: '+ Target', shRecIn: '✓ Target',
+      shRecTip: 'Chance the one ball after a won battle lands, without a capture berry', shRecAdd: (n) => `+ ${n}`, shRecIn: (n) => `✓ ${n}`, shRecSelf: 'Target',
       shRecNone: 'No recommended Pokémon is in your unlocked chapters yet',
-      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slMult: 'Bet', slCost: 'Cost', slNext7: 'Next 777', slNextBar: 'Next BAR', slAfford: 'Spins',
+      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slSpins: 'spins', slAfford: (n) => `can afford ${n}`, slReach: 'Green: your money lasts until that spin',
       csSlots: 'Slots', csPachi: 'Pachinko',
-      pcCounts: (s, b) => `shots ${s} · boxes ${b}`, pcTop: 'Valuable boxes', pcNext: (n) => `Next ${n} boxes`,
-      pcAt: (n) => `box ${n}`, pcNoTop: (n) => `none in the next ${n} boxes`, pcStone: 'Evolution stone',
+      pcCounts: (s, b) => `${s} shots · ${b} kept`, pcTop: 'Good items from the middle hole', pcNext: (n) => `The hole's next ${n} items`,
+      pcAt: (n) => `${ordinal(n)} ball it keeps`, pcNoTop: (n) => `none in the next ${n} balls it keeps`, pcStone: 'Evolution stone',
+      pcTip: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance',
       eggNoSave: 'No save yet',
       eggInc: 'Incubator', eggIncEmpty: 'Incubator is empty', eggReady: 'Ready',
       eggNext: 'Next egg', eggNoParent: 'Nothing here can breed', eggFrom: (p) => `from ${p}`, eggBerry: (n) => `Belue ×2: ${n} left`,
@@ -1823,6 +1828,7 @@
   }
   // Hold this run while the shiny lands on a target, or move where it does. Other modes wait meanwhile.
   function landTick() {
+    try { normShinyPicks(); } catch {}
     const t = T(), adv = ADV(), done = landRun.n;
     // The shiny planned before is over once the save passes it and its battle has ended:
     // name it when the game caught a target with it, even if no further shiny is in reach
@@ -1866,6 +1872,10 @@
     cancelQueued();
     tick(true);
   }
+  function setShinyAuto(on) {
+    shinyAuto = on; cancelQueued(); landRun = { n: -1, moves: 0 }; notice = '';
+    store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
+  }
   // Where battle n lands a target when a fresh run puts it there: one row per route step of the chapters that give one,
   // with the run's wild battles that step holds. With no target, what each step of this chapter gives.
   function shinyWhere(n) {
@@ -1888,35 +1898,58 @@
   // ---------- Recommended shinies ----------
   // The PokeCatch Online guide's shiny priority (EEEEEEEEdison/pokecatch-online-guide: the "start/shiny" scores of
   // docs/.vitepress/data/marginal-axis.json at 7c6b083, in the order its shiny page ranks them), as national number and
-  // combined score, best first. A species is listed once it, or a lower form that evolves into it, has a wild route
-  // source in an opened region, the only places steering lands a shiny. Of those forms the one whose single ball lands
-  // most often is named, the nearest to the species on a tie.
+  // combined score, best first. Its page lists at most the first SHINY_GUIDE_TOP.
   const SHINY_GUIDE_URL = 'https://eeeeeeeedison.github.io/pokecatch-online-guide/guide/shiny-priority';
   const SHINY_GUIDE = '289:100 445:87 589:69 609:68 530:65 464:64 409:64 635:62 526:60 373:60 248:59 598:58 103:55 475:54 637:53 214:52 473:52 534:52 628:51 376:51 623:49 130:48 31:46 471:44 68:44 80:44 212:43 561:43 462:42 149:41 59:41 465:40 45:38 620:36 348:36 169:35 389:35 286:34 62:34 503:34 321:34 579:34 134:34 606:33 297:33 196:32 539:32 282:32 521:31 625:29 549:29 518:29 369:28 567:27 442:27 395:26 3:26 461:26 448:25 626:25 47903:25 556:24 6:24 430:24 476:23 365:23 332:23 106:23 450:23 500:23 42301:22 435:22 398:22 470:22 181:22 76:21 423:21 272:21 142:21 555:20 584:20 192:20 85:20 18:20 560:20 65:20 359:20 254:19 210:19 407:19 553:19 354:19 227:19 185:19 477:19 136:19 615:19 131:18 257:18 47904:18 614:17 47905:17 368:17 124:17 565:17 208:17 334:16 537:16 139:16 630:16 135:16 472:16 601:16 49:16 260:16 230:16 632:16 545:16 107:15 89:15 143:15 631:15 581:15 279:15 612:15 26:15 122:15 460:15 469:15 154:15 302:15 468:15 306:14 336:14 199:14 182:14 127:14 160:14 275:14 232:14 358:14 538:14 467:14 101:14 203:14 319:14 337:14 219:14 416:14 91:14 323:14 454:14 9:14 36:14 229:14 303:14 593:13 514:13 22:13 621:13 310:13 591:13 28:13 452:13 330:13 455:13 497:13 604:13 437:13 340:13 224:13 189:13 73:13 178:13 171:13 576:13 226:12 618:12 99:12 405:12 528:12 350:12 508:12 392:12 478:12 141:12 78:12 338:12 466:12 411:12 24:12 291:12 419:12 569:12 51:11 47:11 523:11 342:11 237:11 47901:11 550:11 357:11 413:11 284:11 510:11 474:11 34:11 558:11 205:10 571:10 87:10 563:10 55:10 41302:10 157:10 38:10 344:10 457:10 71:10 97:10 197:10 57:10 110:10 225:10 168:10 596:10 326:10 362:10 335:10 164:10 12:10 421:10 128:10 217:10 211:9 587:9 346:9 47902:9 241:9 542:9 233:9 512:9 352:9 35101:9 115:9 324:9 195:9 586:9 58601:9 58602:9 58603:9 400:8 20:8 479:8 262:8 83:8 121:8 367:8 234:8 94:8 402:8 40:8 132:8 295:8 441:8 414:8 573:7 184:7 428:7 463:7 429:7 35102:7 312:7 426:7 314:7 267:7 617:7 202:6 15:6 516:6 301:6 105:6 313:6 547:6 162:6 308:6 119:6 277:6 186:6 269:5 317:5 206:5 137:5 424:5 417:4 505:4 222:4 53:4 35103:4 351:4 292:4 370:4 594:3 327:3 531:3 264:3 311:3 213:3 432:2 242:2 41301:1 166:1 235:1';
-  const SHINY_REC = 10;
-  let shinyRecCache = { key: '', list: [] };
-  function shinyRecs() {
+  const SHINY_GUIDE_TOP = 100, SHINY_REC = 10;   // the guide's longest list; recommendations a page
+  let shinyRecPage = 0;
+  // Species met on a route in an opened region, the only places steering lands a shiny; kept a minute
+  let routeWildCache = { key: '', ids: new Set() };
+  function routeWild() {
     const key = `${trainerKey()}|${Math.floor(Date.now() / 60000)}`;
-    if (shinyRecCache.key === key) return shinyRecCache.list;
-    const wild = new Set();
+    if (routeWildCache.key === key) return routeWildCache.ids;
+    const ids = new Set();
     for (const { key: reg } of NS.STORY.REGIONS || []) {
       if (!reg || !regionOpen(reg)) continue;
-      for (const [id, spots] of spotIndex(reg)) if (spots.some((s) => !s.st && !s.ph && !NS.STORY.CHAPTERS[s.ch]?.league)) wild.add(id);
+      for (const [id, spots] of spotIndex(reg)) if (spots.some((s) => !s.st && !s.ph && !NS.STORY.CHAPTERS[s.ch]?.league)) ids.add(id);
     }
+    routeWildCache = { key, ids };
+    return ids;
+  }
+  // The form to catch for a species' shiny: of the species and the lower forms that evolve into it, the one met on a
+  // route whose single ball lands most often, the nearest to the species on a tie; null when no route gives any
+  function shinyForm(id, wild = routeWild()) {
+    let best = wild.has(id) ? { id, steps: [], p: catchChance(id, 1) } : null;
+    const steps = [];
+    for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) {
+      steps.unshift(link);
+      const p = wild.has(link.from) ? catchChance(link.from, 1) : -1;
+      if (p > (best ? best.p : -1)) best = { id: link.from, steps: [...steps], p };
+    }
+    return best;
+  }
+  const shinyFormId = (id) => shinyForm(id)?.id ?? id;
+  // A target no route gives, kept from before targets took their best form, becomes the lower form a route gives
+  function normShinyPicks() {
+    const wild = routeWild();
+    let moved = false;
+    for (const id of [...shinyPicks]) {
+      const form = wild.has(id) ? null : shinyForm(id, wild);
+      if (form) { shinyPicks.delete(id); shinyPicks.add(form.id); moved = true; }
+    }
+    if (moved) store.set('shinyPicks', [...shinyPicks]);
+  }
+  // The guide's first SHINY_GUIDE_TOP that a route gives, directly or as a lower form, in its order; kept a minute
+  let shinyRecCache = { key: '', list: [] };
+  function shinyRecs() {
+    const wild = routeWild();
+    if (shinyRecCache.key === routeWildCache.key) return shinyRecCache.list;
     const list = [];
-    for (const [i, entry] of SHINY_GUIDE.split(' ').entries()) {
-      if (list.length >= SHINY_REC) break;
-      const [id, score] = entry.split(':').map(Number);
-      let best = wild.has(id) ? { id, steps: [], p: catchChance(id, 1) } : null;
-      const steps = [];
-      for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) {
-        steps.unshift(link);
-        const p = wild.has(link.from) ? catchChance(link.from, 1) : -1;
-        if (p > (best ? best.p : -1)) best = { id: link.from, steps: [...steps], p };
-      }
-      if (best) list.push({ rank: i + 1, target: id, score, ...best });
+    for (const [i, entry] of SHINY_GUIDE.split(' ').slice(0, SHINY_GUIDE_TOP).entries()) {
+      const [id, score] = entry.split(':').map(Number), form = shinyForm(id, wild);
+      if (form) list.push({ rank: i + 1, target: id, score, ...form });
     }
-    shinyRecCache = { key, list };
+    shinyRecCache = { key: routeWildCache.key, list };
     return list;
   }
 
@@ -1971,10 +2004,10 @@
   }
 
   // ---------- Game Corner pachinko (game v0.5.21) ----------
-  // A ball that drops into a cup opens a box. Its prize is fixedRoll('mys', boxes opened so far) on the game's weighted
-  // table; a stone takes fixedRoll('mys', n, 1) among the shop's stones, and an EXP candy steps down to the largest one
-  // the shop sells. Every box counts, however the ball got there. Which ball finds a cup is the physics (Math.random):
-  // only balls a reload interrupted are settled by their shot number, so shots are not forecast.
+  // The hole in the middle sometimes keeps a ball and gives an item: fixedRoll('mys', balls it kept so far) on the game's
+  // weighted table; a stone takes fixedRoll('mys', n, 1) among the shop's stones, and an EXP candy steps down to the
+  // largest one the shop sells. Every kept ball counts, however it got there. Which ball the hole keeps is the physics
+  // (Math.random): only balls a reload interrupted are settled by their shot number, so shots are not forecast.
   const PACHI_BOX = [
     [['exp-candy-s', 19], ['berry-oran', 17], ['berry-pecha', 9], ['razz-berry', 8.5]],
     [['exp-candy-m', 10], ['pinap-berry', 5], ['lansat-berry', 5], ['berry-sitrus', 5]],
@@ -1995,7 +2028,7 @@
     for (const tier of PACHI_BOX) for (const [k, w] of tier) if ((z -= w) < 0) return k;
     return 'exp-candy-s';
   }
-  // The boxes ahead of the box count (at 1 = the next box) and the valuable ones among the next PACHI_SCAN.
+  // The items the next kept balls give (at 1 = the next one) and the valuable ones among the next PACHI_SCAN.
   // Kept until the trainer, the count, the shop's stones or its candies change.
   let pachiScan = null;
   function pachiForecast() {
@@ -2519,7 +2552,7 @@
   };
   const TABS = [['chapter', 'tabChapter'], ['queue', 'tabQueue'], ['dex', 'tabDex'], ['roam', 'tabRoam'], ['shiny', 'tabShiny'], ['eggs', 'tabEgg'], ['slots', 'tabSlots']];
   const CSS = `
-#cc-btn{position:fixed;right:76px;bottom:18px;z-index:99998;width:48px;height:48px;padding:0;border-radius:14px;border:1px solid #2c3450;background:linear-gradient(180deg,#1d2335,#131826);cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#cc-btn{position:fixed;right:76px;bottom:18px;z-index:99998;width:48px;height:48px;padding:0;border-radius:14px;border:1px solid #2c3450;background:linear-gradient(180deg,#1d2335,#131826);cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none;user-select:none}
 #cc-btn:hover{border-color:#f6c445}
 #cc-btn:focus-visible{outline:2px solid #f6c445;outline-offset:2px}
 #cc-btn>img{width:30px;height:30px;image-rendering:pixelated}
@@ -2676,33 +2709,46 @@
 #cc-panel .cc-seg button.cc-sel{background:var(--acc);color:var(--ink)}
 #cc-panel .cc-seg.cc-wide{display:flex}
 #cc-panel .cc-seg.cc-wide button{flex:1;padding:7px 10px}
-#cc-panel .cc-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
-#cc-panel .cc-table th{padding:0 4px 5px;font:600 10.5px/1.2 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--faint);text-align:right;white-space:nowrap}
-#cc-panel .cc-table td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
-#cc-panel .cc-table th:first-child,#cc-panel .cc-table td:first-child{text-align:left}
-#cc-panel .cc-table td:first-child{font:17px/1 "Jersey 10",system-ui;color:var(--soft)}
-#cc-panel .cc-table .cc-dim{font-size:11px}
+#cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cc-panel .cc-bet{display:flex;flex-direction:column;gap:5px;padding:9px 10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-variant-numeric:tabular-nums}
+#cc-panel .cc-bet.cc-poor{opacity:.55}
+#cc-panel .cc-bet-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:2px}
+#cc-panel .cc-bet-h b{font:24px/1 "Jersey 10",system-ui;color:var(--acc)}
+#cc-panel .cc-bet-h span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--dim);white-space:nowrap}
+#cc-panel .cc-jack{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#cc-panel .cc-jack b{margin-left:auto;font:20px/1 "Jersey 10",system-ui;color:var(--text)}
+#cc-panel .cc-jack b.cc-okc{color:var(--good)}
+#cc-panel .cc-jack b.cc-dim{color:var(--faint)}
+#cc-panel .cc-jack small{font-size:10.5px;color:var(--faint)}
+#cc-panel .cc-j7{font:18px/1 "Jersey 10",system-ui;color:#ff5d5d;letter-spacing:1px}
+#cc-panel .cc-jbar{padding:2px 4px;border-radius:3px;background:#e8ecf8;color:#151a28;font:800 9.5px/1.1 system-ui,sans-serif;letter-spacing:.5px}
+#cc-panel .cc-bet-f{margin-top:2px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
 #cc-panel .cc-fold{text-align:center;font-size:11px;line-height:1.3;color:var(--faint)}
 #cc-panel .cc-qi .cc-star{font-size:18px;line-height:1;color:var(--shiny)}
 #cc-panel .cc-qi .cc-star.cc-maybe{color:var(--acc);opacity:.7}
 #cc-panel .cc-link{color:var(--acc);font-weight:600;text-decoration:none}
 #cc-panel .cc-link:hover{text-decoration:underline}
-#cc-panel .cc-foot{padding:8px 10px 9px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);background:var(--head)}
+#cc-panel .cc-foot{padding:8px 10px 9px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);background:var(--head)}
 #cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}
 #cc-panel .cc-line>span:first-child{flex:1}
-#cc-panel .cc-switch{position:relative;width:34px;height:19px;flex:none}
+#cc-panel .cc-tog{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+#cc-panel .cc-tog:hover{border-color:var(--line2)}
+#cc-panel .cc-tog.cc-on{border-color:rgba(246,196,69,.55);background:rgba(246,196,69,.08);color:var(--text)}
+#cc-panel .cc-sec .cc-tog{margin-top:9px}
+#cc-panel .cc-switch{position:relative;width:38px;height:22px;flex:none}
 #cc-panel .cc-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
-#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:var(--line2);transition:background .15s}
-#cc-panel .cc-switch i::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
-#cc-panel .cc-switch input:checked+i{background:var(--acc)}
-#cc-panel .cc-switch input:checked+i::after{transform:translateX(15px);background:var(--ink)}
-#cc-panel .cc-switch input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line2);transition:background .15s,box-shadow .15s}
+#cc-panel .cc-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dim);box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .15s,background .15s}
+#cc-panel .cc-switch input:checked+i,#cc-panel .cc-on .cc-switch i{background:var(--acc);box-shadow:none}
+#cc-panel .cc-switch input:checked+i::after,#cc-panel .cc-on .cc-switch i::after{transform:translateX(16px);background:var(--ink)}
+#cc-panel .cc-switch input:focus-visible+i,#cc-panel .cc-tog:focus-visible .cc-switch i{outline:2px solid var(--acc);outline-offset:2px}
 #cc-panel .cc-switch input:disabled{cursor:not-allowed}
-#cc-panel .cc-line.cc-dis{opacity:.45}
+#cc-panel .cc-line.cc-dis{opacity:.45;cursor:not-allowed}
+#cc-panel .cc-foot>[data-extra]{padding:2px 11px 0}
 #cc-panel .cc-num{width:36px;height:24px;padding:0 4px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:7px;color:var(--text);font:17px/1 "Jersey 10",system-ui;-moz-appearance:textfield}
 #cc-panel .cc-num::-webkit-outer-spin-button,#cc-panel .cc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 #cc-panel .cc-num:focus{outline:none;border-color:var(--acc)}
-#cc-panel .cc-stat{font-size:11.5px;color:var(--dim);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-stat{padding:0 11px;font-size:11.5px;color:var(--dim);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cc-panel .cc-stat.cc-gold{color:var(--acc);font-weight:600}
 #cc-panel [hidden]{display:none!important}
 #cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:9px 16px;border-radius:12px;background:#171c2b;border:1px solid #f6c445;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
@@ -2732,10 +2778,9 @@
 <div class="cc-dextop" data-for="dex"><div class="cc-dexbar"><input class="cc-search" type="search" autocomplete="off" data-dex-q><label class="cc-dexforms"><input type="checkbox" data-dex-forms><span data-t="dexForms"></span></label></div><div class="cc-dexbar"><select data-dex-scope></select><select data-dex-filter></select><select data-dex-type></select></div></div>
 <div class="cc-body"></div>
 <div class="cc-foot">
-  <label class="cc-line" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
-  <label class="cc-line" data-for="chapter" data-itemrow><span data-t="itemAuto"></span><span class="cc-switch"><input type="checkbox" data-itemauto><i></i></span></label>
-  <label class="cc-line" data-for="queue"><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
-  <label class="cc-line" data-for="shiny"><span data-t="shAuto"></span><span class="cc-switch"><input type="checkbox" data-shauto><i></i></span></label>
+  <label class="cc-line cc-tog" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
+  <label class="cc-line cc-tog" data-for="chapter" data-itemrow><span data-t="itemAuto"></span><span class="cc-switch"><input type="checkbox" data-itemauto><i></i></span></label>
+  <label class="cc-line cc-tog" data-for="queue" data-qrow><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
   <div class="cc-line" data-extra data-for="chapter queue"><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
   <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
   <div class="cc-stat"></div>
@@ -2751,29 +2796,50 @@
     els.auto = panel.querySelector('[data-auto]');
     els.autoRow = panel.querySelector('[data-autorow]');
     els.qauto = panel.querySelector('[data-qauto]');
+    els.qRow = panel.querySelector('[data-qrow]');
     els.itemAuto = panel.querySelector('[data-itemauto]');
     els.itemRow = panel.querySelector('[data-itemrow]');
     els.min = panel.querySelector('[data-min]');
     els.max = panel.querySelector('[data-max]');
     els.extra = panel.querySelector('[data-extra]');
-    els.shAuto = panel.querySelector('[data-shauto]');
     els.min.value = extraMin;
     els.max.value = extraMax;
     syncControls();
 
+    // Pin a fixed element at x, y, kept whole inside the window
+    const place = (el, x, y) => {
+      const p = { x: Math.max(0, Math.min(innerWidth - el.offsetWidth, x)), y: Math.max(0, Math.min(innerHeight - el.offsetHeight, y)) };
+      Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', right: 'auto', bottom: 'auto' });
+      return p;
+    };
     const keepOnScreen = () => {
-      if (!panel.style.left) return;
-      const w = panel.offsetWidth || 356, h = panel.offsetHeight || 200;
-      const x = Math.max(0, Math.min(innerWidth - w, parseFloat(panel.style.left) || 0));
-      const y = Math.max(0, Math.min(innerHeight - Math.min(h, 120), parseFloat(panel.style.top) || 0));
-      Object.assign(panel.style, { left: x + 'px', top: y + 'px' });
+      if (panel.style.left && panel.classList.contains('cc-open')) place(panel, parseFloat(panel.style.left) || 0, parseFloat(panel.style.top) || 0);
+      if (btn.style.left) place(btn, parseFloat(btn.style.left) || 0, parseFloat(btn.style.top) || 0);
     };
     const toFront = () => { window.__pcZ = (window.__pcZ || 100000) + 1; panel.style.zIndex = window.__pcZ; };
     addEventListener('resize', keepOnScreen);
     cleanups.push(() => removeEventListener('resize', keepOnScreen));
     panel.addEventListener('mousedown', toFront);
     const setOpen = (on) => { panel.classList.toggle('cc-open', on); store.set('open', on); if (on) toFront(); render(true); keepOnScreen(); };
-    btn.onclick = () => setOpen(!panel.classList.contains('cc-open'));
+    // The button drags too: a press that moves 5px or more moves it instead of opening the panel
+    let btnMoved = false;
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const r = btn.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, sx = e.clientX, sy = e.clientY;
+      btnMoved = false;
+      const move = (ev) => {
+        if (!btnMoved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        btnMoved = true;
+        place(btn, ev.clientX - dx, ev.clientY - dy);
+      };
+      const up = () => {
+        btn.removeEventListener('pointermove', move); btn.removeEventListener('pointerup', up); btn.removeEventListener('pointercancel', up);
+        if (btnMoved) store.set('btnPos', { x: parseFloat(btn.style.left) || 0, y: parseFloat(btn.style.top) || 0 });
+      };
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+      btn.addEventListener('pointermove', move); btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
+    });
+    btn.onclick = () => { if (btnMoved) { btnMoved = false; return; } setOpen(!panel.classList.contains('cc-open')); };
     panel.querySelector('[data-x]').onclick = () => setOpen(false);
     panel.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => {
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
@@ -2797,11 +2863,14 @@
       if (row && !e.target.closest('button, .cc-dexmore')) { const id = +row.dataset.dexId; dexOpen = dexOpen === id ? null : id; render(true); return; }
       const shpick = e.target.closest('[data-shpick]');
       if (shpick) { toggleShinyPick(+shpick.dataset.shpick); return; }
+      const recPage = e.target.closest('[data-shrec-page]');
+      if (recPage) { shinyRecPage = Math.max(0, shinyRecPage + +recPage.dataset.shrecPage); render(true); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
       const casino = e.target.closest('[data-casino]');
       if (casino) { casinoView = oneOf(casino.dataset.casino, ['slots', 'pachi'], 'slots'); store.set('casinoView', casinoView); render(true); return; }
       const act = e.target.closest('[data-act]');
       if (act) {
+        if (act.dataset.act === 'shauto') { setShinyAuto(!shinyAuto); return; }
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
         if (act.dataset.act === 'sortqueue') { sortQueue(); notice = T().qSorted; noticeAt = Date.now(); }
         if (act.dataset.act === 'uselower') { const n = useLowerForms(); notice = T().qLowered(n); noticeAt = Date.now(); }
@@ -2840,10 +2909,6 @@
       store.set('itemAuto', itemAuto); syncControls(); tick(true);
     });
     els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; zoneLost.clear(); notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
-    els.shAuto.addEventListener('change', () => {
-      shinyAuto = els.shAuto.checked; cancelQueued(); landRun = { n: -1, moves: 0 }; notice = '';
-      store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
-    });
     // setExtra clamps; the inputs show what it kept
     const onExtra = () => { setExtra(els.min.value, els.max.value); els.min.value = extraMin; els.max.value = extraMax; };
     els.min.addEventListener('change', onExtra);
@@ -2851,13 +2916,12 @@
 
     const pos = store.get('pos', null);
     if (pos) Object.assign(panel.style, { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' });
+    const bpos = store.get('btnPos', null);
+    if (bpos) place(btn, +bpos.x || 0, +bpos.y || 0);
     panel.querySelector('.cc-head').addEventListener('mousedown', (e) => {
       if (e.target.closest('button')) return;
       const r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      const move = (ev) => Object.assign(panel.style, {
-        left: Math.max(0, Math.min(innerWidth - 80, ev.clientX - dx)) + 'px',
-        top: Math.max(0, Math.min(innerHeight - 40, ev.clientY - dy)) + 'px', right: 'auto', bottom: 'auto',
-      });
+      const move = (ev) => place(panel, ev.clientX - dx, ev.clientY - dy);
       const up = () => {
         removeEventListener('mousemove', move); removeEventListener('mouseup', up);
         const r2 = panel.getBoundingClientRect();
@@ -2876,11 +2940,13 @@
     els.auto.checked = auto;
     els.auto.disabled = qauto;
     els.autoRow.classList.toggle('cc-dis', qauto);
+    els.autoRow.classList.toggle('cc-on', auto);
     els.itemAuto.checked = itemAuto;
     els.itemAuto.disabled = qauto;
     els.itemRow.classList.toggle('cc-dis', qauto);
+    els.itemRow.classList.toggle('cc-on', itemAuto);
     els.qauto.checked = qauto;
-    els.shAuto.checked = shinyAuto;
+    els.qRow.classList.toggle('cc-on', qauto);
     btn.classList.toggle('cc-on', auto || qauto || itemAuto || shinyAuto);
   }
 
@@ -2942,8 +3008,12 @@
         if (String(d[k]).toLowerCase().includes(q) || String(id) === q) hits.push(id);
         if (hits.length >= 8) break;
       }
-      const label = (id) => (tab === 'shiny' ? (shinyPicks.has(id) ? '✓' : shinyOwned(id) ? T().shOwned : '')
-        : inQueue(id) ? T().dexIn : inDex(id) ? T().dexHeld : NS.Game.S.dex?.[id] ? T().dexLost : '');
+      // A shiny target is the species' best form; the row names it when that is a lower one
+      const label = (id) => {
+        if (tab !== 'shiny') return inQueue(id) ? T().dexIn : inDex(id) ? T().dexHeld : NS.Game.S.dex?.[id] ? T().dexLost : '';
+        const form = shinyFormId(id);
+        return (form !== id ? `→ ${esc(rawName(form))} ` : '') + (shinyPicks.has(form) ? '✓' : shinyOwned(id) ? T().shOwned : '');
+      };
       sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${label(id)}</small></button>`).join('');
       sugEl.hidden = !hits.length;
       hydrate(sugEl);
@@ -2958,7 +3028,7 @@
     sugEl.addEventListener('click', (e) => {
       const b = e.target.closest('[data-add]');
       if (!b) return;
-      if (tab === 'shiny') toggleShinyPick(+b.dataset.add); else addToQueue(+b.dataset.add);
+      if (tab === 'shiny') toggleShinyPick(shinyFormId(+b.dataset.add)); else addToQueue(+b.dataset.add);
       searchEl.value = '';
       show();
     });
@@ -3173,6 +3243,7 @@
     const card = runCard(species, focus);
     if (special(ADV())) return card;
     const now = species.filter((s) => s.on), off = species.filter((s) => !s.on);
+    if (!species.length) return card;
     return card + `<div class="cc-sec"><div class="cc-mons">${now.map((s) => monCell(s, focus.targets)).join('')}</div>
 ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s) => monCell(s, focus.targets)).join('')}</div>` : ''}</div>`;
   }
@@ -3233,20 +3304,17 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   }
 
   function roamHTML() {
-    const t = T(), list = roamList();
+    const t = T(), all = roamList(), list = all.filter((r) => !r.caught);
     const card = runCard(speciesHere(), huntFocus());
-    if (!list.length) return card + `<div class="cc-sec cc-empty">${t.roamNone}</div>`;
+    if (!list.length) return card + `<div class="cc-sec cc-empty">${all.length ? t.roamAllCaught : t.roamNone}</div>`;
     const now = gameNow();
-    // The queue hunts roamers like any other entry; this tab shows where they are and adds them to it
+    // The queue hunts roamers like any other entry; this tab shows where the ones still free are and adds them to it
     const hunting = qauto ? queuePlan().pick?.id : null;
     const rows = list.map((r) => {
-      const reg = r.regions[0] || '', queued = inQueue(r.id), active = hunting === r.id;
-      let line, cls = active ? ' cc-active' : '';
-      if (r.caught) { line = '✓'; cls += ' cc-done'; }
-      else if (!r.at || r.at.until <= now || !Number.isInteger(r.at.ch)) line = t.roamMoving;
-      else line = t.roamAt(placeName(r.at.ch), Math.max(1, Math.ceil((r.at.until - now) / 60000)));
-      const btn = r.caught ? '' : `<button class="cc-radd${queued ? ' cc-in' : ''}" data-rq="${r.id}">${queued ? t.dexIn : t.dexAdd}</button>`;
-      return `<li class="cc-qi cc-ri${cls}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${active ? ' class="cc-hunt"' : ''}>${active ? '▶ ' : ''}${esc(line)}</small></span>${btn}</li>`;
+      const queued = inQueue(r.id), active = hunting === r.id;
+      const line = !r.at || r.at.until <= now || !Number.isInteger(r.at.ch) ? t.roamMoving
+        : t.roamAt(placeName(r.at.ch), Math.max(1, Math.ceil((r.at.until - now) / 60000)));
+      return `<li class="cc-qi cc-ri${active ? ' cc-active' : ''}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${active ? ' class="cc-hunt"' : ''}>${active ? '▶ ' : ''}${esc(line)}</small></span><button class="cc-radd${queued ? ' cc-in' : ''}" data-rq="${r.id}">${queued ? t.dexIn : t.dexAdd}</button></li>`;
     }).join('');
     return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
   }
@@ -3335,6 +3403,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   function shinyHTML() {
     const t = T(), adv = ADV(), card = runCard(speciesHere(), huntFocus());
     if (special(adv)) return card;
+    try { normShinyPicks(); } catch {}
     let f = null;
     try { f = shinyForecast(); } catch {}
     if (!f || !(f.base > 0)) return card + `<div class="cc-sec cc-empty">${t.previewUnknown}</div>`;
@@ -3378,17 +3447,22 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
     }
     const chips = [...shinyPicks].map((id) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}"><span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
-    const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}</div>`;
-    let recRows = '';
+    const autoBtn = shinyPicks.size || shinyAuto ? `<button class="cc-line cc-tog${shinyAuto ? ' cc-on' : ''}" data-act="shauto" aria-pressed="${shinyAuto}" title="${esc(t.shAutoTip(LAND_AHEAD))}"><span>${t.shAuto}</span><span class="cc-switch"><i></i></span></button>` : '';
+    const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}${autoBtn}</div>`;
+    let recBody = `<div class="cc-empty">${t.shRecNone}</div>`;
     try {
-      recRows = shinyRecs().map((r) => {
-        const picked = shinyPicks.has(r.id), lv = r.p >= 0.4 ? 0 : r.p >= 0.15 ? 1 : 2;
+      const all = shinyRecs(), pages = Math.ceil(all.length / SHINY_REC);
+      shinyRecPage = Math.max(0, Math.min(shinyRecPage, pages - 1));
+      const rows = all.slice(shinyRecPage * SHINY_REC, (shinyRecPage + 1) * SHINY_REC).map((r) => {
+        const picked = shinyPicks.has(r.id), lv = r.p >= 0.4 ? 0 : r.p >= 0.15 ? 1 : 2, as = r.id === r.target ? t.shRecSelf : esc(rawName(r.id));
         const via = r.id === r.target ? '' : `<small title="${esc(t.dexVia(rawName(r.id), evolveHow(r.steps), ''))}">${esc(t.shRecVia(rawName(r.id)))}</small>`;
         const diff = `<span class="${['cc-okc', '', 'cc-warn'][lv]}" title="${esc(t.shRecTip)}">${t.shRecCatch(lv, pctText(r.p))}</span>`;
-        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}${shinyOwned(r.target) ? ' · ' + t.shOwned : ''}</small>${via}</span><button class="cc-radd${picked ? ' cc-in' : ''}" data-shpick="${r.id}">${picked ? t.shRecIn : t.shRecAdd}</button></li>`;
+        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}${shinyOwned(r.target) ? ' · ' + t.shOwned : ''}</small>${via}</span><button class="cc-radd${picked ? ' cc-in' : ''}" data-shpick="${r.id}">${picked ? t.shRecIn(as) : t.shRecAdd(as)}</button></li>`;
       }).join('');
+      const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-shrec-page="-1"${shinyRecPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(shinyRecPage + 1, pages)}</span><button class="cc-radd" data-shrec-page="1"${shinyRecPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
+      if (rows) recBody = `<ol class="cc-q">${rows}</ol>${pager}`;
     } catch {}
-    const recs = `<div class="cc-sec"><div class="cc-label"><span>${t.shRecLabel}</span><a class="cc-link" href="${SHINY_GUIDE_URL}" target="_blank" rel="noopener noreferrer" title="${esc(t.shRecSrc)}">${t.shRecFrom} ↗</a></div>${recRows ? `<ol class="cc-q">${recRows}</ol>` : `<div class="cc-empty">${t.shRecNone}</div>`}</div>`;
+    const recs = `<div class="cc-sec"><div class="cc-label"><span>${t.shRecLabel}</span><a class="cc-link" href="${SHINY_GUIDE_URL}" target="_blank" rel="noopener noreferrer" title="${esc(t.shRecSrc)}">${t.shRecFrom} ↗</a></div>${recBody}</div>`;
     let where = '';
     if (n != null) {
       let rows = [];
@@ -3404,8 +3478,8 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     return card + `<div class="cc-sec">${head}</div>` + seq + targets + recs + where + `<div class="cc-note">${t.shRisk}</div>`;
   }
 
-  // Game Corner, read only: nothing here spins or launches. Slots: every bet's next 777 and BAR. Pachinko: the box
-  // prizes ahead.
+  // Game Corner, read only: nothing here spins or launches. Slots: every bet's next 777 and BAR. Pachinko: the items the
+  // middle hole gives next.
   const num = (n) => Math.round(n).toLocaleString('en-US');
   const itemSrc = (id) => { try { return NS.UI.itemSrc(id); } catch { return `assets/items/${id}.png`; } };
   function slotHTML() {
@@ -3413,13 +3487,13 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     let money = 0, coins = 0;
     try { money = Math.max(0, +NS.Game.S.money || 0); } catch {}
     try { coins = Math.max(0, +NS.Game.itemCount('coin') || 0); } catch {}
-    const at = (j, afford) => (j ? `<td${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</td>` : '<td class="cc-dim">—</td>');
-    const rows = SLOT_MULTS.map((m) => {
+    const jack = (cls, label, j, afford) => `<div class="cc-jack"><span class="${cls}">${label}</span>${j ? `<b${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</b><small>${t.slSpins}</small>` : '<b class="cc-dim">—</b>'}</div>`;
+    const cards = SLOT_MULTS.map((m) => {
       const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m));
-      return `<tr><td>×${m}</td><td>${num(bet * m)}</td>${at(f.seven, afford)}${at(f.bar, afford)}<td class="cc-dim">${num(afford)}</td></tr>`;
+      return `<div class="cc-bet${afford ? '' : ' cc-poor'}"><div class="cc-bet-h"><b>×${m}</b><span>${t.slCost(num(bet * m))}</span></div>
+${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}<div class="cc-bet-f">${t.slAfford(num(afford))}</div></div>`;
     }).join('');
-    return `<div class="cc-sec"><div class="cc-label"><span></span><span>${t.slWallet(num(money), num(coins))}</span></div>
-<table class="cc-table"><thead><tr><th>${t.slMult}</th><th>${t.slCost}</th><th>${t.slNext7}</th><th>${t.slNextBar}</th><th>${t.slAfford}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="cc-sec"><div class="cc-label"><span>${t.slWallet(num(money), num(coins))}</span></div><div class="cc-bets" title="${esc(t.slReach)}">${cards}</div></div>`;
   }
   function pachiHTML() {
     const t = T(), f = pachiForecast();
@@ -3428,7 +3502,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const top = f.top.length ? f.top.map((b) => `<div class="cc-kv"><span>${t.pcAt(b.at)}</span><b>${icon(b)}${esc(name(b))}</b></div>`).join('')
       : `<div class="cc-empty">${t.pcNoTop(PACHI_SCAN)}</div>`;
     const cells = f.next.map((b) => `<span class="cc-cell${b.top ? ' cc-top' : b.stone ? ' cc-stone' : ''}" title="${esc(`${t.pcAt(b.at)} · ${name(b)}`)}">${icon(b)}<small>${b.at}</small></span>`).join('');
-    return `<div class="cc-sec"><div class="cc-label"><span>${t.pcTop}</span><span>${t.pcCounts(num(f.shots), num(f.boxes))}</span></div>${top}</div>
+    return `<div class="cc-sec"><div class="cc-label" title="${esc(t.pcTip)}"><span>${t.pcTop}</span><span>${t.pcCounts(num(f.shots), num(f.boxes))}</span></div>${top}</div>
 <div class="cc-sec"><div class="cc-label"><span>${t.pcNext(f.next.length)}</span></div><div class="cc-grid">${cells}</div></div>`;
   }
   function casinoHTML() {

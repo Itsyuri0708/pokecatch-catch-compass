@@ -26,7 +26,7 @@ A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Ca
 &nbsp;
 <img src="docs/queue-en.png" width="260" alt="Queue tab: Pikachu queued and catchable in Boulder Badge, the run's target steps marked">
 &nbsp;
-<img src="docs/casino-en.png" width="260" alt="Casino tab: for every slot bet on 5 lines, the cost per spin and the spins to the next 777 and BAR">
+<img src="docs/casino-en.png" width="260" alt="Casino tab: a card for every slot bet on 5 lines with the cost per spin, the spins to the next 777 and BAR, and how many spins your money covers">
 
 <sub>Chapter targets, the catch queue, and the slot sequence of every bet.</sub>
 
@@ -38,7 +38,7 @@ A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Ca
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. Click **[Install PokeCatch Tools](https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js)** and confirm in the page your manager opens.
-3. Open or refresh [Poke'Catch](https://pokecatch-online.app/). A Poké Ball button appears in the bottom-right corner; click it to open the panel.
+3. Open or refresh [Poke'Catch](https://pokecatch-online.app/). A Poké Ball button appears in the bottom-right corner; click it to open the panel. Drag the button, or the panel by its header, to move them; both stay inside the window.
 
 Your manager keeps the script up to date. What changed in each version is on the [Releases](https://github.com/SeaL773/pokecatch-catch-compass/releases) page.
 
@@ -55,10 +55,10 @@ Your manager keeps the script up to date. What changed in each version is on the
 | **Chapter** | What this chapter spawns right now. Click Pokémon to make them replay targets. |
 | **Queue** | Your catch list in priority order, and where each one can be caught now. |
 | **Dex** | The whole Pokédex: filter, search, see how to get each species, and queue what is missing. |
-| **Roam** | Your roaming legendaries: the chapter each one is in and when it moves. |
+| **Roam** | The roaming legendaries you have not caught: the chapter each one is in and when it moves. |
 | **Shiny** | The next wild shiny: when it comes and which step it lands on. |
 | **Eggs** | The next daycare eggs: parent, species, and which ones are shiny. |
-| **Casino** | Slot results for every bet, and the prizes in the pachinko boxes ahead. |
+| **Casino** | Slot results for every bet, and what the pachinko's middle hole gives next. |
 
 **Chapter**, **Queue**, **Roam** and **Shiny** start with a card for the current run: chapter, step, time and weather, with target steps and the replay point marked on the route. Below it, the **Encounter preview** lists the wild and static encounters ahead with their levels. **Known** entries are already generated or fixed; **Expected** ones are calculated from the current time, weather, Pokédex and active encounter berries, and recalculated when those change. Random evolution stages show percentages.
 
@@ -151,10 +151,10 @@ Every wild battle in a chapter run takes the save's next wild-battle number; roa
 - **Next wild shiny:** how many wild battles away, its battle number, and when at the pace this page saw over the last hour.
 - **Shinies ahead:** the next three shinies at the base rate and, between them, every battle the strongest shiny berry makes shiny. Those battles are shiny only while the berry is active, and the row says when to eat one: the active berry lasts until then, one eaten now covers it, or after which battle to eat one, from the recent pace with a tenth to spare. Another of the same berry adds its time to the active one. Runs of ordinary battles fold into one line.
 - **The ball:** the capture chance that battle's ball needs. It holds when the species' chance (the game's capture rate times an active capture berry) is higher; the kind of ball makes no difference.
-- **Recommended shinies:** the ranking of the [PokeCatch Online guide's shiny priority page](https://eeeeeeeedison.github.io/pokecatch-online-guide/guide/shiny-priority) by EEEEEEEEdison, in its order and with its combined score, embedded as of its commit 7c6b083. The tab lists the first ten you can meet on a route in your opened regions, where steering lands shinies, either as the species itself or as a lower form you catch and evolve. Each row gives the guide's rank and score, then the capture difficulty: the chance the one ball holds, easy from 40%, hard under 15%. For a lower form it names the one to catch; hover for how it evolves. **+ Target** adds that form as a shiny target.
+- **Recommended shinies:** the ranking of the [PokeCatch Online guide's shiny priority page](https://eeeeeeeedison.github.io/pokecatch-online-guide/guide/shiny-priority) by EEEEEEEEdison, in its order and with its combined score, embedded as of its commit 7c6b083. The tab pages through the guide's first 100, ten at a time, keeping those you can meet on a route in your opened regions, where steering lands shinies, either as the species itself or as a lower form you catch and evolve. Each row gives the guide's rank and score, then the capture difficulty: the chance the one ball holds, easy from 40%, hard under 15%. For a lower form it names the one to catch; hover for how it evolves. The button adds that form as a shiny target and names it: **+ Oddish** on the Vileplume row, **+ Target** when the species itself is the one.
 - **Where it lands:** a fresh run numbers its wild battles in step order, so a restart or chapter switch decides which step the shiny falls on. The tab lists those steps, the species each one draws and, for your targets, whether the ball holds.
 
-Add shiny targets with the search box. With **Steer shinies to the targets** on and the game's auto capture on, once the next shiny is at most 40 wild battles away, the script keeps the current run if the shiny lands on a target there, or restarts or switches chapters so a fresh run puts it on the step that gives a target most often. A shiny battle of another species is left, which hands its number to the next wild battle. It makes at most 10 moves for one shiny, and a target caught shiny drops off the list. Moves use the map's own buttons with the usual 1.5–4 second delay; other automation waits meanwhile.
+Add shiny targets with the search box or a recommendation. Either adds the species' best form: of the species and the lower forms that evolve into it, the one met on a route whose single ball lands most often. The search row names it, such as Vileplume → Oddish, and a target from an earlier version that no route gives moves to it. Under the targets, **Go catch it when a shiny is near** turns steering on. With it and the game's auto capture on, once the next shiny is at most 40 wild battles away, the script keeps the current run if the shiny lands on a target there, or restarts or switches chapters so a fresh run puts it on the step that gives a target most often. A shiny battle of another species is left, which hands its number to the next wild battle. It makes at most 10 moves for one shiny, and a target caught shiny drops off the list. Moves use the map's own buttons with the usual 1.5–4 second delay; other automation waits meanwhile.
 
 Steering restarts or switches chapters repeatedly around one battle, and every caught Pokémon keeps its battle number in the save. Whether the server analyses such patterns is not visible from the client.
 
@@ -174,9 +174,9 @@ The **Casino** tab only reads: it never spins, launches or exchanges anything.
 
 **Slots.** The game always plays all five lines: its line tier starts at 3 and no control in the game changes it. Each bet (×1 to ×250) has its own spin count, shared by every Game Corner. A spin's three reels stop at `fixedRoll('slot', '<bet>x3:<count>', reel)`, so each of the 6 sequences is fixed for your trainer and moves on only when you spin at that bet. A spin costs 2,500 × the bet in money and pays its points × the bet in coins.
 
-The table lists each bet's cost, the spins to its next 777 and BAR on any of the five lines (green when your money reaches that far), and how many spins your money covers.
+Each bet gets a card: its cost per spin, the spins to its next 777 and BAR on any of the five lines (green when your money reaches that far), and how many spins your money covers. A bet your money cannot spin once is dimmed.
 
-**Pachinko.** A ball that drops into a cup opens a box, and box n always holds the prize `fixedRoll('mys', n)` draws from the game's prize table, whichever ball got there. A stone is picked among the stones the shop sells, and an Exp. Candy steps down to the largest one the shop sells. The tab lists the valuable boxes (Rare Candy, Exp. Candy XL, Starf and Belue Berries) among the next 400, and the next 30 boxes. Which ball finds a cup, and what the holes at the bottom give, is the ball's physics (`Math.random`), so shots are not forecast. The game rolls a shot by its number only to settle balls that a page reload interrupted.
+**Pachinko.** Every ball ends in a slot, and the hole in the middle sometimes keeps one and gives an item: the nth ball it keeps always gives the item `fixedRoll('mys', n)` draws from the game's prize table, whichever ball it was. A stone is picked among the stones the shop sells, and an Exp. Candy steps down to the largest one the shop sells. Counting from now, the tab lists the valuable items (Rare Candy, Exp. Candy XL, Starf and Belue Berries) among the next 400 balls the hole keeps, and what the next 30 give. Which ball the hole keeps, and which slot each ball ends in, is the ball's physics (`Math.random`), so shots are not forecast. The game rolls a shot by its number only to settle balls that a page reload interrupted.
 
 ## Automation
 
@@ -187,7 +187,7 @@ Every switch is off until you turn it on.
 | **Replay the chapter after the targets** | Chapter | Replays once the run passes the last target step. Turns itself off when a target is caught. |
 | **Replay the chapter after its item steps** | Chapter | Replays after the last item step. Turning one of these two on turns the other off. |
 | **Hunt the queue automatically** | Queue | Goes to the best chapter for the first catchable entry, replays until it is caught, then takes the next. |
-| **Steer shinies to the targets** | Shiny | Keeps or moves the run so the next wild shiny lands on a target. |
+| **Go catch it when a shiny is near** | Shiny, under the targets | Keeps or moves the run so the next wild shiny lands on a target. |
 
 - **Timing.** Each move waits a random 1.5–4 seconds and happens on any screen while the game is not paused or catching up. After the last target or item step, the run plays a random **N–M** more steps, set at the bottom of the panel; an empty run skips them.
 - **Same controls.** On the Adventure screen, moves use the map's own button handlers; on other screens they make the same chapter or zone call without changing screens.
