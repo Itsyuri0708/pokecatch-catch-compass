@@ -26,7 +26,7 @@ A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Ca
 &nbsp;
 <img src="docs/queue-en.png" width="260" alt="Queue tab: Pikachu queued and catchable in Boulder Badge, the run's target steps marked">
 &nbsp;
-<img src="docs/casino-en.png" width="260" alt="Casino tab: a card for every slot bet on 5 lines with the cost per spin, the spins to the next 777 and BAR, and how many spins your money covers">
+<img src="docs/casino-en.png" width="260" alt="Casino tab: a card for every slot bet on 5 lines with the cost per spin, the spins to the next 777, BAR and small win, and how many spins your money covers">
 
 <sub>Chapter targets, the catch queue, and the slot sequence of every bet.</sub>
 
@@ -36,9 +36,9 @@ A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Ca
 
 ## Install
 
-1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
+1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/). On a phone, use a browser that runs one, such as Firefox for Android.
 2. Click **[Install PokeCatch Tools](https://raw.githubusercontent.com/SeaL773/pokecatch-catch-compass/main/pokecatch-catch-compass.user.js)** and confirm in the page your manager opens.
-3. Open or refresh [Poke'Catch](https://pokecatch-online.app/). A Poké Ball button appears in the bottom-right corner; click it to open the panel. Drag the button, or the panel by its header, to move them; both stay inside the window.
+3. Open or refresh [Poke'Catch](https://pokecatch-online.app/). A Poké Ball button appears in the bottom-right corner; click it to open the panel. Drag the button, or the panel by its header, to move them; both stay inside the window. On a phone, where the game's menu is a bar along the bottom, the button sits just above that bar and the panel fills the width above the button; opening a Pokémon's card from the Dex tab hides the panel.
 
 Your manager keeps the script up to date. What changed in each version is on the [Releases](https://github.com/SeaL773/pokecatch-catch-compass/releases) page.
 
@@ -174,7 +174,7 @@ The **Casino** tab only reads: it never spins, launches or exchanges anything.
 
 **Slots.** The game always plays all five lines: its line tier starts at 3 and no control in the game changes it. Each bet (×1 to ×250) has its own spin count, shared by every Game Corner. A spin's three reels stop at `fixedRoll('slot', '<bet>x3:<count>', reel)`, so each of the 6 sequences is fixed for your trainer and moves on only when you spin at that bet. A spin costs 2,500 × the bet in money and pays its points × the bet in coins.
 
-Each bet gets a card: its cost per spin, the spins to its next 777 and BAR on any of the five lines (green when your money reaches that far), and how many spins your money covers. A bet your money cannot spin once is dimmed.
+Each bet gets a card: its cost per spin; the spins to its next 777 and BAR on any of the five lines; the spins to its next small win, a spin that pays without either (three of a kind on a line, or two berries or two Shellder starting one), with the coins it pays at that bet; and how many spins your money covers. A count is green when your money reaches that far, and a bet your money cannot spin once is dimmed.
 
 **Pachinko.** Every ball ends in a slot, and the hole in the middle sometimes keeps one and gives an item: the nth ball it keeps always gives the item `fixedRoll('mys', n)` draws from the game's prize table, whichever ball it was. A stone is picked among the stones the shop sells, and an Exp. Candy steps down to the largest one the shop sells. Counting from now, the tab lists the valuable items (Rare Candy, Exp. Candy XL, Starf and Belue Berries) among the next 400 balls the hole keeps, and what the next 30 give. Which ball the hole keeps, and which slot each ball ends in, is the ball's physics (`Math.random`), so shots are not forecast. The game rolls a shot by its number only to settle balls that a page reload interrupted.
 

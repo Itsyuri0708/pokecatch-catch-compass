@@ -1548,9 +1548,10 @@ test('names: language files are fetched only from the game origin, even when cac
 });
 
 // ---------- Game Corner ----------
-// Reel stops (by reel) for five outcomes; worked out by hand from the reel strips: lose shows no line on any of the
-// five lines, seven and bar fill their middle line only, sevenTop the top line only, topBerries a top line of berries
-const SLOT_STOPS = { lose: [2, 5, 0], seven: [9, 1, 0], bar: [4, 8, 5], sevenTop: [0, 2, 1], topBerries: [1, 4, 0] };
+// Reel stops (by reel) for each outcome; worked out by hand from the reel strips: lose pays on none of the five lines,
+// seven and bar fill their middle line only, sevenTop the top line only, topBerries starts the top line with two
+// berries, pikas fills the middle line with Pikachu, kokis starts the middle line with two Shellder
+const SLOT_STOPS = { lose: [2, 5, 0], seven: [9, 1, 0], bar: [4, 8, 5], sevenTop: [0, 2, 1], topBerries: [1, 4, 0], pikas: [3, 5, 4], kokis: [2, 2, 1] };
 function slotGame(plans) {
   const g = game();
   g.state.casino = { n: { sq: { '50x3': 7 } } };
@@ -1562,12 +1563,12 @@ function slotGame(plans) {
   };
   return g;
 }
-test('slots: each bet reads its own count and sequence; jackpots count from the next spin', () => {
-  const g = slotGame({ '50x3': { 9: 'bar', 11: 'seven' } });
+test('slots: each bet reads its own count and sequence; jackpots and the next small win count from the next spin', () => {
+  const g = slotGame({ '50x3': { 8: 'topBerries', 9: 'bar', 11: 'seven' } });
   const before = JSON.stringify(g.state);
   const f = g.run('slotForecast("50x3")');
   assert.equal(f.from, 7);
-  assert.deepEqual([{ ...f.bar }, { ...f.seven }], [{ at: 3 }, { at: 5 }]);
+  assert.deepEqual([{ ...f.bar }, { ...f.seven }, { ...f.small }], [{ at: 3 }, { at: 5 }, { at: 2, pay: 2 }]);
   assert.deepEqual(g.rolls.slice(0, 3), [['slot', '50x3:7', 0], ['slot', '50x3:7', 1], ['slot', '50x3:7', 2]]);
   assert.ok(g.rolls.every(([key, n]) => key === 'slot' && /^50x3:\d+$/.test(n)));
   // Kept until the count moves; then it starts from the new count
@@ -1578,14 +1579,16 @@ test('slots: each bet reads its own count and sequence; jackpots count from the 
   const later = g.run('slotForecast("50x3")');
   assert.deepEqual({ ...later.seven }, { at: 2 });
   assert.equal(later.bar, null);   // none within the scan bound
+  assert.equal(later.small, null);   // the 777 spin is no small win
   // Every bet plays tier 3; another bet has its own count, from 0 when the save has none
   assert.equal(g.run('slotKey(250)'), '250x3');
   assert.equal(g.run('slotForecast(slotKey(5)).from'), 0);
   assert.equal(JSON.stringify(g.state), before.replace('"50x3":7', '"50x3":10'));
 });
-test('slots: a 777 or BAR on any of the five lines counts, a line of berries does not', () => {
-  const g = slotGame({ '1x3': { 0: 'sevenTop', 1: 'topBerries', 2: 'bar' } });
-  assert.deepEqual([0, 1, 2].map((i) => { const s = g.run(`slotSpin("1x3", ${i})`); return [s.seven, s.bar]; }), [[true, false], [false, false], [false, true]]);
+test('slots: a 777 or BAR on any of the five lines counts; a spin pays each line of three, or of two berries or Shellder starting it', () => {
+  const g = slotGame({ '1x3': { 0: 'sevenTop', 1: 'topBerries', 2: 'bar', 3: 'pikas', 4: 'kokis' } });
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => { const s = g.run(`slotSpin("1x3", ${i})`); return [s.seven, s.bar, s.pay]; }),
+    [[true, false, 220], [false, false, 2], [false, true, 66], [false, false, 15], [false, false, 1], [false, false, 0]]);
 });
 test('pachinko: box prizes follow the box count, the shop\'s stones and its largest candy', () => {
   const g = game();
