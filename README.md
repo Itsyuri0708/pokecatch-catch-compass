@@ -90,7 +90,7 @@ The preview only reads: it takes no encounter number, starts no battle and write
 
 ### Chapter targets
 
-Click Pokémon on **Chapter** to make them targets. Green dots and faded icons follow the game's current-ownership Pokédex. Pokémon that need another time or weather sit in a second row, and species only a phenomenon gives carry its icon. With **Replay the chapter after the targets** on, the run replays once it passes the last target step; **Replay the chapter after step N** replays after a set step instead, targets or not. See [Automation](#automation).
+Click Pokémon on **Chapter** to make them targets. Green dots and faded icons follow the game's current-ownership Pokédex; during a separated expedition only the Pokémon on the side you play count. Pokémon that need another time or weather sit in a second row, and species only a phenomenon gives carry its icon. With **Replay the chapter after the targets** on, the run replays once it passes the last target step; **Replay the chapter after step N** replays after a set step instead, targets or not. See [Automation](#automation).
 
 ### The queue
 
@@ -110,7 +110,7 @@ When a new chapter unlocks, queue everything there you have not caught and turn 
 
 **Dex** shows the national Pokédex by default, or the current region, all opened regions, or any single region (unopened ones for browsing only). Filter by status (all, missing, owned, no longer owned, never registered), search by name or number, narrow by type, and include alternate forms. Expand a row for its sources, or click it to open the game's Pokédex card.
 
-Ownership follows the game's own check (`Game.inDex`), which counts the daycare, the underground and pending trades. A lower form lost to evolution shows as **No longer owned** and can be hunted again.
+Ownership follows the game's own check (`Game.inDex`), which counts the daycare, the underground and pending trades. A lower form lost to evolution shows as **No longer owned** and can be hunted again. During a separated expedition, until the new region's league joins your two PCs, the game keeps the Pokémon of each side apart, and its auto capture catches a species again on the side that has none. The queue does the same: a Pokémon held only on the other side counts as missing where the queue hunts it (the current region when it is met there), shows **In your other PC**, and can be queued.
 
 **Queue N huntable species** adds every missing entry in the filtered list that has a source the queue can hunt: a route or phenomenon in an unlocked chapter, a fixed encounter in an unlocked chapter, a legend zone in an opened region, or an uncaught roamer. It sorts the queue like any addition and does not turn on automation.
 

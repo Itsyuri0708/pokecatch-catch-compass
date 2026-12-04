@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      4.1.0
+// @version      4.1.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '4.1.0';
+  window.__pcTools = '4.1.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -157,7 +157,7 @@
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`,
       dexAdd: '＋ 加入队列', dexAddBase: '＋ 加入低阶', dexIn: '✓ 已在队列', drag: '拖动排序',
       dexScope: '图鉴范围', dexNational: '全国图鉴', dexCurrent: '当前地区', dexOpen: '已开放地区', dexLocked: '未开放', dexFilter: '收录状态',
-      dexAll: '全部', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录',
+      dexAll: '全部', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录', dexApart: '在另一台电脑',
       dexType: '属性', dexAllTypes: '全部属性', dexForms: '形态', dexFormsTip: '也列出其他形态', dexSearch: '搜名字或编号',
       dexSummary: (own, all, n) => `已拥有 ${own}/${all} · 列出 ${n} 种`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
       dexTip: '缺失的才能加入队列；升级进化的改抓低阶。赠送、化石、交换等途径只列出来',
@@ -275,7 +275,7 @@
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`,
       dexAdd: '+ Add to queue', dexAddBase: '+ Queue lower form', dexIn: '✓ In queue', drag: 'Drag to reorder',
       dexScope: 'Pokédex scope', dexNational: 'National Pokédex', dexCurrent: 'Current region', dexOpen: 'Opened regions', dexLocked: 'not open', dexFilter: 'Status',
-      dexAll: 'All', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered',
+      dexAll: 'All', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered', dexApart: 'In your other PC',
       dexType: 'Type', dexAllTypes: 'All types', dexForms: 'Forms', dexFormsTip: 'List other forms too', dexSearch: 'Search a name or number',
       dexSummary: (own, all, n) => `Owned ${own}/${all} · ${n} listed`, dexBulk: (n) => `Queue ${n} huntable species`,
       dexTip: 'Only missing species can be queued; level-up evolutions hunt the lower form. Gifts, fossils and trades are listed only',
@@ -424,6 +424,23 @@
   // The live Pokédex requires current ownership; regional capture records are historical and survive evolution.
   const regionOfCh = (ch) => { try { return NS.STORY.regionOf(ch)?.key || null; } catch { return null; } };
   const curRegion = () => regionOfCh(ADV().chapter);
+  // Held where it can be used. Until a new region's league joins its PC to the one before (S.link), the game keeps the
+  // Pokémon of the two sides apart, and its auto capture catches a species again on the side without one; so does the
+  // queue. `where`: the region, or a function of the species giving it, read only during such an expedition. Without
+  // one this is inDex. The sides are read again after 300 ms, as the game rereads its own collection.
+  let sideHeld = { at: 0, sets: new Map() };
+  function ownedIn(id, where = curRegion) {
+    if (!inDex(id)) return false;
+    try {
+      const G = NS.Game;
+      if (!G.S.link) return true;
+      const reg = typeof where === 'function' ? where(id) : where, side = G.groupOf(reg);
+      if (Date.now() - sideHeld.at > 300) sideHeld = { at: Date.now(), sets: new Map() };
+      let ids = sideHeld.sets.get(side);
+      if (!ids) sideHeld.sets.set(side, (ids = new Set(G.collection(reg).map((m) => m.id))));
+      return ids.has(id);
+    } catch { return true; }
+  }
   const regionName = (reg) => tr(NS.STORY.REGIONS?.find((r) => r.key === reg)?.name || reg || '');
   // A region you can enter from the game's map: its first chapter unlocked and the region opened
   const regionOpen = (reg) => { if (reg === curRegion()) return true; try { return !!NS.STORY.regionUnlocked(reg, ADV()); } catch { return false; } };
@@ -433,7 +450,7 @@
     return ch;
   }
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
-  const caughtHere = (id) => inDex(id);
+  const caughtHere = (id) => ownedIn(id);
   // ---------- Berry buffs (game v0.5.21) ----------
   // The game keeps one buff per family in S.buffs[family] = { key, until, side }, working while `until` is ahead of its
   // clock. One eaten on the side an unfinished link leaves from (side "from") does nothing in the region the link
@@ -1003,9 +1020,10 @@
     queue = queue.map((e) => (typeof e === 'object' ? e : { id: +e, reg }));
     saveQueue();
   }
-  // Ordinary species follow the live game Pokédex, not historical capture stamps. Lost forms become pending again.
+  // Ordinary species follow the live game Pokédex, not historical capture stamps, on the side of the entry's region
+  // during an expedition (ownedIn). Lost forms become pending again.
   // A roamer can only be caught once; never try to recatch one that was released.
-  const isDone = (e) => (isRoamer(e.id) ? roamInfo(e.id).caught : inDex(e.id));
+  const isDone = (e) => (isRoamer(e.id) ? roamInfo(e.id).caught : ownedIn(e.id, e.reg));
   const inQueue = (id) => queue.some((e) => e.id === id);
   // Prefer the current region when it has a source; otherwise use the best open-region source.
   // A roamer and a legend zone's Pokémon always belong to their own region.
@@ -1063,14 +1081,14 @@
     const time = NS.CONFIG?.TIME_EVOLUTIONS?.[s.to];
     return (s.item ? itemName(s.item) : `Lv ${s.level}`) + (time ? ' ' + cond(time).icon : '') + (s.party ? ' + ' + rawName(s.party) : '');
   }).join(' → ');
-  // The nearest lower form held now, which can evolve before the queue brings another
-  function ownedLower(id) {
-    for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) if (inDex(link.from)) return link.from;
+  // The nearest lower form held now on the side of a region, which can evolve before the queue brings another
+  function ownedLower(id, reg) {
+    for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) if (ownedIn(link.from, reg)) return link.from;
     return null;
   }
   // The form the queue hunts for a species: the lower form the same rule reaches it from, or the species itself when it
-  // is caught, a roamer or has no such lower form
-  const queueId = (id) => (isRoamer(id) || isDone({ id }) ? id : evolvePlan(id, hasSource(id))?.from ?? id);
+  // is held where the queue hunts it, a roamer or has no such lower form
+  const queueId = (id) => (isRoamer(id) || ownedIn(id, queueReg) ? id : evolvePlan(id, hasSource(id))?.from ?? id);
   // ---------- Pokédex ----------
   // The national species in the game's regional Pokédex ranges, in its order. A form (Unown's letters, regional forms,
   // event Pokémon) belongs to its base species and is listed only with the forms switch. Ownership comes from the game's
@@ -1114,15 +1132,16 @@
     try { name = rawName(mon.id); } catch {}
     return [name, mon.name, mon.key].some((s) => s && fold(s).includes(f));
   }
-  // The rows the scope, type, status and search keep; registered means the species was ever in the game's Pokédex
+  // The rows the scope, type, status and search keep; registered means the species was ever in the game's Pokédex, held
+  // that the game counts one owned, and owned that one is held where the queue hunts it (apart: only on the other side)
   function dexList() {
     const S = NS.Game.S, rows = [];
     for (const mon of dexSpecies()) {
       const id = mon.id;
       if (dexType !== 'all' && !(mon.types || NS.Game.DEX?.[id]?.types || []).includes(dexType)) continue;
-      const owned = inDex(id), registered = !!S.dex?.[id], lost = registered && !owned;
+      const owned = ownedIn(id, queueReg), held = owned || inDex(id), registered = !!S.dex?.[id], lost = registered && !held, apart = held && !owned;
       if (dexFilter === 'owned' ? !owned : dexFilter === 'missing' ? owned : dexFilter === 'lost' ? !lost : dexFilter === 'never' ? registered : false) continue;
-      if (dexMatch(mon)) rows.push({ id, mon, owned, registered, lost });
+      if (dexMatch(mon)) rows.push({ id, mon, owned, registered, lost, apart });
     }
     return rows;
   }
@@ -2626,7 +2645,7 @@
     const counts = new Map();
     for (const mm of S.mons) if (mm) counts.set(mm.id, (counts.get(mm.id) || 0) + 1);
     for (const [k, w] of watch) {
-      const now = { n: counts.get(w.id) || 0, dex: regCaught(w.id, w.reg), owned: inDex(w.id) };
+      const now = { n: counts.get(w.id) || 0, dex: regCaught(w.id, w.reg), owned: ownedIn(w.id, w.reg) };
       const prev = catchBase.get(k);
       catchBase.set(k, now);
       if (prev && ((w.queued && now.owned && !prev.owned) || (now.dex && !prev.dex) || (w.reg === here && now.n > prev.n))) onCaught(w.id, w.queued, w.pick);
@@ -3514,7 +3533,7 @@
       }
       // A shiny target is the species' best form; the row names it when that is a lower one
       const label = (id) => {
-        if (tab !== 'shiny') return inQueue(id) ? T().dexIn : inDex(id) ? T().dexHeld : NS.Game.S.dex?.[id] ? T().dexLost : '';
+        if (tab !== 'shiny') return inQueue(id) ? T().dexIn : ownedIn(id, queueReg) ? T().dexHeld : inDex(id) ? T().dexApart : NS.Game.S.dex?.[id] ? T().dexLost : '';
         const form = shinyFormId(id);
         return (form !== id ? `→ ${esc(rawName(form))} ` : '') + (shinyPicks.has(form) ? '✓' : shinyOwned(id) ? T().shOwned : '');
       };
@@ -3648,7 +3667,7 @@
     const tgt = targets.has(s.id), got = caughtHere(s.id);
     const w = !s.on && s.when.size ? [...s.when].map((k) => cond(k).icon).join('') : '';
     const ph = s.ph ? ` · ${T().phenom} · ${T().phKinds[s.ph] || s.ph} · ${T().rare}` : s.st ? ` · ${T().types.static}` : '';
-    const tip = `${nameOf(s.id)} · ${got ? T().caught : T().uncaught}${ph}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
+    const tip = `${nameOf(s.id)} · ${got ? T().caught : inDex(s.id) ? T().dexApart : T().uncaught}${ph}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
     return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${phIcon(s.ph, 'cc-ph')}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
   };
 
@@ -3879,7 +3898,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   // A row's source in one line: the lower form to evolve, its roaming or legend zone state, its best spot or another method
   function dexSourceText(r) {
     const t = T();
-    if (r.plan) { const own = ownedLower(r.id); return t.dexVia(rawName(r.plan.from), evolveHow(r.plan.steps), own != null ? rawName(own) : ''); }
+    if (r.plan) { const own = ownedLower(r.id, r.reg); return t.dexVia(rawName(r.plan.from), evolveHow(r.plan.steps), own != null ? rawName(own) : ''); }
     if (r.roamerCaught) return t.dexRoamDone;
     if (r.zone) return `${t.dexZone(zoneName(r.zone.zone))} · ${zoneStateText(r.zone, r.id)}`;
     if (r.spot) return spotText(r.spot);
@@ -3909,7 +3928,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const t = T(), open = dexOpen === r.id;
     const add = r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : '';
     const more = open ? `<div class="cc-dexmore">${dexMore(r).map((s) => `<span>${esc(s)}</span>`).join('')}<button class="cc-radd" data-dex-card="${r.id}">${t.dexCard}</button></div>` : '';
-    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${dexBase(r.mon)} ${esc(dexName(r.mon))}${r.owned ? ' <span class="cc-ok">✓</span>' : r.lost ? ` <span class="cc-dim">${t.dexLost}</span>` : ''}</b><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
+    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${dexBase(r.mon)} ${esc(dexName(r.mon))}${r.owned ? ' <span class="cc-ok">✓</span>' : r.apart ? ` <span class="cc-dim">${t.dexApart}</span>` : r.lost ? ` <span class="cc-dim">${t.dexLost}</span>` : ''}</b><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
   }
   function dexHTML() {
     const t = T(), rows = dexList(), pages = Math.max(1, Math.ceil(rows.length / DEX_PAGE));
@@ -3917,7 +3936,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const page = rows.slice(dexPage * DEX_PAGE, (dexPage + 1) * DEX_PAGE);
     // Sources take a lookup each: the rows on this page, and every missing row for the counts and the bulk button
     for (const r of rows) if (!r.owned || page.includes(r)) Object.assign(r, dexSource(r.id, r.owned));
-    const scope = dexSpecies(), own = scope.filter((m) => inDex(m.id)).length, missing = rows.filter((r) => !r.owned);
+    const scope = dexSpecies(), own = scope.filter((m) => ownedIn(m.id, queueReg)).length, missing = rows.filter((r) => !r.owned);
     const addable = new Set(missing.filter((r) => r.add != null && !r.queued).map((r) => r.add)).size;
     const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
     return `<div class="cc-sec"><b title="${esc(t.dexTip)}">${t.dexSummary(own, scope.length, rows.length)}</b><div class="cc-sub"><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div></div><div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;

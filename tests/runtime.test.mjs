@@ -651,6 +651,28 @@ test('Pokédex: use the game ownership result for Pokémon outside the box and n
   assert.equal(g.run('dexFilter="missing"; dexEntries().find(r => r.id===243).huntable'), false);
   g.run('enqueue([243])'); assert.equal(g.run('pendingQueue().length'), 0);
 });
+test('Pokédex: during a separated expedition a species held only on the other side counts as missing where the queue hunts it', () => {
+  const g = dexGame(), G = g.ns.Game; g.adv.chapter = 2; g.run('dexScope = "open"');
+  // The game's split until Johto's league: what was caught before stays on the Kanto side, as its collection returns it
+  g.state.link = { from: 'kanto', to: 'johto', side: 'to' };
+  G.groupOf = (reg) => (reg === 'johto' ? 'to' : 'from');
+  G.collection = (reg) => g.state.mons.filter((m) => G.groupOf(m.reg) === G.groupOf(reg));
+  const row = (id) => JSON.parse(g.run(`JSON.stringify(dexEntries().filter(r => r.id === ${id}).map(r => [r.owned, r.apart, r.lost, r.add]))`));
+  // Held only in Kanto and met in Johto: missing there, so it is queued and hunted, and not caught on the chapter
+  g.catchMon(333, 'kanto');
+  assert.deepEqual(row(333), [[false, true, false, 333]]);
+  assert.equal(g.run('caughtHere(333)'), false);
+  assert.equal(g.run('enqueue([333])'), 1); assert.equal(g.run('queuePlan().pick.id'), 333);
+  // Caught in Johto, the entry is done (the sides are read again after 300 ms)
+  g.catchMon(333, 'johto'); g.run('sideHeld.at = 0');
+  assert.equal(g.run('pendingQueue().length'), 0); assert.deepEqual(row(333), [[true, false, false, null]]);
+  // The side is the one of the region the queue hunts it in: Bulbasaur, held only in Johto, is hunted in Kanto
+  g.catchMon(1, 'johto'); g.run('sideHeld.at = 0');
+  assert.deepEqual(row(1), [[false, true, false, 1]]);
+  // Without an expedition every Pokémon counts
+  g.state.link = null;
+  assert.deepEqual(row(1), [[true, false, false, null]]);
+});
 // Caterpie (10) -> Metapod (11, Lv 7) -> Butterfree (12, Lv 10); Pichu (172) -> Pikachu (25) -> Raichu (26) need items.
 // Kanto's cave gives Caterpie, a rare wild Metapod and Pikachu; Pichu comes only from Johto.
 function evoGame() {
