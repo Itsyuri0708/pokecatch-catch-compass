@@ -1301,6 +1301,57 @@ test('shiny: the active shiny berry decides the next number, and a wild battle o
   assert.equal(g.run('wildAfterMove()'), 99);
   g.state.wildN = 101; assert.equal(g.run('wildAfterMove()'), 101);
 });
+// 103 is shiny only under the shiny berry's doubled rate, 110 at the base rate. The berry switch clicks the berry's cell in
+// the game's Consumables box; here a click either eats (the game sets the buff) or is not taken.
+function berryGame({ wildN, eats }) {
+  const g = shinyGame({ wildN, shiny: [], stored: { 'cc-shinyAuto': 'false', 'cc-berryAuto': 'true' } });
+  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? ({ 103: 0.015, 110: 0.005 })[n] ?? 0.9 : 0.4);
+  g.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
+  const clicks = [];
+  let have = 2;
+  g.ns.Game.itemCount = (key) => (key === 'starf' ? have : 0);
+  g.document.querySelector = (sel) => (sel !== '#bag-panel .bag-cell[data-k="starf"]' ? null : { click: () => {
+    clicks.push(g.state.wildN);
+    if (eats) { have--; g.state.buffs.shiny = { key: 'starf', until: Date.now() + 3600e3 }; }
+  } });
+  const berry = () => { g.run('tick()'); return JSON.parse(g.run('JSON.stringify(berryState)')); };
+  const pace = (n) => g.run(`paceLog.splice(0, paceLog.length, { t: Date.now() - 3600e3, n: ${n - 10} }, { t: Date.now(), n: ${n} })`);
+  return { ...g, clicks, berry, pace, setHave: (n) => { have = n; } };
+}
+test('shiny berry: with no pace yet, eats within 5 battles of the battle only the berry makes shiny, then holds while it lasts', () => {
+  const g = berryGame({ wildN: 90, eats: true });
+  assert.deepEqual(g.berry(), { k: 'at', n: 98 });
+  assert.equal(g.timers.size, 0);
+  g.state.wildN = 98;
+  assert.deepEqual(g.berry(), { k: 'soon', n: 103 });
+  g.fire();
+  assert.deepEqual(g.clicks, [98]);
+  assert.deepEqual(g.berry(), { k: 'lasts', n: 103 });
+  assert.equal(g.timers.size, 0);
+  // Without a berry left nothing is clicked
+  delete g.state.buffs.shiny; g.setHave(0);
+  assert.deepEqual(g.berry(), { k: 'none', n: 103 });
+  assert.equal(g.timers.size, 0);
+});
+test('shiny berry: at the recent pace, tops up a berry that runs out first, drops a click no longer due, stops after two clicks not taken', () => {
+  const g = berryGame({ wildN: 90, eats: false });
+  // 10 battles an hour: a berry eaten now lasts 9 battles with a tenth to spare
+  g.pace(90);
+  assert.deepEqual(g.berry(), { k: 'at', n: 94 });
+  g.state.wildN = 95; g.pace(95);
+  // The active berry ends in 30 minutes, before battle 103 comes 48 minutes from now
+  g.state.buffs.shiny = { key: 'starf', until: Date.now() + 30 * 60000 };
+  assert.deepEqual(g.berry(), { k: 'soon', n: 103 });
+  g.state.buffs.shiny.until = Date.now() + 50 * 60000;
+  assert.deepEqual(g.berry(), { k: 'lasts', n: 103 });
+  g.fire();
+  assert.deepEqual(g.clicks, []);
+  delete g.state.buffs.shiny;
+  g.berry(); g.fire(); g.berry(); g.fire();
+  assert.deepEqual(g.clicks, [95, 95]);
+  assert.deepEqual(g.berry(), { k: 'failed', n: 103 });
+  assert.equal(g.timers.size, 0);
+});
 test('shiny list: runs to the third shiny at the base rate, carries on as the save moves, starts over on a handback', () => {
   const g = shinyGame({ shiny: [] }), rolls = [];
   const plan = { 102: 0.005, 104: 0.015, 107: 0.005, 109: 0.005, 111: 0.015, 115: 0.005 };

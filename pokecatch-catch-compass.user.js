@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.5.1
+// @version      3.6.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.5.1';
+  window.__pcTools = '3.6.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -203,6 +203,9 @@
       shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`, shBerryWhen: (m) => `那场前 ${m} 分钟内吃一颗`,
       shBerryNow: '现在吃一颗就赶得上', shBerryAt: (n) => `打到第 ${n} 场后吃一颗`, shBerryLasts: '现在这颗撑得到',
       shOnlyBerry: (b) => `${b}生效时才是异色`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shEat: (b) => `到时自动吃${b}`, shEatTip: (b, k) => `只有${b}生效时才是异色的那一场，到上面说的时候，点游戏「消耗品」里的${b}吃一颗；还不知道速度时，离那场 ${k} 场以内才吃。现在这颗撑得到就不吃`,
+      shEatAt: (b, n) => `打到第 ${n} 场后自动吃${b}`, shEatLasts: (b, n) => `现在的${b}撑得到第 ${n} 场`, shEatSoon: (b, n) => `马上为第 ${n} 场吃${b}`,
+      shEatNone: (b) => `没有${b}了`, shEatNoBag: () => '回到冒险页面才能吃', shEatFailed: (b, n) => `为第 ${n} 场吃${b}没成功，这一只不再吃`,
       shAhead: (n) => `场之后就是异色 · 第 ${n} 场`, shNextUp: (n) => `下一场就是异色 · 第 ${n} 场`,
       shSeqLabel: '接下来的野生异色', shGap: (k) => `⋯ ${k} 场普通 ⋯`, shAbout: (s) => `约 ${s}后`,
       shCatchNeed: (p) => `那一场只投一个球，捕获率要高于 ${p}`, shCatchOk: '抓得到', shCatchNo: '抓不到', shCatchBerry: (b) => `要先吃${b}`,
@@ -317,6 +320,9 @@
       shBerryOn: (b, m) => `${b} active, ${m} min left`, shBerryWhen: (m) => `eat one up to ${m} min before`,
       shBerryNow: 'eating one now covers it', shBerryAt: (n) => `eat one after battle ${n}`, shBerryLasts: 'the active one lasts',
       shOnlyBerry: (b) => `shiny only while a ${b} is active`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shEat: (b) => `Eat a ${b} when it's time`, shEatTip: (b, k) => `For a battle only the ${b} makes shiny, taps the ${b} in the game's Consumables box at the time shown above; before your pace is known, within ${k} battles of it. Not while the active one lasts`,
+      shEatAt: (b, n) => `eats a ${b} after battle ${n}`, shEatLasts: (b, n) => `the active ${b} lasts until battle ${n}`, shEatSoon: (b, n) => `eating a ${b} for battle ${n}`,
+      shEatNone: (b) => `no ${b} left`, shEatNoBag: () => 'eats on the Adventure screen', shEatFailed: (b, n) => `eating a ${b} for battle ${n} did not work; not trying again for it`,
       shAhead: (n) => `wild battles to go · shiny battle ${n}`, shNextUp: (n) => `The next wild battle is shiny · battle ${n}`,
       shSeqLabel: 'Wild shinies ahead', shGap: (k) => `⋯ ${k} ordinary ⋯`, shAbout: (s) => `in about ${s}`,
       shCatchNeed: (p) => `One ball after the win: needs a capture chance above ${p}`, shCatchOk: 'catchable', shCatchNo: 'not catchable', shCatchBerry: (b) => `needs a ${b} first`,
@@ -387,6 +393,8 @@
   // Species whose wild shiny the landing steers to, and its switch
   let shinyPicks = new Set(idList(store.get('shinyPicks', [])));
   let shinyAuto = store.get('shinyAuto', false) === true;
+  // The switch that eats a shiny berry for a battle only a berry makes shiny, its pending click, tries and state
+  let berryAuto = store.get('berryAuto', false) === true, berryQueued = null, berryRun = { n: -1, tries: 0 }, berryState = null;
   let casinoView = oneOf(store.get('casinoView', 'slots'), ['slots', 'pachi'], 'slots');
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
@@ -1726,6 +1734,16 @@
       ahead: shinyAhead(w, base, Math.min(1, base * Math.max(mult, top ? +top[1].mult || 1 : 1))),
     };
   }
+  // When to eat the strongest shiny berry for battle h, which only a berry makes shiny. The active berry covers it when it
+  // makes that battle shiny and, at the recent pace, lasts until then. Otherwise eat once a berry eaten now lasts until
+  // then with a tenth to spare, or within BERRY_BLIND battles while no pace is known. Another of the same berry adds its
+  // time to the active one.
+  const BERRY_BLIND = 5;
+  function berryWhen(h, f, pace) {
+    const k = h.n - f.w, span = pace ? Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9) : BERRY_BLIND;
+    const covered = shinyAt(h.n, curRegion()) && (!pace || f.left >= k / pace * HOUR);
+    return { n: h.n, covered, now: !covered && k <= span, at: h.n - span };
+  }
   // The step of this run where the next wild shiny comes (i -1 when it is not on this run), or the shiny battle on now
   function shinyStep(adv = ADV()) {
     try {
@@ -1896,6 +1914,47 @@
   function setShinyAuto(on) {
     shinyAuto = on; cancelQueued(); landRun = { n: -1, moves: 0 }; notice = '';
     store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
+  }
+  // ---------- Shiny berry ----------
+  // With its switch on, eats the strongest shiny berry for the first battle ahead that only a berry makes shiny, when
+  // berryWhen says so: it clicks that berry in the game's Consumables box after the usual 1.5–4 second wait, so the
+  // game's own handler eats it with its own checks. One battle gets two tries at most.
+  const BERRY_TRIES = 2;
+  const berryCell = (key) => document.querySelector(`#bag-panel .bag-cell[data-k="${key}"]`);
+  function berryDue() {
+    const f = shinyForecast(), h = f.top && f.ahead.find((x) => !x.plain);
+    return h ? { f, ...berryWhen(h, f, pacePerHour()) } : null;
+  }
+  function berryTick() {
+    berryState = null;
+    const adv = ADV(), CU = NS.CatchUp;
+    if (!berryAuto || special(adv) || adv.paused || CU?.held || CU?.pending || CU?.busy) return;
+    const d = berryDue();
+    if (!d) return;
+    const key = d.f.top[0], say = (k, n = d.n) => { berryState = { k, n }; };
+    if (d.covered) return say('lasts');
+    if (!d.now) return say('at', d.at);
+    let have = 0;
+    try { have = +NS.Game.itemCount(key) || 0; } catch {}
+    if (!(have > 0)) return say('none');
+    if (berryRun.n === d.n && berryRun.tries >= BERRY_TRIES) return say('failed');
+    if (!berryCell(key)) return say('nobag');
+    say('soon');
+    if (berryQueued) return;
+    berryQueued = setTimeout(() => {
+      berryQueued = null;
+      try {
+        if (off || !berryAuto || !ownsGameLock() || document.hidden || special(ADV())) return;
+        const again = berryDue(), cell = again && berryCell(again.f.top[0]);
+        if (!cell || again.n !== d.n || !again.now) return;
+        berryRun = { n: d.n, tries: berryRun.n === d.n ? berryRun.tries + 1 : 1 };
+        cell.click();
+      } catch {}
+    }, randInt(1500, 4000));
+  }
+  function setBerryAuto(on) {
+    berryAuto = on; clearTimeout(berryQueued); berryQueued = null; berryRun = { n: -1, tries: 0 };
+    store.set('berryAuto', berryAuto); tick(true);
   }
   // Where battle n lands a target when a fresh run puts it there: one row per route step of the chapters that give one,
   // with the run's wild battles that step holds, earlier targets first. With no target, what each step of this chapter gives.
@@ -2464,10 +2523,11 @@
     if (off) return;
     off = true;
     cancelQueued();
-    auto = qauto = itemAuto = shinyAuto = false;
+    clearTimeout(berryQueued);
+    auto = qauto = itemAuto = shinyAuto = berryAuto = false;
     landing = null;
     legacyRoamLock = null;
-    for (const key of ['auto', 'qauto', 'itemAuto', 'shinyAuto', 'roamLock']) store.del(key);
+    for (const key of ['auto', 'qauto', 'itemAuto', 'shinyAuto', 'berryAuto', 'roamLock']) store.del(key);
     try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
     try {
       if (NS && ADV() && ownsGameLock()) {
@@ -2973,6 +3033,7 @@
       const act = e.target.closest('[data-act]');
       if (act) {
         if (act.dataset.act === 'shauto') { setShinyAuto(!shinyAuto); return; }
+        if (act.dataset.act === 'shberry') { setBerryAuto(!berryAuto); return; }
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
         if (act.dataset.act === 'sortqueue') { sortQueue(); notice = T().qSorted; noticeAt = Date.now(); }
         if (act.dataset.act === 'uselower') { const n = useLowerForms(); notice = T().qLowered(n); noticeAt = Date.now(); }
@@ -3570,15 +3631,10 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       const mins = +NS.CONFIG?.BUFF_MIN || 60, berry = f.top ? esc(itemName(f.top[0])) : '';
       let have = 0;
       try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
-      // When to eat for a battle only the berry makes shiny: the active one lasts, one eaten now covers it, or one eaten
-      // once the count is within what a berry lasts at the recent pace, with a tenth to spare. Another of the same berry
-      // adds its time to the active one.
       const tip = (h) => {
-        const k = h.n - f.w;
         if (!pace) return t.shBerryWhen(mins);
-        if (f.active && f.left >= k / pace * HOUR) return t.shBerryLasts;
-        const span = Math.floor(pace * mins / 60 * 0.9);
-        return span >= k ? t.shBerryNow : t.shBerryAt(h.n - span);
+        const b = berryWhen(h, f, pace);
+        return b.covered ? t.shBerryLasts : b.now ? t.shBerryNow : t.shBerryAt(b.at);
       };
       let at = null;
       const rows = f.ahead.map((h) => {
@@ -3589,7 +3645,9 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}</span>${pill}</li>`;
       }).join('');
       const state = f.active ? t.shBerryOn(esc(itemName(f.active)), Math.ceil(f.left / 60000)) : f.top ? t.shBerryHave(berry, num(have)) : '';
-      seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
+      const EAT = { lasts: t.shEatLasts, at: t.shEatAt, soon: t.shEatSoon, none: t.shEatNone, failed: t.shEatFailed, nobag: t.shEatNoBag };
+      const eat = f.top ? `<button class="cc-line cc-tog${berryAuto ? ' cc-on' : ''}" data-act="shberry" aria-pressed="${berryAuto}" title="${esc(t.shEatTip(itemName(f.top[0]), BERRY_BLIND))}"><span>${t.shEat(berry)}</span><span class="cc-switch"><i></i></span></button>${berryAuto && berryState ? sub(EAT[berryState.k](berry, berryState.n)) : ''}` : '';
+      seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol>${eat}</div>`;
     }
     const chips = [...shinyPicks].map((id, i) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}">${shinyPicks.size > 1 ? `<b class="cc-chip-n">${i + 1}</b>` : ''}<span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
     const autoBtn = shinyPicks.size || shinyAuto ? `<button class="cc-line cc-tog${shinyAuto ? ' cc-on' : ''}" data-act="shauto" aria-pressed="${shinyAuto}" title="${esc(t.shAutoTip(LAND_AHEAD))}"><span>${t.shAuto}</span><span class="cc-switch"><i></i></span></button>` : '';
@@ -3770,6 +3828,7 @@ ${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}
       if (document.hidden) { render(force === true); return; }   // the game is paused; onHide hands over to its own loop
       // Shiny landing goes first: while it holds a run or moves for a shiny, the other modes wait
       if (shinyAuto) { try { landTick(); } catch { landing = null; } }
+      try { berryTick(); } catch { berryState = null; }
       try {
         const mode = landing ? null : autoMode();
         if (mode === 'queue') queueTick();
