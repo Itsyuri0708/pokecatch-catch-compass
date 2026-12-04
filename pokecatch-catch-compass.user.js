@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.8.1
+// @version      3.9.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.8.1';
+  window.__pcTools = '3.9.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -133,7 +133,7 @@
       uncaught: '未收录',
       last: (s, n) => `目标最后在第 ${s} 步，还剩 ${n} 步`, lastHere: '这一步是最后的目标',
       noneAhead: '后面没有目标了', noneChapter: '这个时间和天气下本章没有目标', noPicks: '点下面的宝可梦设为目标',
-      auto: '过了目标自动重玩本章', extra: '目标或道具点之后再打', extraUnit: '步',
+      auto: '过了目标自动重玩本章', extra: '结束本轮前再多打', extraUnit: '步', stepAutoA: '打到第', stepAutoB: '步自动重玩本章',
       willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
       special: '活动、联盟、塔和传说区域里不计算',
       loading: '等游戏加载…', noHook: '没接上游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
@@ -146,12 +146,8 @@
       itemPaused: (n) => `连续 ${n} 轮都没有道具点，已暂停自动重玩`,
       types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆' },
       qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
-      qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
-      qSort: '按地点排序', qSortTip: '当前地区优先，同一章节排在一起',
-      qSorted: '已按捕捉地点分组，已完成的放在末尾；仍可拖动调整',
-      qLower: (n) => `进化型改抓低阶（${n}）`, qLowerTip: '能由低阶升级进化得到的，改抓低阶',
-      qLowered: (n) => `已把 ${n} 个进化型换成低阶；进化由你自己来`,
-      qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
+      qEmpty: '在图鉴里点「加入队列」，或在上面搜索',
+      qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
       qNeed: (w, c) => `要 ${w} · ${c}`, qNeedAt: (w, c, at) => `要 ${w} · ${c} · 预计 ${at} 起`, qNotSoon: '24 小时内条件都不满足',
       qNowhere: '已解锁的地图里抓不到', qRegionLocked: (r) => `还没到过${r}，到了以后才会去抓`, tomorrow: '明天',
       qRate: (n, b) => `约每 ${n} 场战斗遇到一次${b ? '（含果子加成）' : ''}`,
@@ -163,7 +159,7 @@
       dexScope: '图鉴范围', dexNational: '全国图鉴', dexCurrent: '当前地区', dexOpen: '已开放地区', dexLocked: '未开放', dexFilter: '收录状态',
       dexAll: '全部', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录',
       dexType: '属性', dexAllTypes: '全部属性', dexForms: '形态', dexFormsTip: '也列出其他形态', dexSearch: '搜名字或编号',
-      dexSummary: (own, all, n) => `已拥有 ${own}/${all} · 列出 ${n} 种`, dexHunt: (k, e) => `缺失的里 ${k} 种可直接抓 · ${e} 种抓低阶进化`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
+      dexSummary: (own, all, n) => `已拥有 ${own}/${all} · 列出 ${n} 种`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
       dexTip: '缺失的才能加入队列；升级进化的改抓低阶。赠送、化石、交换等途径只列出来',
       dexVia: (n, how, own) => `抓${n}自己进化（${how}）${own ? `；已有${own}可先进化` : ''}`,
       dexNone: '这个范围内没有符合条件的宝可梦', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
@@ -179,7 +175,7 @@
       noTargets: '还没有设目标', qNoneHere: '队列里没有这一章现在能抓的', roamNoneHere: '这一章现在没有游荡神兽',
       roamAway: (n, c) => `${n}现在在${c}`, roamNotRun: (n) => `这一轮路线上没有${n}`,
       atName: (n, s, k) => `${n}在第 ${s} 步，还剩 ${k} 步`, hereName: (n) => `${n}就在这一步`, replayAfter: (s) => `第 ${s} 步后重玩`,
-      preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewKnown: '已确定', previewGuess: '预计', previewUnknown: '无法推算',
+      preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewUnknown: '无法推算',
       previewTip: '按当前时间、天气和加成推算，条件一变就重算',
       previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
       reqItem: (n, a, b) => `需要${n} ${a}/${b}`, reqFirst: (n) => `先抓到${n}`, reqCaught: (a, b) => `先收录指定的 ${b} 种（已有 ${a} 种）`, reqAfter: '先完成前面的剧情事件',
@@ -197,10 +193,9 @@
       howOnce: '仅一次', howChoice: (n) => `${n} 选 1，仅一次`, howRandom: (n) => `随机 ${n} 种之一，仅一次`, howDone: '已领取或使用，不能再从此处获得',
       howStarter: (n) => `初始选择为${n}时`, howBlocked: '不符合当前初始选择', howLocked: '尚未解锁',
       shNextLabel: '下一只野生异色', shToGo: (k) => `还要 ${k} 场`, shOn: (n) => `第 ${n} 场异色正在进行`, shNone: (k) => `往后 ${k} 场野生都没有异色`,
-      shRate: (r) => `异色概率 1/${r}`, shDexBonus: '本地区图鉴已集齐，概率翻倍', shCount: (n) => `已打 ${n} 场野生`,
-      shEta: (s) => `按最近的速度约 ${s}后`, shPace: (n) => `最近每小时约 ${n} 场野生`, shPaceNone: '再打一会儿才能估算时间',
+      shEta: (s) => `预计约 ${s}后到`, shPace: (n) => `每小时 ${n} 场`,
       shHM: (h, m) => (h ? `${h} 小时 ${m} 分钟` : `${m} 分钟`),
-      shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`, shBerryWhen: (m) => `那场前 ${m} 分钟内吃一颗`,
+      shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`,
       shBerryNow: '现在吃一颗就赶得上', shBerryAt: (n) => `打到第 ${n} 场后吃一颗`, shBerryLasts: '现在这颗撑得到',
       shOnlyBerry: (b) => `${b}生效时才是异色`, shBerryHave: (b, n) => `${b} ×${n}`,
       shEat: (b) => `到时自动吃${b}`, shEatTip: (b, k) => `只有${b}生效时才是异色的那一场，到上面说的时候，点游戏「消耗品」里的${b}吃一颗；还不知道速度时，离那场 ${k} 场以内才吃。现在这颗撑得到就不吃`,
@@ -208,7 +203,7 @@
       shEatNone: (b) => `没有${b}了`, shEatNoBag: () => '回到冒险页面才能吃', shEatFailed: (b, n) => `为第 ${n} 场吃${b}没成功，这一只不再吃`,
       shAhead: (n) => `场之后就是异色 · 第 ${n} 场`, shNextUp: (n) => `下一场就是异色 · 第 ${n} 场`,
       shSeqLabel: '接下来的野生异色', shGap: (k) => `⋯ ${k} 场普通 ⋯`, shAbout: (s) => `约 ${s}后`,
-      shCatchNeed: (p) => `那一场只投一个球，捕获率要高于 ${p}`, shCatchOk: '抓得到', shCatchNo: '抓不到', shCatchBerry: (b) => `要先吃${b}`,
+      shCatchBerry: (b) => `要先吃${b}`,
       shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色就在这一步`), shNotRun: (n) => `第 ${n} 场异色不在这一轮`, shShiny: '异色',
       shTip: '野生战斗按顺序编号：编号决定是否异色、遇到哪种和那一个球能否抓到。打到一半重开或换章，编号会还回去。',
       shTargets: '异色目标', shSearch: '搜宝可梦设为异色目标', shNoTargets: '还没有异色目标，在上面搜索或从下面的推荐里添加', shOwned: '已有异色',
@@ -255,7 +250,7 @@
       uncaught: 'Not caught',
       last: (s, n) => `Last target at step ${s}, ${n} to go`, lastHere: 'This is the last target step',
       noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon below to target it',
-      auto: 'Replay the chapter after the targets', extra: 'Keep going for', extraUnit: 'more steps',
+      auto: 'Replay the chapter after the targets', extra: 'Keep going for', extraUnit: 'more steps', stepAutoA: 'Replay the chapter after step', stepAutoB: '',
       willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
       special: 'Not tracked in events, leagues, the tower or legend zones',
       loading: 'Waiting for the game…', noHook: 'Could not attach to the game. Reload the page.', paused: 'Several runs in a row had no targets, so auto replay is paused',
@@ -268,12 +263,8 @@
       itemPaused: (n) => `${n} runs in a row had no item step, so auto replay is paused`,
       types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym' },
       qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
-      qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
-      qSort: 'Sort by location', qSortTip: 'Current region first, same chapter together',
-      qSorted: 'Grouped by hunting location, with caught entries last; you can still drag to reorder',
-      qLower: (n) => `Use lower forms (${n})`, qLowerTip: 'Hunt the lower form of anything reached by levelling up',
-      qLowered: (n) => `${n} evolved entries now hunt their lower form; evolving is up to you`,
-      qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
+      qEmpty: 'Use "Add to queue" in the Pokédex, or search above',
+      qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
       qNeed: (w, c) => `Needs ${w} · ${c}`, qNeedAt: (w, c, at) => `Needs ${w} · ${c} · from about ${at}`, qNotSoon: 'Not within the next 24 hours',
       qNowhere: 'Not in any unlocked chapter', qRegionLocked: (r) => `${r} is not open yet; hunted once you get there`, tomorrow: 'tomorrow',
       qRate: (n, b) => `about once every ${n} battles${b ? ', berries included' : ''}`,
@@ -285,7 +276,7 @@
       dexScope: 'Pokédex scope', dexNational: 'National Pokédex', dexCurrent: 'Current region', dexOpen: 'Opened regions', dexLocked: 'not open', dexFilter: 'Status',
       dexAll: 'All', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered',
       dexType: 'Type', dexAllTypes: 'All types', dexForms: 'Forms', dexFormsTip: 'List other forms too', dexSearch: 'Search a name or number',
-      dexSummary: (own, all, n) => `Owned ${own}/${all} · ${n} listed`, dexHunt: (k, e) => `Of the missing, ${k} catchable directly · ${e} via lower forms`, dexBulk: (n) => `Queue ${n} huntable species`,
+      dexSummary: (own, all, n) => `Owned ${own}/${all} · ${n} listed`, dexBulk: (n) => `Queue ${n} huntable species`,
       dexTip: 'Only missing species can be queued; level-up evolutions hunt the lower form. Gifts, fossils and trades are listed only',
       dexVia: (n, how, own) => `Catch ${n} and evolve it (${how})${own ? `; you already own ${own}` : ''}`,
       dexNone: 'Nothing in this scope matches', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
@@ -301,7 +292,7 @@
       noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now', roamNoneHere: 'No roaming legendary in this chapter now',
       roamAway: (n, c) => `${n} is in ${c} now`, roamNotRun: (n) => `${n} is not on this run`,
       atName: (n, s, k) => `${n} at step ${s}, ${k} to go`, hereName: (n) => `${n} is at this step`, replayAfter: (s) => `replays after step ${s}`,
-      preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewKnown: 'Known', previewGuess: 'Expected', previewUnknown: 'Unavailable',
+      preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewUnknown: 'Unavailable',
       previewTip: 'From the current time, weather and boosts; recalculated as they change',
       previewEmpty: 'No wild or static encounters ahead', previewLevel: (n) => `Lv. ${n}`,
       reqItem: (n, a, b) => `Needs ${n} ${a}/${b}`, reqFirst: (n) => `Catch ${n} first`, reqCaught: (a, b) => `Register the ${b} listed species first (${a} so far)`, reqAfter: 'Finish the story event before it first',
@@ -319,10 +310,9 @@
       howOnce: 'Once only', howChoice: (n) => `Choose one of ${n}, once only`, howRandom: (n) => `One of ${n} at random, once only`, howDone: 'Already claimed or used; no repeat from this source',
       howStarter: (n) => `With ${n} as your starter`, howBlocked: 'Not for your current starter', howLocked: 'Not unlocked yet',
       shNextLabel: 'Next wild shiny', shToGo: (k) => `${k} to go`, shOn: (n) => `Battle ${n}, a shiny, is on now`, shNone: (k) => `No shiny in the next ${k} wild battles`,
-      shRate: (r) => `Shiny rate 1/${r}`, shDexBonus: 'regional Pokédex complete, rate doubled', shCount: (n) => `${n} wild battles so far`,
-      shEta: (s) => `in about ${s} at your recent pace`, shPace: (n) => `about ${n} wild battles an hour lately`, shPaceNone: 'Play a while longer for a time estimate',
+      shEta: (s) => `Due in about ${s}`, shPace: (n) => `${n} battles an hour`,
       shHM: (h, m) => (h ? `${h} h ${m} min` : `${m} min`),
-      shBerryOn: (b, m) => `${b} active, ${m} min left`, shBerryWhen: (m) => `eat one up to ${m} min before`,
+      shBerryOn: (b, m) => `${b} active, ${m} min left`,
       shBerryNow: 'eating one now covers it', shBerryAt: (n) => `eat one after battle ${n}`, shBerryLasts: 'the active one lasts',
       shOnlyBerry: (b) => `shiny only while a ${b} is active`, shBerryHave: (b, n) => `${b} ×${n}`,
       shEat: (b) => `Eat a ${b} when it's time`, shEatTip: (b, k) => `For a battle only the ${b} makes shiny, taps the ${b} in the game's Consumables box at the time shown above; before your pace is known, within ${k} battles of it. Not while the active one lasts`,
@@ -330,7 +320,7 @@
       shEatNone: (b) => `no ${b} left`, shEatNoBag: () => 'eats on the Adventure screen', shEatFailed: (b, n) => `eating a ${b} for battle ${n} did not work; not trying again for it`,
       shAhead: (n) => `wild battles to go · shiny battle ${n}`, shNextUp: (n) => `The next wild battle is shiny · battle ${n}`,
       shSeqLabel: 'Wild shinies ahead', shGap: (k) => `⋯ ${k} ordinary ⋯`, shAbout: (s) => `in about ${s}`,
-      shCatchNeed: (p) => `One ball after the win: needs a capture chance above ${p}`, shCatchOk: 'catchable', shCatchNo: 'not catchable', shCatchBerry: (b) => `needs a ${b} first`,
+      shCatchBerry: (b) => `needs a ${b} first`,
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
       shTip: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
       shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shNoTargets: 'No shiny targets yet; search above or add a recommended one', shOwned: 'shiny owned',
@@ -381,6 +371,7 @@
   // Stored values reach timers and markup: anything malformed falls back to the default
   const oneOf = (v, list, d) => (list.includes(v) ? v : d);
   const clampExtra = (v, d) => { const n = Math.floor(+v); return Number.isFinite(n) ? Math.max(0, Math.min(20, n)) : d; };
+  const clampStep = (v, d) => { const n = Math.floor(+v); return Number.isFinite(n) ? Math.max(1, Math.min(99, n)) : d; };
   const idList = (v) => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isInteger(n) && n > 0) : []);
   const queueList = (v) => (Array.isArray(v) ? v.flatMap((e) => (e && typeof e === 'object'
     ? (Number.isInteger(+e.id) && +e.id > 0 && typeof e.reg === 'string' ? [{ id: +e.id, reg: e.reg }] : [])
@@ -391,10 +382,13 @@
   let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'dex', 'roam', 'shiny', 'eggs', 'slots'], 'chapter');
   let picks = new Set(idList(store.get('picks', [])));
   let queue = queueList(store.get('queue', []));
-  // Target and item replays are exclusive switches; a saved pair keeps the item one
+  // Target, item and step replays are exclusive switches; a saved pair keeps the item one, then the step one
   let itemAuto = store.get('itemAuto', false) === true;
-  let auto = store.get('auto', false) === true && !itemAuto;
+  let stepAuto = store.get('stepAuto', false) === true && !itemAuto;
+  let auto = store.get('auto', false) === true && !itemAuto && !stepAuto;
   let qauto = store.get('qauto', false) === true;
+  // The step a step replay restarts after, before the extra steps
+  let stepAt = clampStep(store.get('stepAt', 5), 5);
   let extraMin = clampExtra(store.get('extraMin', 0), 0);
   let extraMax = clampExtra(store.get('extraMax', 2), 2);
   let previewOpen = store.get('previewOpen', true) !== false;
@@ -953,6 +947,12 @@
     cancelQueued();
     tick(true);
   }
+  // A new step applies to the run in progress at once, like a new extra range
+  function setStepAt(v) {
+    stepAt = clampStep(v, stepAt); store.set('stepAt', stepAt);
+    cancelQueued();
+    tick(true);
+  }
 
   // The current run, measured against a set of target species
   function runInfo(targets) {
@@ -1023,14 +1023,17 @@
     } catch {}
     return best?.key || here;
   }
+  // Adding takes the form the queue hunts (queueId) and sorts the queue by place
   function enqueue(ids) {
     if (off || !NS || !ADV()) return 0;
     let added = 0;
-    for (const id of ids) {
-      if (!Number.isInteger(id) || id <= 0 || inQueue(id)) continue;
+    for (const want of ids) {
+      if (!Number.isInteger(want) || want <= 0) continue;
+      const id = queueId(want);
+      if (inQueue(id)) continue;
       queue.push({ id, reg: queueReg(id) }); added++;
     }
-    if (added) saveQueue();
+    if (added) sortQueue();
     return added;
   }
   // A missing form you can get by evolving a lower form that has a source: hunt that lower form and evolve it yourself.
@@ -1061,25 +1064,9 @@
     for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) if (inDex(link.from)) return link.from;
     return null;
   }
-  // Pending queued forms the same rule reaches by evolving: each becomes its lower form in place, or goes when that
-  // lower form is already queued. Caught entries and roamers stay.
-  const lowerFor = (e) => (isRoamer(e.id) || isDone(e) ? null : evolvePlan(e.id, hasSource(e.id))?.from ?? null);
-  function useLowerForms() {
-    if (off || !NS || !ADV()) return 0;
-    normQueue();
-    const have = new Set(queue.map((e) => e.id));
-    let n = 0;
-    queue = queue.flatMap((e) => {
-      const from = lowerFor(e);
-      if (from == null) return [e];
-      n++;
-      if (have.has(from)) return [];
-      have.add(from);
-      return [{ id: from, reg: queueReg(from) }];
-    });
-    if (n) saveQueue();
-    return n;
-  }
+  // The form the queue hunts for a species: the lower form the same rule reaches it from, or the species itself when it
+  // is caught, a roamer or has no such lower form
+  const queueId = (id) => (isRoamer(id) || isDone({ id }) ? id : evolvePlan(id, hasSource(id))?.from ?? id);
   // ---------- Pokédex ----------
   // The national species in the game's regional Pokédex ranges, in its order. A form (Unown's letters, regional forms,
   // event Pokémon) belongs to its base species and is listed only with the forms switch. Ownership comes from the game's
@@ -1254,8 +1241,8 @@
     const here = fit.find((x) => x.s.ch === curCh);
     return (here && here.all >= fit[0].all * 0.9 ? here : fit[0]).s;
   }
-  // A one-shot ordering aid, not a second planner: use the same rate/overlap choice, then group destinations.
-  // Keep entry regions and equal-destination priorities intact; unavailable sources stay last in their region.
+  // Adding entries sorts the queue with the planner's own rate/overlap choice, then groups destinations: the current
+  // region and chapter first. Entry regions and equal-destination order stay; unavailable sources go last in their region.
   function sortQueue() {
     if (off || !NS || !ADV()) return;
     normQueue();
@@ -1483,8 +1470,8 @@
   const ITEM_EMPTY_RUNS = 10;
   let itemEmpty = null;
   const itemPaused = (ch) => itemEmpty?.ch === ch && itemEmpty.count >= ITEM_EMPTY_RUNS;
-  // The queue takes over from chapter replays, which follow either targets or item steps
-  const autoMode = () => (qauto ? 'queue' : itemAuto ? 'items' : auto ? 'chapter' : null);
+  // The queue takes over from chapter replays, which follow targets, item steps or a set step
+  const autoMode = () => (qauto ? 'queue' : itemAuto ? 'items' : stepAuto ? 'steps' : auto ? 'chapter' : null);
   // While shiny landing holds a run or moves for a shiny, every other mode waits
   const moveMode = () => (landing ? 'shiny' : autoMode());
   function canAutomate() {
@@ -1497,6 +1484,7 @@
     if (special(adv)) return mode === 'queue' && ownZone(adv);
     if (mode === 'queue') return adv.capture?.on !== false || !!queuePlan().pick;
     if (mode === 'items') return itemRoutes(adv.chapter).length > 0 && !itemPaused(adv.chapter);
+    if (mode === 'steps') return true;
     return !pausedByGuard && picks.size > 0;
   }
   // Moves use the game's own calls: on the Adventure screen its buttons' handlers; on any other screen the call those
@@ -1573,6 +1561,16 @@
       else if (++itemEmpty.count >= ITEM_EMPTY_RUNS) return false;
       return true;
     });
+  }
+  // Step replay: once the run passes the set step plus the extra steps, restart the chapter, targets or not
+  const stepReplayAt = (nodes) => stepAt - 1 + extraFor(nodes);
+  function stepTick() {
+    const adv = ADV();
+    if (special(adv)) { cancelQueued(); status = T().special; return; }
+    if (adv.paused) { cancelQueued(); status = T().gamePaused; return; }
+    const nodes = Array.isArray(adv.nodes) ? adv.nodes : [], ch = adv.chapter, after = stepReplayAt(nodes);
+    if (Math.max(0, adv.node | 0) <= after) { status = T().willReplay(after + 1); return; }
+    schedule('restart', ch, () => { const a = ADV(); return a.nodes === nodes && a.chapter === ch && Math.max(0, a.node | 0) > stepReplayAt(nodes); });
   }
 
   function queueTick() {
@@ -1755,12 +1753,14 @@
     };
   }
   // When to eat the strongest shiny berry for battle h, which only a berry makes shiny. The active berry covers it when it
-  // makes that battle shiny and, at the recent pace, lasts until then. Otherwise eat once a berry eaten now lasts until
-  // then with a tenth to spare, or within BERRY_BLIND battles while no pace is known. Another of the same berry adds its
-  // time to the active one.
-  const BERRY_BLIND = 5;
+  // makes that battle shiny and, at the recent pace, lasts until then. Otherwise eat late, so the berry's time runs on
+  // past h: once h is BERRY_LEAD minutes away at the recent pace but no fewer than BERRY_NEAR battles, and never earlier
+  // than a berry eaten then lasts with a tenth to spare; within BERRY_BLIND battles while no pace is known. Another of
+  // the same berry adds its time to the active one.
+  const BERRY_BLIND = 5, BERRY_LEAD = 5, BERRY_NEAR = 3;
   function berryWhen(h, f, pace) {
-    const k = h.n - f.w, span = pace ? Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9) : BERRY_BLIND;
+    const k = h.n - f.w, full = Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9);
+    const span = pace ? Math.min(full, Math.max(BERRY_NEAR, Math.ceil(pace * BERRY_LEAD / 60))) : BERRY_BLIND;
     const covered = shinyAt(h.n, curRegion()) && (!pace || f.left >= k / pace * HOUR);
     return { n: h.n, covered, now: !covered && k <= span, at: h.n - span };
   }
@@ -2458,7 +2458,6 @@
   // more of it shows up in the box, or it gets newly registered in the Pokédex.
   let notice = '', noticeAt = 0, toastEl = null, titleBefore = null;
   const catchBase = new Map();
-  function countOf(S, id) { let n = 0; for (const mm of S.mons) if (mm && mm.id === id) n++; return n; }
   function checkCatch() {
     if (off) return;
     if (isOff() || warned()) { shutDown(); return; }
@@ -2473,8 +2472,11 @@
       const key = e.id + ':' + e.reg;
       watch.set(key, { ...e, queued: true, pick: !!watch.get(key)?.pick });
     }
+    // Caught entries stay queued, so the box is counted once rather than once for each of them
+    const counts = new Map();
+    for (const mm of S.mons) if (mm) counts.set(mm.id, (counts.get(mm.id) || 0) + 1);
     for (const [k, w] of watch) {
-      const now = { n: countOf(S, w.id), dex: regCaught(w.id, w.reg), owned: inDex(w.id) };
+      const now = { n: counts.get(w.id) || 0, dex: regCaught(w.id, w.reg), owned: inDex(w.id) };
       const prev = catchBase.get(k);
       catchBase.set(k, now);
       if (prev && ((w.queued && now.owned && !prev.owned) || (now.dex && !prev.dex) || (w.reg === here && now.n > prev.n))) onCaught(w.id, w.queued, w.pick);
@@ -2537,7 +2539,8 @@
       const plan = queuePlan(); if (plan.pick && plan.pick.ch === adv.chapter) ch = adv.chapter;
     } else if (itemAuto) {
       if (itemRoutes(adv.chapter).length && !itemPaused(adv.chapter)) ch = adv.chapter;
-    } else if (auto && !pausedByGuard && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
+    } else if (stepAuto) ch = adv.chapter;
+    else if (auto && !pausedByGuard && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
     return ch != null && ch !== (adv.unlocked | 0) ? ch : null;
   }
   // Chapter numbers and the game's canonical League loop keys are both valid saved loops.
@@ -2615,10 +2618,10 @@
     off = true;
     cancelQueued();
     clearTimeout(berryQueued);
-    auto = qauto = itemAuto = shinyAuto = berryAuto = false;
+    auto = qauto = itemAuto = stepAuto = shinyAuto = berryAuto = false;
     landing = null;
     legacyRoamLock = null;
-    for (const key of ['auto', 'qauto', 'itemAuto', 'shinyAuto', 'berryAuto', 'roamLock']) store.del(key);
+    for (const key of ['auto', 'qauto', 'itemAuto', 'stepAuto', 'shinyAuto', 'berryAuto', 'roamLock']) store.del(key);
     try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
     try {
       if (NS && ADV() && ownsGameLock()) {
@@ -2783,6 +2786,9 @@
 #cc-panel .cc-x:hover{color:var(--text);background:var(--card)}
 #cc-panel .cc-grab{display:none;flex:none;justify-content:center;align-items:center;width:100%;height:18px;padding:0;border:0;background:var(--head);cursor:grab;touch-action:none}
 #cc-panel .cc-grab i{width:38px;height:4px;border-radius:2px;background:var(--line2)}
+#cc-panel .cc-resize{position:absolute;left:14px;right:14px;bottom:0;height:7px;cursor:ns-resize;touch-action:none;z-index:1}
+#cc-panel .cc-resize::after{content:"";position:absolute;left:50%;bottom:2px;width:38px;height:3px;margin-left:-19px;border-radius:2px;background:var(--line2);opacity:0;transition:opacity .15s}
+#cc-panel:hover .cc-resize::after{opacity:1}
 #cc-panel .cc-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:0 6px 6px;background:var(--head);border-bottom:1px solid var(--line);user-select:none}
 #cc-panel .cc-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 0 5px;border:0;border-radius:9px;background:none;color:var(--faint);font:600 10.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:color .15s,background .15s}
 #cc-panel .cc-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -2829,10 +2835,6 @@
 #cc-panel .cc-stepn{font:22px/1 "Jersey 10",system-ui;color:var(--dim);white-space:nowrap}
 #cc-panel .cc-cond{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:11.5px;color:var(--soft)}
 #cc-panel .cc-cond>span{padding:2px 8px;border-radius:999px;background:var(--card2)}
-#cc-panel .cc-acts{display:flex;flex-wrap:wrap;gap:6px}
-#cc-panel .cc-acts.cc-end{justify-content:flex-end;margin-top:6px}
-#cc-panel .cc-acts button{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--soft);font-size:12px;cursor:pointer}
-#cc-panel .cc-acts button:hover{color:var(--text);border-color:var(--acc)}
 #cc-panel .cc-mons{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
 #cc-panel .cc-mon{position:relative;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);border:1px solid transparent;cursor:pointer;padding:0}
 #cc-panel .cc-mon:hover{border-color:var(--line2)}
@@ -2863,12 +2865,13 @@
 #cc-panel .cc-preview-toggle b{font-weight:600}
 #cc-panel .cc-preview-toggle span{color:var(--faint)}
 #cc-panel .cc-preview-note{font-size:11.5px;color:var(--faint);margin:6px 0 0}
-#cc-panel .cc-preview-row{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+#cc-panel .cc-preview-row{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 #cc-panel .cc-preview-toggle+.cc-preview-row{margin-top:6px}
 #cc-panel .cc-preview-row>span{font:15px/1.3 "Jersey 10",system-ui;color:var(--faint)}
 #cc-panel .cc-preview-meta{font-size:11px;color:var(--faint)}
 #cc-panel .cc-preview-mons{display:flex;flex-wrap:wrap;gap:2px 10px}
 #cc-panel .cc-preview-mon{display:inline-flex;align-items:center;gap:4px;min-height:26px;font-size:12.5px}
+#cc-panel .cc-preview-lv{margin-left:auto;align-self:center;font-size:11px;color:var(--faint);white-space:nowrap}
 #cc-panel .cc-qtop{position:relative;padding:8px 8px 0}
 #cc-panel .cc-dextop{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0}
 #cc-panel .cc-search{width:100%;height:32px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--text);font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
@@ -2887,7 +2890,6 @@
 #cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 #cc-panel .cc-qi{display:grid;grid-template-columns:14px 34px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:42px;padding:3px 6px 3px 4px;border-radius:9px;background:var(--card2);border:1px solid transparent}
 #cc-panel .cc-qi.cc-active{border-color:var(--acc);background:rgba(246,196,69,.07)}
-#cc-panel .cc-qi.cc-done{opacity:.5}
 #cc-panel .cc-qi.cc-dragging{opacity:.4}
 #cc-panel .cc-qi.cc-before{box-shadow:inset 0 2px 0 var(--acc)}
 #cc-panel .cc-qi.cc-after{box-shadow:inset 0 -2px 0 var(--acc)}
@@ -2950,6 +2952,9 @@
 #cc-panel .cc-tog{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
 #cc-panel .cc-tog:hover{border-color:var(--line2)}
 #cc-panel .cc-tog.cc-on{border-color:rgba(246,196,69,.55);background:rgba(246,196,69,.08);color:var(--text)}
+#cc-panel .cc-steprow{gap:5px;cursor:default}
+#cc-panel .cc-steprow>span:first-child{flex:none}
+#cc-panel .cc-steprow>span:nth-of-type(2){flex:1}
 #cc-panel .cc-sec .cc-tog{margin-top:9px}
 #cc-panel .cc-switch{position:relative;width:38px;height:22px;flex:none}
 #cc-panel .cc-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
@@ -2989,6 +2994,7 @@
 #cc-panel.cc-full{height:calc(100vh - 100px);height:calc(100dvh - 100px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px))}
 #cc-panel.cc-drag{transition:none}
 #cc-panel .cc-grab{display:flex}
+#cc-panel .cc-resize{display:none}
 #cc-panel .cc-head{height:30px;cursor:default}
 #cc-panel .cc-tabs{display:flex;padding:0 4px 4px}
 #cc-panel .cc-tabs button{flex:1 1 auto;padding:6px 3px;font-size:12px}
@@ -3030,11 +3036,13 @@
 <div class="cc-foot">
   <label class="cc-line cc-tog" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
   <label class="cc-line cc-tog" data-for="chapter" data-itemrow><span data-t="itemAuto"></span><span class="cc-switch"><input type="checkbox" data-itemauto><i></i></span></label>
+  <div class="cc-line cc-tog cc-steprow" data-for="chapter" data-steprow><span data-t="stepAutoA"></span><input class="cc-num" type="number" min="1" max="99" data-stepat><span data-t="stepAutoB"></span><label class="cc-switch"><input type="checkbox" data-stepauto><i></i></label></div>
   <label class="cc-line cc-tog" data-for="queue" data-qrow><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
   <div class="cc-line" data-extra data-for="chapter queue"><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
   <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
   <div class="cc-stat"></div>
-</div>`;
+</div>
+<div class="cc-resize" aria-hidden="true"></div>`;
     root.append(btn, panel);
     cleanups.push(() => { style.remove(); btn.remove(); panel.remove(); toastEl?.remove(); document.querySelectorAll('.dexcard .cc-dexadd').forEach((b) => b.remove()); });
     body = panel.querySelector('.cc-body');
@@ -3049,11 +3057,15 @@
     els.qRow = panel.querySelector('[data-qrow]');
     els.itemAuto = panel.querySelector('[data-itemauto]');
     els.itemRow = panel.querySelector('[data-itemrow]');
+    els.stepAuto = panel.querySelector('[data-stepauto]');
+    els.stepRow = panel.querySelector('[data-steprow]');
+    els.stepAt = panel.querySelector('[data-stepat]');
     els.min = panel.querySelector('[data-min]');
     els.max = panel.querySelector('[data-max]');
     els.extra = panel.querySelector('[data-extra]');
     els.min.value = extraMin;
     els.max.value = extraMax;
+    els.stepAt.value = stepAt;
     syncControls();
 
     // Pin a fixed element at x, y, kept whole inside the page's visible area (the window less its scrollbars) with a
@@ -3132,9 +3144,6 @@
       if (act) {
         if (act.dataset.act === 'shauto') { setShinyAuto(!shinyAuto); return; }
         if (act.dataset.act === 'shberry') { setBerryAuto(!berryAuto); return; }
-        if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
-        if (act.dataset.act === 'sortqueue') { sortQueue(); notice = T().qSorted; noticeAt = Date.now(); }
-        if (act.dataset.act === 'uselower') { const n = useLowerForms(); notice = T().qLowered(n); noticeAt = Date.now(); }
         if (act.dataset.act === 'dexbulk') {
           const n = enqueue(dexEntries().filter((r) => r.add != null && !r.queued).map((r) => r.add));
           notice = T().dexAdded(n); noticeAt = Date.now();
@@ -3158,17 +3167,29 @@
     wireDrag();
     wireSearch();
 
-    // Target and item replays are exclusive: turning one on turns the other off
+    // Target, item and step replays are exclusive: turning one on turns the others off
+    const onlyReplay = (keep) => {
+      notice = '';
+      if (keep !== 'auto') { auto = false; store.set('auto', false); }
+      if (keep !== 'items') { itemAuto = false; store.set('itemAuto', false); }
+      if (keep !== 'steps') { stepAuto = false; store.set('stepAuto', false); }
+    };
     els.auto.addEventListener('change', () => {
       auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0;
-      if (auto) { notice = ''; itemAuto = false; store.set('itemAuto', false); }
+      if (auto) onlyReplay('auto');
       store.set('auto', auto); syncControls(); tick(true);
     });
     els.itemAuto.addEventListener('change', () => {
       itemAuto = els.itemAuto.checked; cancelQueued(); itemEmpty = null;
-      if (itemAuto) { notice = ''; auto = false; store.set('auto', false); }
+      if (itemAuto) onlyReplay('items');
       store.set('itemAuto', itemAuto); syncControls(); tick(true);
     });
+    els.stepAuto.addEventListener('change', () => {
+      stepAuto = els.stepAuto.checked; cancelQueued();
+      if (stepAuto) onlyReplay('steps');
+      store.set('stepAuto', stepAuto); syncControls(); tick(true);
+    });
+    els.stepAt.addEventListener('change', () => { setStepAt(els.stepAt.value); els.stepAt.value = stepAt; });
     els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; zoneLost.clear(); notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
     // setExtra clamps; the inputs show what it kept
     const onExtra = () => { setExtra(els.min.value, els.max.value); els.min.value = extraMin; els.max.value = extraMax; };
@@ -3194,39 +3215,57 @@
       head.addEventListener('pointermove', move); head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
       e.preventDefault();
     });
-    // On a phone the panel is a sheet above the game's bar, half the screen high or tall. The grabber or the head drags
-    // it between the two, a tap on the grabber switches them, and a drag well below half closes it.
-    const grab = panel.querySelector('.cc-grab');
-    let sheetFull = !!store.get('sheetFull', false), sheetMoved = false;
-    const setSheet = (full) => { sheetFull = full; panel.classList.toggle('cc-full', full); store.set('sheetFull', full); };
-    panel.classList.toggle('cc-full', sheetFull);
-    grab.onclick = () => { if (sheetMoved) sheetMoved = false; else setSheet(!sheetFull); };
+    // Heights you set: on a computer the panel's, by its bottom edge; on a phone the sheet's, by its grabber or head.
+    // Without one the panel is 520px high and the sheet half the screen; a tap on the grabber switches the sheet to the
+    // full height and back.
+    const grab = panel.querySelector('.cc-grab'), sizer = panel.querySelector('.cc-resize'), phoneQ = matchMedia(PHONE);
+    let sheetFull = !!store.get('sheetFull', false), sheetH = +store.get('sheetH', 0) || 0, panelH = +store.get('panelH', 0) || 0, sheetMoved = false;
+    const applyHeight = () => {
+      const phone = phoneQ.matches, h = phone ? (sheetFull ? 0 : sheetH) : panelH;
+      panel.classList.toggle('cc-full', phone && sheetFull);
+      panel.style.height = h ? h + 'px' : '';
+    };
+    applyHeight();
+    phoneQ.addEventListener('change', applyHeight);
+    cleanups.push(() => phoneQ.removeEventListener('change', applyHeight));
+    sizer.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || phoneQ.matches) return;
+      // Pinned by its top, so the bottom edge follows the pointer
+      const r = panel.getBoundingClientRect(), y0 = e.clientY, vh = document.documentElement.clientHeight || innerHeight;
+      place(panel, r.left, r.top);
+      const move = (ev) => { panel.style.height = Math.max(240, Math.min(vh - r.top - EDGE, r.height + ev.clientY - y0)) + 'px'; };
+      const up = () => {
+        sizer.removeEventListener('pointermove', move); sizer.removeEventListener('pointerup', up); sizer.removeEventListener('pointercancel', up);
+        const r2 = panel.getBoundingClientRect();
+        panelH = Math.round(r2.height); store.set('panelH', panelH); store.set('pos', { x: r2.left, y: r2.top });
+      };
+      try { sizer.setPointerCapture(e.pointerId); } catch {}
+      sizer.addEventListener('pointermove', move); sizer.addEventListener('pointerup', up); sizer.addEventListener('pointercancel', up);
+      e.preventDefault();
+    });
+    grab.onclick = () => { if (sheetMoved) sheetMoved = false; else { sheetFull = !sheetFull; store.set('sheetFull', sheetFull); applyHeight(); } };
+    // The sheet stays at the height it is let go at; let go under 150px it closes and keeps the height it had
     const sheetDrag = (e) => {
       const b = e.target.closest('button');
-      if (e.button !== 0 || (b && b !== grab) || !matchMedia(PHONE).matches) return;
+      if (e.button !== 0 || (b && b !== grab) || !phoneQ.matches) return;
       const el = e.currentTarget, y0 = e.clientY, h0 = panel.offsetHeight;
       sheetMoved = false;
       const move = (ev) => {
         if (!sheetMoved && Math.abs(ev.clientY - y0) < 6) return;
         sheetMoved = true;
         panel.classList.add('cc-drag');
+        panel.classList.remove('cc-full');
         panel.style.height = Math.max(60, h0 - (ev.clientY - y0)) + 'px';
       };
       const up = () => {
         el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
-        if (!sheetMoved) return;
-        // Measure both heights without the animation, then animate from where the finger left it
-        const h = panel.offsetHeight;
-        panel.style.height = '';
-        panel.classList.remove('cc-full'); const half = panel.offsetHeight;
-        panel.classList.add('cc-full'); const full = panel.offsetHeight;
-        const close = h < half * 0.6, next = close ? sheetFull : full - h < h - half;
-        panel.classList.toggle('cc-full', next);
-        panel.style.height = h + 'px';
-        void panel.offsetHeight;
         panel.classList.remove('cc-drag');
-        panel.style.height = '';
-        if (close) setOpen(false); else setSheet(next);
+        if (!sheetMoved) return;
+        const h = panel.offsetHeight;
+        if (h < 150) { applyHeight(); setOpen(false); return; }
+        sheetFull = false; sheetH = Math.max(180, Math.round(h));
+        store.set('sheetFull', false); store.set('sheetH', sheetH);
+        applyHeight();
       };
       try { el.setPointerCapture(e.pointerId); } catch {}
       el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -3249,9 +3288,13 @@
     els.itemAuto.disabled = qauto;
     els.itemRow.classList.toggle('cc-dis', qauto);
     els.itemRow.classList.toggle('cc-on', itemAuto);
+    els.stepAuto.checked = stepAuto;
+    els.stepAuto.disabled = qauto;
+    els.stepRow.classList.toggle('cc-dis', qauto);
+    els.stepRow.classList.toggle('cc-on', stepAuto);
     els.qauto.checked = qauto;
     els.qRow.classList.toggle('cc-on', qauto);
-    btn.classList.toggle('cc-on', auto || qauto || itemAuto || shinyAuto);
+    btn.classList.toggle('cc-on', auto || qauto || itemAuto || stepAuto || shinyAuto);
   }
 
   // ---------- Queue: drag to reorder ----------
@@ -3339,8 +3382,10 @@
     document.addEventListener('mousedown', (e) => { if (!qtop.contains(e.target)) sugEl.hidden = true; });
   }
   function addToQueue(id) { enqueue([id]); tick(true); }
+  // The game's Pokédex card adds or removes the form the queue hunts for its species
   function toggleQueue(id) {
-    if (inQueue(id)) queue = queue.filter((e) => e.id !== id); else { addToQueue(id); return; }
+    const q = queueId(id);
+    if (inQueue(q)) queue = queue.filter((e) => e.id !== q); else { addToQueue(id); return; }
     saveQueue();
     spotCache.stamp = '';
     tick(true);
@@ -3356,7 +3401,7 @@
     return n || null;
   }
   function paintDexBtn(b) {
-    const inQ = !!NS && !!ADV() && inQueue(+b.dataset.id);
+    const id = +b.dataset.id, ready = !!NS && !!ADV(), inQ = ready && inQueue(queueId(id));
     const label = inQ ? T().dexIn : T().dexAdd;
     if (b.textContent !== label) b.textContent = label;   // identical writes would retrigger the page observer
     b.classList.toggle('cc-in', inQ);
@@ -3479,10 +3524,10 @@
     if (!previewOpen) return `<div class="cc-preview">${head}</div>`;
     const sh = shinyStep();
     const rows = encounterPreview().map((r) => {
-      const label = r.kind === 'known' ? t.previewKnown : r.kind === 'guess' ? t.previewGuess : t.previewUnknown;
       const shiny = r.shiny || (sh && sh.i >= 0 && r.step === sh.i + 1);
+      const meta = [r.kind === 'unknown' ? t.previewUnknown : '', Number.isFinite(r.level) ? t.previewLevel(r.level) : '', shiny ? `<span class="cc-warn">✦ ${t.shShiny}</span>` : ''].filter(Boolean).join(' · ');
       const entries = r.entries.map((e) => `<span class="cc-preview-mon">${spr(e.id, 24, 22)}${esc(rawName(e.id))}${r.entries.length > 1 ? ` <span class="cc-dim">${(e.p * 100).toFixed(1)}%</span>` : ''}</span>`).join('');
-      return `<div class="cc-preview-row"><span>${r.step}</span><div><div class="cc-preview-meta">${label}${Number.isFinite(r.level) ? ` · ${t.previewLevel(r.level)}` : ''}${shiny ? ` · <span class="cc-warn">✦ ${t.shShiny}</span>` : ''}</div><div class="cc-preview-mons">${entries}</div></div></div>`;
+      return `<div class="cc-preview-row"><span>${r.step}</span><div class="cc-preview-mons">${entries}${meta ? `<span class="cc-preview-lv">${meta}</span>` : ''}</div></div>`;
     }).join('');
     return `<div class="cc-preview">${head}${rows || `<div class="cc-preview-note">${t.previewEmpty}</div>`}</div>`;
   }
@@ -3538,7 +3583,7 @@
     }
     return `<div class="cc-sec cc-run"><div class="cc-where"><span class="cc-ch">${esc(chapterName(ch))}</span><span class="cc-stepn">${t.step(r.cur + 1, r.nodes.length)}</span></div>
 <div class="cc-cond">${phase ? `<span>${phase.icon} ${esc(phase.name)}</span>` : ''}<span>${weather ? `${weather.icon} ${esc(weather.name)}` : indoor ? t.indoor : t.clear}</span></div>
-<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div>${previewHTML()}</div>`;
+<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div>${tab === 'chapter' ? previewHTML() : ''}</div>`;
   }
   const speciesHere = () => { const adv = ADV(); return special(adv) ? [] : chapterSpecies(adv.chapter); };
 
@@ -3556,14 +3601,15 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const t = T();
     normQueue();
     const card = runCard(speciesHere(), huntFocus());
-    if (!queue.length) return card + `<div class="cc-sec cc-empty">${t.qEmpty}</div>`;
+    // A caught entry stays in the queue unseen, and shows again as pending when that Pokémon is lost
+    if (!queue.some((e) => !isDone(e))) return card + `<div class="cc-sec cc-empty">${t.qEmpty}</div>`;
     const plan = queuePlan();
     const pick = qauto ? plan.pick : null;
     const rows = queue.map((e, qi) => {
+      if (isDone(e)) return '';
       const id = e.id;
       let line, cls = '', tip = `${regionName(e.reg)} · ${t.drag}`;
-      if (isDone(e)) { line = '<small>✓</small>'; cls = ' cc-done'; tip = `${regionName(e.reg)} · ${t.qDone}`; }
-      else if (!regionOpen(e.reg)) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qRegionLocked(regionName(e.reg)); }
+      if (!regionOpen(e.reg)) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qRegionLocked(regionName(e.reg)); }
       else if (zoneFor(id)) {
         // A legend zone: where it is and what the game says it waits for
         const z = zoneInfo(id), where = zoneName(z.zone);
@@ -3603,8 +3649,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       return `<li class="cc-qi${cls}" draggable="true" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
 <span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${qi}" aria-label="remove">✕</button></li>`;
     }).join('');
-    const doneCount = queue.filter(isDone).length, lowerCount = queue.filter((e) => lowerFor(e) != null).length;
-    return `<div class="cc-sec cc-acts"><button data-act="sortqueue" title="${esc(t.qSortTip)}">${t.qSort}</button>${lowerCount ? `<button data-act="uselower" title="${esc(t.qLowerTip)}">${t.qLower(lowerCount)}</button>` : ''}${doneCount ? `<button data-act="cleardone">${t.qClearDone}</button>` : ''}</div>` + card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
+    return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
   }
 
   function roamHTML() {
@@ -3684,10 +3729,9 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   const DEX_PAGE = 30;
   function dexRowHTML(r) {
     const t = T(), open = dexOpen === r.id;
-    const types = (r.mon.types || NS.Game.DEX?.[r.id]?.types || []).map((k) => t.typeNames[k] || k).join(' / ');
     const add = r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : '';
     const more = open ? `<div class="cc-dexmore">${dexMore(r).map((s) => `<span>${esc(s)}</span>`).join('')}<button class="cc-radd" data-dex-card="${r.id}">${t.dexCard}</button></div>` : '';
-    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${dexBase(r.mon)} ${esc(dexName(r.mon))}</b><small${r.owned ? ' class="cc-ok"' : ''}>${r.owned ? t.dexHeld : r.lost ? t.dexLost : t.dexNever}${types ? ' · ' + esc(types) : ''}</small><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
+    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${dexBase(r.mon)} ${esc(dexName(r.mon))}${r.owned ? ' <span class="cc-ok">✓</span>' : r.lost ? ` <span class="cc-dim">${t.dexLost}</span>` : ''}</b><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
   }
   function dexHTML() {
     const t = T(), rows = dexList(), pages = Math.max(1, Math.ceil(rows.length / DEX_PAGE));
@@ -3697,9 +3741,8 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     for (const r of rows) if (!r.owned || page.includes(r)) Object.assign(r, dexSource(r.id, r.owned));
     const scope = dexSpecies(), own = scope.filter((m) => inDex(m.id)).length, missing = rows.filter((r) => !r.owned);
     const addable = new Set(missing.filter((r) => r.add != null && !r.queued).map((r) => r.add)).size;
-    const hunt = missing.length ? `<div class="cc-sub">${t.dexHunt(missing.filter((r) => !r.plan && r.huntable).length, missing.filter((r) => r.plan).length)}</div>` : '';
     const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
-    return `<div class="cc-sec"><b title="${esc(t.dexTip)}">${t.dexSummary(own, scope.length, rows.length)}</b>${hunt}<div class="cc-sub"><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div></div><div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;
+    return `<div class="cc-sec"><b title="${esc(t.dexTip)}">${t.dexSummary(own, scope.length, rows.length)}</b><div class="cc-sub"><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div></div><div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;
   }
 
   // The next wild shiny: how many wild battles away, the shinies ahead with the ordinary battles between them folded,
@@ -3714,23 +3757,21 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const sub = (s, cls = '') => `<div class="cc-sub${cls}">${s}</div>`;
     const hm = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return t.shHM(Math.floor(m / 60), m % 60); };
     const pace = pacePerHour(), n = f.now;
-    let head = `<div class="cc-label" title="${esc(t.shTip)}"><span>${t.shNextLabel}</span><span>${t.shCount(f.w)}</span></div>`;
+    let head = `<div class="cc-label" title="${esc(t.shTip)}"><span>${t.shNextLabel}</span></div>`;
     if (f.live) head += sub(`<b class="cc-warn">✦ ${t.shOn(f.live.n)} · ${nameOf(f.live.id)}</b>`);
     if (n == null) head += sub(`<b>${t.shNone(num(SHINY_SCAN))}</b>`);
     else {
       const k = n - f.w;
       head += `<div class="cc-hero"><b class="cc-big">${num(k)}</b><span>${k ? t.shAhead(n) : t.shNextUp(n)}</span></div>`;
-      head += sub(pace ? `${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}` : t.shPaceNone);
-      head += sub(t.shCatchNeed(pctText(catchNeed(n))));
+      if (pace) head += sub(`${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}`);
     }
-    head += sub(`${t.shRate(Math.round(1 / f.base))}${f.base > (+NS.CONFIG?.SHINY_RATE || 1) * 1.5 ? ' · ' + t.shDexBonus : ''}`);
     let seq = '';
     if (f.ahead.length) {
-      const mins = +NS.CONFIG?.BUFF_MIN || 60, berry = f.top ? esc(itemName(f.top[0])) : '';
+      const berry = f.top ? esc(itemName(f.top[0])) : '';
       let have = 0;
       try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
       const tip = (h) => {
-        if (!pace) return t.shBerryWhen(mins);
+        if (!pace) return '';
         const b = berryWhen(h, f, pace);
         return b.covered ? t.shBerryLasts : b.now ? t.shBerryNow : t.shBerryAt(b.at);
       };
@@ -3905,10 +3946,10 @@ ${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}
     panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.tab === tab));
     panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
     panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(tab); });
-    if (qauto) els.autoRow.hidden = els.itemRow.hidden = true;
+    if (qauto) els.autoRow.hidden = els.itemRow.hidden = els.stepRow.hidden = true;
     if (tab === 'dex') dexControls();
     searchEl.placeholder = tab === 'shiny' ? t.shSearch : t.qSearch;
-    els.extra.style.opacity = auto || qauto || itemAuto ? '1' : '.5';
+    els.extra.style.opacity = auto || qauto || itemAuto || stepAuto ? '1' : '.5';
     const fresh = notice && Date.now() - noticeAt < 20000;
     const stat = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
     statEl.textContent = stat;
@@ -3947,6 +3988,7 @@ ${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}
         const mode = landing ? null : autoMode();
         if (mode === 'queue') queueTick();
         else if (mode === 'items') itemTick();
+        else if (mode === 'steps') stepTick();
         else if (mode === 'chapter') {
           const adv = ADV();
           const species = special(adv) ? [] : chapterSpecies(adv.chapter);

@@ -229,6 +229,27 @@ test('background: item replay hands its chapter to the game loop', () => {
   const g = itemGame(); g.run('onHide()');
   assert.deepEqual(g.adv.loops, [0]); assert.deepEqual(JSON.parse(g.values.get('cc-loopsBackup')).loops, [2]);
 });
+// Step replay in chapter 0 after step 3, targets or not; with the fixture's 2 extra steps the replay point is step 5
+function stepGame(stored = {}) {
+  const g = game({ stored: { 'cc-auto': 'false', 'cc-stepAuto': 'true', 'cc-stepAt': '3', ...stored } });
+  g.adv.nodes = Array.from({ length: 8 }, () => ({ type: 'wild', name: 'Cave', bg: 'cave' }));
+  return g;
+}
+test('steps: replays once the run passes the set step plus the extra steps, without any target', () => {
+  const g = stepGame({ 'cc-picks': '[]' }); g.adv.node = 4; g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 5 步之后重玩/);
+  g.adv.node = 5; g.run('tick()');
+  const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
+  g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('steps: a new step applies to the run in progress, and a saved pair of switches keeps the step one over targets', () => {
+  const g = stepGame(); g.adv.node = 4; g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.run('setStepAt(1)'); assert.equal(g.values.get('cc-stepAt'), '1'); assert.equal(g.timers.size, 1);
+  g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+  g.run('setStepAt(0)'); assert.equal(g.run('stepAt'), 1);
+  const both = game({ stored: { 'cc-auto': 'true', 'cc-stepAuto': 'true' } });
+  assert.equal(both.run('autoMode()'), 'steps'); assert.equal(both.run('auto'), false);
+});
 test('day-only route and its phenomena are unavailable at night, without dropping conditions', () => {
   const g = game(); g.phase('night');
   for (const id of [333, 531]) {
@@ -610,14 +631,15 @@ test('Pokédex: type filter and the forms switch narrow the list; a form follows
   g.run('dexScope = "hoenn"; dexForms = true; dexType = "ground"'); assert.deepEqual(ids(), [10002]);
   g.run('dexType = "all"; dexFilter = "all"; dexScope = "national"'); assert.deepEqual(ids(), [1, 2, 3, 7, 243, 333, 387, 10001, 10002]);
 });
-test('Pokédex: bulk addition preserves priority, includes waiting sources and skips unavailable methods', () => {
+test('Pokédex: bulk addition sorts the queue by place, includes waiting sources and skips unavailable methods', () => {
   const g = dexGame(); g.run('dexScope="open"; dexFilter="missing"; enqueue([333])');
   g.run('enqueue(dexEntries().filter(r => r.add != null && !r.queued).map(r => r.add))');
-  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 333, reg: 'johto' }, { id: 1, reg: 'kanto' }, { id: 7, reg: 'kanto' }]);
+  // Kanto, where you are, comes first; Squirtle waits for rain in the same chapter
+  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 1, reg: 'kanto' }, { id: 7, reg: 'kanto' }, { id: 333, reg: 'johto' }]);
   assert.equal(g.run('enqueue([1, 7, 333])'), 0);
-  assert.equal(g.run('queuePlan().pick.id'), 333);
-  g.catchMon(333, 'johto'); assert.equal(g.run('queuePlan().pick.id'), 1);
-  g.catchMon(1, 'kanto'); assert.equal(g.run('queuePlan().pick'), null);
+  assert.equal(g.run('queuePlan().pick.id'), 1);
+  g.catchMon(1, 'kanto'); assert.equal(g.run('queuePlan().pick.id'), 333);
+  g.catchMon(333, 'johto'); assert.equal(g.run('queuePlan().pick'), null);
   assert.deepEqual(Array.from(g.run('pendingQueue().map(e => e.id)')), [7]);
 });
 test('Pokédex: use the game ownership result for Pokémon outside the box and never re-hunt a caught roamer', () => {
@@ -654,12 +676,14 @@ test('Pokédex: level-up forms queue their lowest huntable form; item forms only
   g.state.mons = g.state.mons.filter(m => m.id !== 10); g.catchMon(11, 'kanto');
   assert.equal(g.run('queuePlan().pick.id'), 10);
 });
-test('queue: evolved entries switch to their lower form in place, once, leaving caught and catchable item forms', () => {
+test('queue: adding takes the lower form an entry evolves from, keeps catchable item forms, and sorts by place', () => {
   const g = evoGame(); g.catchMon(12, 'kanto');
-  g.run('queue = [11, 172, 12, 26, 25].map(id => ({ id, reg: id === 172 ? "johto" : "kanto" })); saveQueue()');
-  assert.equal(g.run('useLowerForms()'), 2);
-  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 10, reg: 'kanto' }, { id: 172, reg: 'johto' }, { id: 12, reg: 'kanto' }, { id: 25, reg: 'kanto' }]);
-  assert.equal(g.run('useLowerForms()'), 0);
+  // Metapod levels up from Caterpie; Raichu has no source, so it takes Pikachu, which keeps its own over Pichu's item
+  assert.equal(g.run('enqueue([172, 11, 26, 25])'), 3);
+  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 10, reg: 'kanto' }, { id: 25, reg: 'kanto' }, { id: 172, reg: 'johto' }]);
+  // A caught form is queued as itself, after the pending ones
+  assert.equal(g.run('enqueue([12])'), 1);
+  assert.equal(g.run('queue.at(-1).id'), 12);
 });
 
 test('queue: names the waiting entry due next from the game weather forecast', () => {
@@ -1067,11 +1091,11 @@ test('server tool warning: failed persistent storage never starts a reload loop'
   g.fire(); assert.deepEqual(g.calls, []); assert.equal(g.timers.size, 0);
 });
 test('server tool warning: failed off-flag storage cannot retain saved automatic modes after the warning expires', () => {
-  const g = game({ queueMode: true, stored: { 'cc-auto': 'true', 'cc-itemAuto': 'true', 'cc-roamLock': '641' } });
+  const g = game({ queueMode: true, stored: { 'cc-auto': 'true', 'cc-itemAuto': 'true', 'cc-stepAuto': 'true', 'cc-roamLock': '641' } });
   g.run('localStorage.setItem = () => { throw new Error("quota"); }');
   g.state.toolWarn = {}; g.run('tick()');
   assert.equal(g.run('autoMode()'), null);
-  for (const key of ['cc-auto', 'cc-qauto', 'cc-itemAuto', 'cc-roamLock']) assert.equal(g.values.has(key), false);
+  for (const key of ['cc-auto', 'cc-qauto', 'cc-itemAuto', 'cc-stepAuto', 'cc-roamLock']) assert.equal(g.values.has(key), false);
   const next = game({ stored: { 'cc-auto': 'false', 'cc-qauto': 'false', ...Object.fromEntries(g.values) } });
   next.run('tick()');
   assert.equal(next.run('autoMode()'), null); assert.deepEqual(next.calls, []); assert.equal(next.timers.size, 0);
@@ -1333,22 +1357,25 @@ test('shiny berry: with no pace yet, eats within 5 battles of the battle only th
   assert.deepEqual(g.berry(), { k: 'none', n: 103 });
   assert.equal(g.timers.size, 0);
 });
-test('shiny berry: at the recent pace, tops up a berry that runs out first, drops a click no longer due, stops after two clicks not taken', () => {
+test('shiny berry: at the recent pace, eats 5 minutes and at least 3 battles ahead, tops up a berry that runs out first, drops a click no longer due, stops after two clicks not taken', () => {
   const g = berryGame({ wildN: 90, eats: false });
-  // 10 battles an hour: a berry eaten now lasts 9 battles with a tenth to spare
+  // 120 battles an hour: 5 minutes are 10 battles
+  g.run('paceLog.splice(0, paceLog.length, { t: Date.now() - 600e3, n: 70 }, { t: Date.now(), n: 90 })');
+  assert.deepEqual(g.berry(), { k: 'at', n: 93 });
+  // 10 battles an hour: 5 minutes are under one battle, so it eats 3 battles ahead
   g.pace(90);
-  assert.deepEqual(g.berry(), { k: 'at', n: 94 });
-  g.state.wildN = 95; g.pace(95);
-  // The active berry ends in 30 minutes, before battle 103 comes 48 minutes from now
-  g.state.buffs.shiny = { key: 'starf', until: Date.now() + 30 * 60000 };
+  assert.deepEqual(g.berry(), { k: 'at', n: 100 });
+  g.state.wildN = 100; g.pace(100);
+  // The active berry ends in 10 minutes, before battle 103 comes 18 minutes from now
+  g.state.buffs.shiny = { key: 'starf', until: Date.now() + 10 * 60000 };
   assert.deepEqual(g.berry(), { k: 'soon', n: 103 });
-  g.state.buffs.shiny.until = Date.now() + 50 * 60000;
+  g.state.buffs.shiny.until = Date.now() + 20 * 60000;
   assert.deepEqual(g.berry(), { k: 'lasts', n: 103 });
   g.fire();
   assert.deepEqual(g.clicks, []);
   delete g.state.buffs.shiny;
   g.berry(); g.fire(); g.berry(); g.fire();
-  assert.deepEqual(g.clicks, [95, 95]);
+  assert.deepEqual(g.clicks, [100, 100]);
   assert.deepEqual(g.berry(), { k: 'failed', n: 103 });
   assert.equal(g.timers.size, 0);
 });
