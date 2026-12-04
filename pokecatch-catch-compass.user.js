@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.2.2
+// @version      3.3.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.2.2';
+  window.__pcTools = '3.3.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -209,15 +209,14 @@
       shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色就在这一步`), shNotRun: (n) => `第 ${n} 场异色不在这一轮`, shShiny: '异色',
       shTip: '野生战斗按顺序编号：编号决定是否异色、遇到哪种和那一个球能否抓到。打到一半重开或换章，编号会还回去。',
       shTargets: '异色目标', shSearch: '搜宝可梦设为异色目标', shNoTargets: '还没有异色目标，在上面搜索或从下面的推荐里添加', shOwned: '已有异色',
-      shAuto: '异色快到了自动去抓', shAutoTip: (a) => `离下一只异色 ${a} 场以内时，自动重开或换章，让它落在目标上，由游戏的自动捕捉去抓`,
-      shWhere: (n) => `第 ${n} 场在这些地方`, shWhereNone: (n) => `第 ${n} 场在已解锁的地图里遇不到目标`,
+      shAuto: '异色快到了自动去抓', shAutoTip: (a) => `离下一只异色 ${a} 场以内时，自动重开或换章，让它落在目标上，排在前面的目标优先，由游戏的自动捕捉去抓`,
+      shWhere: (n) => `第 ${n} 场在这些地方`, shWhereNone: (n) => `第 ${n} 场在已解锁的地图里遇不到目标`, shWhereMiss: (names) => `没有地方能遇到：${names.join('、')}`,
       shFresh: (a, b) => (a === b ? `重开后第 ${a} 场野生` : `重开后第 ${a}–${b} 场野生`), shFreshNow: '现在重开正好落在这里',
       shFar: (n, k, a) => `第 ${n} 场是异色，还要 ${k} 场；剩 ${a} 场以内才开始安排`,
       shStay: (n, s, who) => `第 ${n} 场在本轮第 ${s} 步：${who}`, shMove: (place, who) => `重开到${place}：${who}`,
       shReroll: (n, place) => `这只异色是${n}，不是目标；重开到${place}再遇一次`, shHere: (n) => `异色${n}出现了，交给游戏捕捉`,
       shNoWay: (n) => `第 ${n} 场在已解锁的地图里出不了抓得到的目标，照常进行`, shGaveUp: (n, k) => `第 ${n} 场已重开 ${k} 次仍没对上，这一只不再安排`,
       shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓',
-      shRisk: '卡异色会在异色附近反复重开或换章；服务器是否分析这类记录无从得知。',
       shRecLabel: '异色推荐', shRecFrom: '攻略站', shRecSrc: '顺序和综合分来自 PokeCatch Online 攻略站的「异色推荐」（作者 EEEEEEEEdison）',
       shRecScore: (s) => `综合 ${s}`, shRecCatch: (lv, p) => `${['易抓', '一般', '难抓'][lv]} ${p}`, shRecVia: (n) => `抓${n}自己进化`,
       shRecTip: '打赢后只投一个球，这是它抓住的概率，不算捕获果子', shRecAdd: (n) => `＋ ${n}`, shRecIn: (n) => `✓ ${n}`, shRecSelf: '目标',
@@ -322,15 +321,14 @@
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
       shTip: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
       shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shNoTargets: 'No shiny targets yet; search above or add a recommended one', shOwned: 'shiny owned',
-      shAuto: 'Go catch it when a shiny is near', shAutoTip: (a) => `Within ${a} wild battles of the next shiny, restarts or switches chapters so it lands on a target; the game's auto capture catches it`,
-      shWhere: (n) => `Where battle ${n} lands`, shWhereNone: (n) => `Battle ${n} gives no target in any unlocked chapter`,
+      shAuto: 'Go catch it when a shiny is near', shAutoTip: (a) => `Within ${a} wild battles of the next shiny, restarts or switches chapters so it lands on a target, earlier targets first; the game's auto capture catches it`,
+      shWhere: (n) => `Where battle ${n} lands`, shWhereNone: (n) => `Battle ${n} gives no target in any unlocked chapter`, shWhereMiss: (names) => `No place gives ${names.join(', ')}`,
       shFresh: (a, b) => (a === b ? `wild battle ${a} after a restart` : `wild battles ${a}–${b} after a restart`), shFreshNow: 'a restart now lands it here',
       shFar: (n, k, a) => `Battle ${n} is shiny, ${k} to go; steering starts within ${a}`,
       shStay: (n, s, who) => `Battle ${n} lands on step ${s} of this run: ${who}`, shMove: (place, who) => `Restarting at ${place}: ${who}`,
       shReroll: (n, place) => `This shiny is ${n}, not a target; restarting at ${place} to meet it again`, shHere: (n) => `A shiny ${n} is here; the game's capture takes over`,
       shNoWay: (n) => `Battle ${n} gives no catchable target in any unlocked chapter; the run carries on`, shGaveUp: (n, k) => `Battle ${n} still missed after ${k} restarts; leaving this one`,
       shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught",
-      shRisk: 'Steering restarts or switches chapters repeatedly around a shiny; whether the server analyses such records is unknown.',
       shRecLabel: 'Recommended shinies', shRecFrom: 'Guide', shRecSrc: "Order and scores from the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
       shRecScore: (s) => `score ${s}`, shRecCatch: (lv, p) => `${['easy', 'fair', 'hard'][lv]} ${p}`, shRecVia: (n) => `catch ${n} and evolve`,
       shRecTip: 'Chance the one ball after a won battle lands, without a capture berry', shRecAdd: (n) => `+ ${n}`, shRecIn: (n) => `✓ ${n}`, shRecSelf: 'Target',
@@ -1798,8 +1796,20 @@
     }
     return [...out].sort((a, b) => a - b);
   }
-  // The next shiny number and where it lands: on this run (stay), or on the first fresh run of the chapter that gives a
-  // target most often (move). A shiny battle on now keeps its number when the run is left.
+  // The next shiny number and where it lands: on this run (stay), or on the first fresh run of the chapter that gives
+  // its goal most often (move). The goal is the first target, or the first two and so on, as soon as the best place for
+  // them lands the shiny more likely than not within the tries left; all targets when none does. So earlier targets come
+  // first, and a later one takes over once an earlier one is out of reach. A shiny battle on now keeps its number when
+  // the run is left.
+  const goalP = (o, goal) => o.hits.reduce((s, e) => s + (e.ok && goal.has(e.id) ? e.p : 0), 0);
+  function landGoal(opts, picks, left) {
+    const ids = [...picks];
+    for (let k = 1; k < ids.length; k++) {
+      const goal = new Set(ids.slice(0, k)), p = Math.max(0, ...opts.map((o) => goalP(o, goal)));
+      if (1 - (1 - p) ** left >= 0.5) return goal;
+    }
+    return new Set(ids);
+  }
   function landPlan() {
     const adv = ADV();
     if (!shinyPicks.size || !adv || special(adv)) return null;
@@ -1807,16 +1817,22 @@
     const live = b?.kind === 'wild' && Number.isInteger(b.wk) && b.wk === w - 1 && b.enemies?.[0]?.shiny ? b.enemies[0] : null;
     const n = live ? b.wk : nextShiny(w, shinyRate(reg));
     if (n == null) return null;
-    const plan = { n, w, live, far: n - w > LAND_AHEAD, stay: null, move: null };
+    const plan = { n, w, live, far: n - w > LAND_AHEAD, stay: null, move: null, goal: new Set(shinyPicks) };
     if (plan.far) return plan;
     const at = live ? null : numberedAhead(adv).find((x) => x.n === n);
     if (at) plan.stay = { i: at.i, ...landOdds(adv.nodes[at.i], adv.chapter, n) };
-    const d = n - wildAfterMove();
+    const d = n - wildAfterMove(), moves = [];
     for (const ch of landChapters()) {
       const fresh = freshWilds(ch)[d];
       if (!fresh || !shinyAt(n, regionOfCh(ch))) continue;
-      const o = landOddsAt(ch, fresh, n), best = plan.move;
-      if (o.p > 0 && (!best || o.p > best.p + 1e-9 || (o.p > best.p - 1e-9 && ch === adv.chapter))) plan.move = { ch, step: fresh.step, ...o };
+      const o = landOddsAt(ch, fresh, n);
+      if (o.p > 0) moves.push({ ch, step: fresh.step, ...o });
+    }
+    plan.goal = landGoal(plan.stay ? [plan.stay, ...moves] : moves, shinyPicks, Math.max(1, LAND_TRIES - (landRun.n === n ? landRun.moves : 0)));
+    if (plan.stay) plan.stay.g = goalP(plan.stay, plan.goal);
+    for (const o of moves) {
+      const g = goalP(o, plan.goal), best = plan.move;
+      if (g > 0 && (!best || g > best.g + 1e-9 || (g > best.g - 1e-9 && o.ch === adv.chapter))) plan.move = { ...o, g };
     }
     return plan;
   }
@@ -1843,13 +1859,14 @@
     if (plan.far) { status = t.shFar(plan.n, plan.n - plan.w, LAND_AHEAD); return; }
     if (ADV().capture?.on === false) { status = t.shCapOff; return; }
     if (landRun.moves >= LAND_TRIES) { status = t.shGaveUp(plan.n, landRun.moves); return; }
-    const { live, stay, move } = plan;
+    const { live, stay, move, goal } = plan;
     if (live) {
-      if (shinyPicks.has(live.id) && (!move || liveCatchable(plan))) { landing = plan; cancelQueued(); status = t.shHere(rawName(live.id)); return; }
+      // A target's shiny on now stays when nothing is in reach, or when it is the goal's and its ball holds
+      if (shinyPicks.has(live.id) && (!move || (goal.has(live.id) && liveCatchable(plan)))) { landing = plan; cancelQueued(); status = t.shHere(rawName(live.id)); return; }
       if (!move) { status = t.shNoWay(plan.n); return; }
       landing = plan; status = t.shReroll(rawName(live.id), placeName(move.ch)); landMove(plan); return;
     }
-    if (stay && stay.p > 0 && stay.p >= (move?.p || 0) - LAND_MARGIN) { landing = plan; cancelQueued(); status = t.shStay(plan.n, stay.i + 1, whoText(stay)); return; }
+    if (stay && stay.g > 0 && stay.g >= (move?.g || 0) - LAND_MARGIN) { landing = plan; cancelQueued(); status = t.shStay(plan.n, stay.i + 1, whoText(stay)); return; }
     if (move) { landing = plan; status = t.shMove(placeName(move.ch), whoText(move)); landMove(plan); return; }
     status = t.shNoWay(plan.n);
   }
@@ -1859,7 +1876,7 @@
     schedule(ch === ADV().chapter ? 'restart' : 'go', ch, () => {
       const p = landPlan();
       if (!p || p.far || p.n !== n || p.move?.ch !== ch || landRun.n !== n || landRun.moves >= LAND_TRIES) return false;
-      if (p.live ? shinyPicks.has(p.live.id) && (!p.move || liveCatchable(p)) : p.stay && p.stay.p > 0 && p.stay.p >= p.move.p - LAND_MARGIN) return false;
+      if (p.live ? shinyPicks.has(p.live.id) && (!p.move || (p.goal.has(p.live.id) && liveCatchable(p))) : p.stay && p.stay.g > 0 && p.stay.g >= p.move.g - LAND_MARGIN) return false;
       landRun.moves++;
       return true;
     });
@@ -1877,7 +1894,7 @@
     store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
   }
   // Where battle n lands a target when a fresh run puts it there: one row per route step of the chapters that give one,
-  // with the run's wild battles that step holds. With no target, what each step of this chapter gives.
+  // with the run's wild battles that step holds, earlier targets first. With no target, what each step of this chapter gives.
   function shinyWhere(n) {
     const adv = ADV(), out = [];
     for (const ch of shinyPicks.size ? landChapters() : [adv.chapter]) {
@@ -1892,7 +1909,9 @@
         out.push({ ch, step: at.step, from: k, to, ...o });
       });
     }
-    return out.sort((a, b) => b.p - a.p || (b.ch === adv.chapter) - (a.ch === adv.chapter) || a.ch - b.ch || a.from - b.from).slice(0, 12);
+    const rank = new Map([...shinyPicks].map((id, i) => [id, i]));
+    const first = (x) => Math.min(Infinity, ...x.hits.filter((e) => e.ok).map((e) => rank.get(e.id)));
+    return out.sort((a, b) => (first(a) - first(b) || 0) || b.p - a.p || (b.ch === adv.chapter) - (a.ch === adv.chapter) || a.ch - b.ch || a.from - b.from);
   }
 
   // ---------- Recommended shinies ----------
@@ -1917,14 +1936,15 @@
     return ids;
   }
   // The form to catch for a species' shiny: of the species and the lower forms that evolve into it, the one met on a
-  // route whose single ball lands most often, the nearest to the species on a tie; null when no route gives any
+  // route whose single ball lands most often, the lower form on a tie. The battle number fixes the ball, while each
+  // retry draws the stage again, and a wild line shows its stages 70:25:5. null when no route gives any.
   function shinyForm(id, wild = routeWild()) {
     let best = wild.has(id) ? { id, steps: [], p: catchChance(id, 1) } : null;
     const steps = [];
     for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) {
       steps.unshift(link);
       const p = wild.has(link.from) ? catchChance(link.from, 1) : -1;
-      if (p > (best ? best.p : -1)) best = { id: link.from, steps: [...steps], p };
+      if (p >= 0 && p > (best ? best.p : -1) - 1e-12) best = { id: link.from, steps: [...steps], p };
     }
     return best;
   }
@@ -1939,8 +1959,14 @@
     }
     if (moved) store.set('shinyPicks', [...shinyPicks]);
   }
-  // The guide's first SHINY_GUIDE_TOP that a route gives, directly or as a lower form, in its order, without the species
-  // whose shiny the Pokédex records as caught. The route part is kept a minute; a shiny caught meanwhile drops out at once.
+  // A shiny of the species, or of a lower form that evolves into it, held now (the game's Pokédex: caught, not lost)
+  function shinyHeld(id) {
+    if (shinyOwned(id)) return true;
+    for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) if (shinyOwned(link.from)) return true;
+    return false;
+  }
+  // The guide's first SHINY_GUIDE_TOP that a route gives, directly or as a lower form, in its order, without those whose
+  // shiny the save holds, directly or as a lower form. The route part is kept a minute; a shiny caught drops out at once.
   let shinyRecCache = { key: '', list: [] };
   function shinyRecs() {
     const wild = routeWild();
@@ -1952,7 +1978,7 @@
       }
       shinyRecCache = { key: routeWildCache.key, list };
     }
-    return shinyRecCache.list.filter((r) => !shinyOwned(r.target));
+    return shinyRecCache.list.filter((r) => !shinyHeld(r.target));
   }
 
   // ---------- Game Corner slots (game v0.5.21) ----------
@@ -2697,6 +2723,8 @@
 #cc-panel .cc-radd:hover{border-color:var(--acc)}
 #cc-panel .cc-radd.cc-in{border-color:var(--acc);color:var(--acc)}
 #cc-panel .cc-radd:disabled{opacity:.45;cursor:default}
+#cc-panel .cc-radd.cc-pick{display:inline-flex;align-items:center;justify-content:center;width:96px;height:28px;padding:0 8px;line-height:1}
+#cc-panel .cc-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cc-panel .cc-dexrow{cursor:pointer}
 #cc-panel .cc-dexrow:hover,#cc-panel .cc-dexrow.cc-open{border-color:var(--line2)}
 #cc-panel .cc-dexmore{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:4px 4px 6px;font-size:11.5px;color:var(--soft);overflow-wrap:anywhere;cursor:auto}
@@ -2704,6 +2732,7 @@
 #cc-panel .cc-chips{display:flex;flex-wrap:wrap;gap:5px}
 #cc-panel .cc-chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px 0 4px;border:1px solid var(--line2);border-radius:999px;background:var(--card2);color:var(--text);font-size:12px;cursor:pointer}
 #cc-panel .cc-chip:hover{border-color:var(--acc)}
+#cc-panel .cc-chip-n{min-width:16px;height:16px;margin-left:3px;border-radius:8px;background:var(--line2);font-size:10.5px;line-height:16px;text-align:center}
 #cc-panel .cc-shrow{padding:6px 0;border-top:1px solid var(--line)}
 #cc-panel .cc-label+.cc-shrow{border-top:0;padding-top:0}
 #cc-panel .cc-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card2)}
@@ -3448,7 +3477,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       const state = f.active ? t.shBerryOn(esc(itemName(f.active)), Math.ceil(f.left / 60000)) : f.top ? t.shBerryHave(berry, num(have)) : '';
       seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
     }
-    const chips = [...shinyPicks].map((id) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}"><span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
+    const chips = [...shinyPicks].map((id, i) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}">${shinyPicks.size > 1 ? `<b class="cc-chip-n">${i + 1}</b>` : ''}<span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
     const autoBtn = shinyPicks.size || shinyAuto ? `<button class="cc-line cc-tog${shinyAuto ? ' cc-on' : ''}" data-act="shauto" aria-pressed="${shinyAuto}" title="${esc(t.shAutoTip(LAND_AHEAD))}"><span>${t.shAuto}</span><span class="cc-switch"><i></i></span></button>` : '';
     const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}${autoBtn}</div>`;
     let recBody = `<div class="cc-empty">${t.shRecNone}</div>`;
@@ -3459,7 +3488,8 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         const picked = shinyPicks.has(r.id), lv = r.p >= 0.4 ? 0 : r.p >= 0.15 ? 1 : 2, as = r.id === r.target ? t.shRecSelf : esc(rawName(r.id));
         const via = r.id === r.target ? '' : `<small title="${esc(t.dexVia(rawName(r.id), evolveHow(r.steps), ''))}">${esc(t.shRecVia(rawName(r.id)))}</small>`;
         const diff = `<span class="${['cc-okc', '', 'cc-warn'][lv]}" title="${esc(t.shRecTip)}">${t.shRecCatch(lv, pctText(r.p))}</span>`;
-        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}</small>${via}</span><button class="cc-radd${picked ? ' cc-in' : ''}" data-shpick="${r.id}">${picked ? t.shRecIn(as) : t.shRecAdd(as)}</button></li>`;
+        const label = picked ? t.shRecIn(as) : t.shRecAdd(as);
+        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}</small>${via}</span><button class="cc-radd cc-pick${picked ? ' cc-in' : ''}" data-shpick="${r.id}" title="${label}"><span>${label}</span></button></li>`;
       }).join('');
       const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-shrec-page="-1"${shinyRecPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(shinyRecPage + 1, pages)}</span><button class="cc-radd" data-shrec-page="1"${shinyRecPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
       if (rows) recBody = `<ol class="cc-q">${rows}</ol>${pager}`;
@@ -3470,14 +3500,17 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       let rows = [];
       try { rows = shinyWhere(n); } catch {}
       const d = n - wildAfterMove();
-      const list = rows.map((x) => {
+      const list = rows.slice(0, 12).map((x) => {
         const mons = (shinyPicks.size ? x.hits : x.entries).map((e) => `<span class="cc-preview-mon">${spr(e.id, 24, 22, true)}${nameOf(e.id)}${e.p < 0.9995 ? ` <span class="cc-dim">${pctText(e.p)}</span>` : ''}${shinyPicks.size ? ` <span class="${e.ok ? 'cc-okc' : 'cc-warn'}">${e.ok ? t.shCatchOk : e.berry ? t.shCatchBerry(esc(itemName(e.berry))) : t.shCatchNo}</span>` : ''}</span>`).join('');
         const now = d >= x.from && d <= x.to;
         return `<div class="cc-shrow"><div class="cc-preview-meta">${esc(placeName(x.ch))} · ${esc(tr(x.step.name || ''))} · ${t.shFresh(x.from + 1, x.to + 1)}${now ? ` · <span class="cc-okc">${t.shFreshNow}</span>` : ''}</div><div class="cc-preview-mons">${mons}</div></div>`;
       }).join('');
-      if (rows.length || shinyPicks.size) where = `<div class="cc-sec"><div class="cc-label"><span>${rows.length ? t.shWhere(n) : t.shWhereNone(n)}</span></div>${list}</div>`;
+      // A target this battle gives nowhere, so steering cannot land it this time
+      const miss = rows.length ? [...shinyPicks].filter((id) => !rows.some((x) => x.hits.some((e) => e.id === id))) : [];
+      const missLine = miss.length ? `<div class="cc-preview-meta">${esc(t.shWhereMiss(miss.map((id) => rawName(id))))}</div>` : '';
+      if (rows.length || shinyPicks.size) where = `<div class="cc-sec"><div class="cc-label"><span>${rows.length ? t.shWhere(n) : t.shWhereNone(n)}</span></div>${missLine}${list}</div>`;
     }
-    return card + `<div class="cc-sec">${head}</div>` + seq + targets + recs + where + `<div class="cc-note">${t.shRisk}</div>`;
+    return card + `<div class="cc-sec">${head}</div>` + seq + targets + recs + where;
   }
 
   // Game Corner, read only: nothing here spins or launches. Slots: every bet's next 777 and BAR. Pachinko: the items the

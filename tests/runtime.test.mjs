@@ -1315,7 +1315,7 @@ test('shiny list: runs to the third shiny at the base rate, carries on as the sa
   assert.deepEqual(ahead(), [-104, 107, 109, -111, 115]);
   assert.equal(rolls.length, 28);   // 104 to 115 again
 });
-test('shiny recommendations: the guide order, the wild form whose one ball lands most often, the nearest on a tie, no owned shiny', () => {
+test('shiny recommendations: the guide order, the wild form whose one ball lands most often, the lower on a tie, none whose shiny is held', () => {
   const g = shinyGame();
   Object.assign(g.ns.Game.PREVO, { 289: { from: 288, level: 36 }, 288: { from: 287, level: 18 }, 445: { from: 444, level: 48 }, 444: { from: 443, level: 24 } });
   Object.assign(g.ns.Game.DEX, { 287: { captureRate: 255 }, 288: { captureRate: 120 }, 443: { captureRate: 45 }, 444: { captureRate: 45 }, 589: { captureRate: 75 }, 609: { captureRate: 45 }, 530: { captureRate: 60 }, 235: { captureRate: 45 } });
@@ -1323,13 +1323,16 @@ test('shiny recommendations: the guide order, the wild form whose one ball lands
   g.run(`spotIndex = () => new Map([[287, [{ ch: 1 }]], [288, [{ ch: 0 }]], [443, [{ ch: 0 }]], [444, [{ ch: 1 }]],
     [589, [{ ch: 0, st: {} }]], [609, [{ ch: 1, ph: 'dust' }]], [530, [{ ch: 2 }]], [235, [{ ch: 0 }]]])`);
   const recs = g.run('shinyRecs()');
-  assert.deepEqual(Array.from(recs, (r) => [r.rank, r.target, r.id, r.score, +r.p.toFixed(4)]), [[1, 289, 287, 100, 0.6], [2, 445, 444, 87, 0.1059]]);
+  assert.deepEqual(Array.from(recs, (r) => [r.rank, r.target, r.id, r.score, +r.p.toFixed(4)]), [[1, 289, 287, 100, 0.6], [2, 445, 443, 87, 0.1059]]);
   assert.deepEqual(Array.from(recs[0].steps, (s) => s.level), [18, 36]);
   // 589 only as a fixed encounter, 609 only from a phenomenon and 530 only in a league chapter are left out, and 235
   // on a route all the same: the guide ranks it past its first 100
-  // A species whose shiny the Pokédex records as caught drops out at once, while the route list is still cached
+  // A shiny held now, of the species or of a lower form that evolves into it, drops the species at once, while the
+  // route list is still cached; one no longer held (lost) does not
   g.ns.Game.dexState = (id, shiny) => (shiny && id === 289 ? 'caught' : 'seen');
   assert.deepEqual(Array.from(g.run('shinyRecs()'), (r) => r.target), [445]);
+  g.ns.Game.dexState = (id, shiny) => (shiny && id === 444 ? 'caught' : shiny && id === 288 ? 'lost' : 'seen');
+  assert.deepEqual(Array.from(g.run('shinyRecs()'), (r) => r.target), [289]);
 });
 test('shiny targets: a species stands for its best wild form; a stored target no route gives moves to it', () => {
   const g = shinyGame({ stored: { 'cc-shinyPicks': '[289, 288, 445]' } });
@@ -1341,6 +1344,26 @@ test('shiny targets: a species stands for its best wild form; a stored target no
   // 289 moves to 287; 288, which a route gives, and 445, with no route form, stay
   g.run('normShinyPicks()');
   assert.deepEqual(JSON.parse(g.values.get('cc-shinyPicks')), [288, 445, 287]);
+  // On a tie the lower form, which a wild line shows far more often (70:25:5): Deino for Hydreigon, all three on routes
+  Object.assign(g.ns.Game.PREVO, { 635: { from: 634, level: 64 }, 634: { from: 633, level: 50 } });
+  Object.assign(g.ns.Game.DEX, { 633: { captureRate: 45 }, 634: { captureRate: 45 }, 635: { captureRate: 45 } });
+  g.run(`routeWildCache = { key: '', ids: new Set() }; spotIndex = () => new Map([[633, [{ ch: 1 }]], [634, [{ ch: 1 }]], [635, [{ ch: 1 }]]])`);
+  assert.equal(g.run('shinyFormId(635)'), 633);
+});
+test('shiny landing goal: earlier targets first while the tries left still land them more likely than not', () => {
+  const g = shinyGame();
+  const o = (...hits) => ({ hits: hits.map(([id, p, ok = true]) => ({ id, p, ok })) });
+  const goal = (opts, picks, left) => Array.from(g.run(`landGoal(${JSON.stringify(opts)}, new Set(${JSON.stringify(picks)}), ${left})`));
+  // The first target goes first wherever a place gives it at a fair chance, even with a later one likelier elsewhere
+  assert.deepEqual(goal([o([588, 0.263]), o([607, 0.737])], [588, 607], 10), [588]);
+  // A target this battle gives nowhere, or only where its ball fails, hands over to the next
+  assert.deepEqual(goal([o([607, 0.737])], [588, 607], 10), [588, 607]);
+  assert.deepEqual(goal([o([588, 0.737, false]), o([607, 0.737])], [588, 607], 10), [588, 607]);
+  // A long shot keeps first place only while the tries left make it likely: 10% a try is 65% over ten, 47% over six
+  assert.deepEqual(goal([o([588, 0.1]), o([607, 0.737])], [588, 607], 10), [588]);
+  assert.deepEqual(goal([o([588, 0.1]), o([607, 0.737])], [588, 607], 6), [588, 607]);
+  // A third target waits while the first two are in reach
+  assert.deepEqual(goal([o([607, 0.737]), o([43, 1])], [588, 607, 43], 10), [588, 607]);
 });
 test('shiny landing: moves where a fresh run puts the shiny on a target, after a bounded wait', () => {
   const g = shinyGame();
