@@ -2,9 +2,9 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.9.4
-// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own.
-// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图。
+// @version      2.10.0
+// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own; or replay a chapter for its item steps.
+// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图；也可拿完本章道具点就重玩。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -135,6 +135,10 @@
       gamePaused: '游戏已暂停，自动操作等待恢复',
       caught: '已收录', target: '目标', replayAt: '重玩点',
       got: (n) => `抓到了${n}！已关闭自动重玩，游戏会接着往下打`,
+      gotPick: (n) => `抓到了${n}！`,
+      itemAuto: '拿完道具点自动重玩本章', itemLast: (s, n) => `最后一个道具点在第 ${s} 步，还剩 ${n} 步`, itemHere: '这一步是最后一个道具点',
+      itemNone: '这一轮没有道具点', itemDone: '这一轮的道具点都拿完了', itemNoRoute: '本章路线没有道具点，不会自动重玩',
+      itemPaused: (n) => `连续 ${n} 轮都没有道具点，已暂停自动重玩`,
       types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆' },
       qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
       qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
@@ -186,6 +190,10 @@
       gamePaused: 'Game paused; automatic moves wait until it resumes',
       caught: 'Caught', target: 'Target', replayAt: 'Replay point',
       got: (n) => `Caught ${n}! Auto replay is off, the run carries on`,
+      gotPick: (n) => `Caught ${n}!`,
+      itemAuto: 'Replay the chapter after its item steps', itemLast: (s, n) => `Last item step at step ${s}, ${n} to go`, itemHere: 'This is the last item step',
+      itemNone: 'No item step on this run', itemDone: 'This run’s item steps are done', itemNoRoute: 'No route here has item steps, so it does not replay',
+      itemPaused: (n) => `${n} runs in a row had no item step, so auto replay is paused`,
       types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym' },
       qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
       qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
@@ -244,7 +252,9 @@
   let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'roam', 'dex'], 'chapter');
   let picks = new Set(idList(store.get('picks', [])));
   let queue = queueList(store.get('queue', []));
-  let auto = store.get('auto', false) === true;
+  // Target and item replays are exclusive switches; a saved pair keeps the item one
+  let itemAuto = store.get('itemAuto', false) === true;
+  let auto = store.get('auto', false) === true && !itemAuto;
   let qauto = store.get('qauto', false) === true;
   let extraMin = clampExtra(store.get('extraMin', 0), 0);
   let extraMax = clampExtra(store.get('extraMax', 2), 2);
@@ -303,6 +313,13 @@
     return out;
   }
   const stepWhen = (step) => stepNeeds(step).filter((k) => !condAt(k));
+  // Route steps that can hold an item step in a run built now. The game rolls one for each route marked with
+  // items, at ITEM_EVENT_CHANCE per run; League chapters line up only trainers.
+  function itemRoutes(ch) {
+    const chapter = NS.STORY.CHAPTERS[ch];
+    if (!chapter || chapter.league) return [];
+    return (chapter.steps || []).filter((s) => s.kind === 'route' && s.item && !stepWhen(s).length);
+  }
   // Each entry keeps what its step needs (need: all of it) and its own conditions (any: one is enough;
   // null when it is off for a reason the clock does not change), for the forecast
   function stepPool(ch, steps, i) {
@@ -665,6 +682,13 @@
   // A run with no target at all replays right away; otherwise after the last target plus the extra steps
   const replayAt = (r) => (r.last < 0 ? -1 : r.last + r.extra);
   const emptyLimit = (phenomOnly) => (phenomOnly ? PH_EMPTY_RUNS : 5);
+  // Item steps on the current run: route items, town events, one-time finds and item phenomena
+  function itemRun() {
+    const adv = ADV(), nodes = Array.isArray(adv.nodes) ? adv.nodes : [];
+    let last = -1;
+    nodes.forEach((n, i) => { if (n?.type === 'item') last = i; });
+    return { ch: adv.chapter, nodes, cur: Math.max(0, adv.node | 0), last };
+  }
 
   // ---------- Queue planning ----------
   // Queue entries are { id, reg }: the species and its hunting destination, not an ownership boundary.
@@ -1002,14 +1026,21 @@
   let queueEmpty = null;
   // The newest chapter's run that was in progress when the queue wanted to leave; it is played out first
   let frontWait = null;
-  // The queue takes over from chapter replays
-  const autoMode = () => (qauto ? 'queue' : auto ? 'chapter' : null);
+  // Runs in a row without an item step, counted per chapter. A chapter reaching here has item routes, so this only
+  // trips when the game stops placing item steps there; another chapter or toggling the switch starts afresh.
+  const ITEM_EMPTY_RUNS = 10;
+  let itemEmpty = null;
+  const itemPaused = (ch) => itemEmpty?.ch === ch && itemEmpty.count >= ITEM_EMPTY_RUNS;
+  // The queue takes over from chapter replays, which follow either targets or item steps
+  const autoMode = () => (qauto ? 'queue' : itemAuto ? 'items' : auto ? 'chapter' : null);
   function canAutomate() {
     if (off) return false;
     if (isOff() || warned()) { shutDown(); return false; }
     const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
     if (!ownsGameLock() || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
-    return mode === 'queue' ? adv.capture?.on !== false || !!queuePlan().pick : !pausedByGuard && picks.size > 0;
+    if (mode === 'queue') return adv.capture?.on !== false || !!queuePlan().pick;
+    if (mode === 'items') return itemRoutes(adv.chapter).length > 0 && !itemPaused(adv.chapter);
+    return !pausedByGuard && picks.size > 0;
   }
   // Moves use the game's own chapter calls: on the Adventure screen its buttons' handlers; on any other screen
   // the chapter call those handlers make, so the game stays on the screen you are using.
@@ -1050,6 +1081,26 @@
       if (r.nodes !== nodes || r.ch !== ch || r.cur <= replayAt(r)) return false;
       if (r.last < 0 && !chapterSpecies(ch).some((s) => s.on && picks.has(s.id))) return false;
       if (r.last === -1 && ++emptyRuns > limit) { pausedByGuard = true; status = T().paused; return false; }
+      return true;
+    });
+  }
+
+  // Item replay: once the run passes its last item step, restart the chapter; a run without one restarts right away
+  function itemTick() {
+    const adv = ADV();
+    if (special(adv)) { cancelQueued(); status = T().special; return; }
+    if (adv.paused) { cancelQueued(); status = T().gamePaused; return; }
+    const r = itemRun();
+    if (!itemRoutes(r.ch).length) { cancelQueued(); status = T().itemNoRoute; return; }
+    if (itemPaused(r.ch)) { status = T().itemPaused(ITEM_EMPTY_RUNS); return; }
+    if (r.cur <= r.last) { status = T().willReplay(r.last + 1); return; }
+    const { nodes, ch } = r;
+    schedule('restart', ch, () => {
+      const rr = itemRun();
+      if (rr.nodes !== nodes || rr.ch !== ch || rr.cur <= rr.last) return false;
+      if (itemEmpty?.ch !== ch) itemEmpty = { ch, count: 0 };
+      if (rr.last >= 0) itemEmpty.count = 0;
+      else if (++itemEmpty.count >= ITEM_EMPTY_RUNS) return false;
       return true;
     });
   }
@@ -1150,7 +1201,8 @@
     if (queueEmpty?.id === id) queueEmpty = null;
     if (isQueued) spotCache.stamp = '';
     if (isPick && !qauto) {
-      msg = T().got(rawName(id));
+      // Only target replay turns off on a catch; item replay keeps going
+      msg = auto ? T().got(rawName(id)) : T().gotPick(rawName(id));
       if (auto) { auto = false; store.set('auto', false); }
     } else {
       const left = pendingQueue().length;
@@ -1196,6 +1248,8 @@
     let ch = null;
     if (qauto) {
       const plan = queuePlan(); if (plan.pick && plan.pick.ch === adv.chapter) ch = adv.chapter;
+    } else if (itemAuto) {
+      if (itemRoutes(adv.chapter).length && !itemPaused(adv.chapter)) ch = adv.chapter;
     } else if (auto && !pausedByGuard && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
     return ch != null && ch !== (adv.unlocked | 0) ? ch : null;
   }
@@ -1273,9 +1327,9 @@
     if (off) return;
     off = true;
     cancelQueued();
-    auto = qauto = false;
+    auto = qauto = itemAuto = false;
     legacyRoamLock = null;
-    for (const key of ['auto', 'qauto', 'roamLock']) store.del(key);
+    for (const key of ['auto', 'qauto', 'itemAuto', 'roamLock']) store.del(key);
     try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
     try {
       if (NS && ADV() && ownsGameLock()) {
@@ -1551,6 +1605,7 @@
 <div class="cc-body"></div>
 <div class="cc-foot">
   <label class="cc-line" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
+  <label class="cc-line" data-for="chapter" data-itemrow><span data-t="itemAuto"></span><span class="cc-switch"><input type="checkbox" data-itemauto><i></i></span></label>
   <label class="cc-line" data-for="queue"><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
   <div class="cc-line" data-extra><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
   <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
@@ -1566,6 +1621,8 @@
     els.auto = panel.querySelector('[data-auto]');
     els.autoRow = panel.querySelector('[data-autorow]');
     els.qauto = panel.querySelector('[data-qauto]');
+    els.itemAuto = panel.querySelector('[data-itemauto]');
+    els.itemRow = panel.querySelector('[data-itemrow]');
     els.min = panel.querySelector('[data-min]');
     els.max = panel.querySelector('[data-max]');
     els.extra = panel.querySelector('[data-extra]');
@@ -1629,7 +1686,17 @@
     wireDrag();
     wireSearch();
 
-    els.auto.addEventListener('change', () => { auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0; if (auto) notice = ''; store.set('auto', auto); syncControls(); tick(true); });
+    // Target and item replays are exclusive: turning one on turns the other off
+    els.auto.addEventListener('change', () => {
+      auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0;
+      if (auto) { notice = ''; itemAuto = false; store.set('itemAuto', false); }
+      store.set('auto', auto); syncControls(); tick(true);
+    });
+    els.itemAuto.addEventListener('change', () => {
+      itemAuto = els.itemAuto.checked; cancelQueued(); itemEmpty = null;
+      if (itemAuto) { notice = ''; auto = false; store.set('auto', false); }
+      store.set('itemAuto', itemAuto); syncControls(); tick(true);
+    });
     els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
     const clampNum = (el) => clampExtra(el.value, 0);
     const onExtra = () => {
@@ -1669,8 +1736,11 @@
     els.auto.checked = auto;
     els.auto.disabled = qauto;
     els.autoRow.classList.toggle('cc-dis', qauto);
+    els.itemAuto.checked = itemAuto;
+    els.itemAuto.disabled = qauto;
+    els.itemRow.classList.toggle('cc-dis', qauto);
     els.qauto.checked = qauto;
-    btn.classList.toggle('cc-on', auto || qauto);
+    btn.classList.toggle('cc-on', auto || qauto || itemAuto);
   }
 
   // ---------- Queue: drag to reorder ----------
@@ -1812,6 +1882,8 @@
   // Every tab draws the same run card against these targets.
   function huntFocus() {
     const ch = ADV().chapter, mode = autoMode();
+    // Item replay marks item steps; the Pokémon grid keeps showing the chapter targets
+    if (mode === 'items') return { kind: 'items', targets: picks, active: true };
     if (mode === 'queue' || (!mode && tab === 'queue')) {
       const plan = queuePlan();
       return { kind: 'queue', targets: queueTargetsIn(plan, ch), active: mode === 'queue', lead: mode === 'queue' ? plan.pick?.id ?? null : null };
@@ -1846,6 +1918,7 @@
     if (special(adv)) return `<div class="cc-sec cc-empty">${t.special}</div>`;
     const { kind, targets, active } = focus;
     const r = runInfo(targets);
+    const items = kind === 'items' ? itemRun() : null;
     const roamHere = [...targets].some((id) => isRoamer(id) && roamChapter(id) === ch);
     const targetNow = r.last >= 0 || roamHere || species.some((s) => s.on && targets.has(s.id));
     let phase = null;
@@ -1854,16 +1927,16 @@
     let indoor = false;
     try { indoor = !!NS.DAYTIME.indoorNode(r.nodes[r.cur]); } catch {}
     const weather = wKey ? weatherInfo(wKey) : null;
-    const end = active && targetNow ? replayAt(r) : -2;
+    const end = items ? (active && items.last >= 0 ? items.last : -2) : active && targetNow ? replayAt(r) : -2;
     const cells = r.nodes.map((n, i) => {
       const catchable = CATCH_TYPES.has(n.type) && r.pools[i].some((e) => e.on);
-      const hit = r.hits[i].length > 0;
+      const hit = items ? n.type === 'item' : r.hits[i].length > 0;
       // A phenomenon shows from the start of the run: wild (bright icon) or an item (faded icon)
       const ph = typeof n.phenom === 'string' && n.phenom ? n.phenom : null;
       const cls = `cc-n${catchable ? ' cc-catch' : ''}${hit ? ' cc-hit' : ''}${i < r.cur ? ' cc-past' : ''}${i === r.cur ? ' cc-cur' : ''}${i === end ? ' cc-end' : ''}`;
       // A free roamer is the node's only encounter, so its label already names any hit
       const roam = n.roamer && roamFree(n.roamer) ? ` · ${t.roamHere} · ${rawName(n.roamer)}` : '';
-      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
+      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam && !items ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
       return `<span class="${cls}" title="${esc(tip)}">${i + 1}${ph ? phIcon(ph, n.type === 'wild' ? 'cc-phi' : 'cc-phi cc-phx') : ''}</span>`;
     }).join('');
     // Name the species the hunt is about (the queue's current pick, or the only target), so the line reads
@@ -1872,7 +1945,11 @@
     const lead = focus.lead ?? solo;
     const leadAt = lead == null ? -1 : r.hits.reduce((a, h, i) => (h.includes(lead) ? i : a), -1);
     let sum;
-    if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : kind === 'roam' ? t.roamNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
+    if (items) {
+      const left = items.last - r.cur;
+      sum = !itemRoutes(ch).length ? t.itemNoRoute : items.last < 0 ? t.itemNone : left < 0 ? t.itemDone
+        : `<b>${left === 0 ? t.itemHere : t.itemLast(items.last + 1, left)}</b>${end >= r.cur ? `<span class="cc-dim"> · ${t.replayAfter(end + 1)}</span>` : ''}`;
+    } else if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : kind === 'roam' ? t.roamNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
     else if (!targetNow) sum = solo != null && isRoamer(solo) ? esc(roamAwayText(solo)) : t.noneChapter;
     else if (r.last < 0) sum = solo != null && isRoamer(solo) ? t.roamNotRun(nameOf(solo)) : onlyPhenom(species, targets) ? t.noPhenom : t.noneAhead;
     else if (r.last < r.cur) sum = t.noneAhead;
@@ -1998,7 +2075,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.tab === tab));
     panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
     panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== tab; });
-    if (qauto) els.autoRow.hidden = true;
+    if (qauto) els.autoRow.hidden = els.itemRow.hidden = true;
     if (tab === 'dex') dexControls();
     searchEl.placeholder = t.qSearch;
     els.extra.style.opacity = auto || qauto ? '1' : '.5';
@@ -2031,6 +2108,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       try {
         const mode = autoMode();
         if (mode === 'queue') queueTick();
+        else if (mode === 'items') itemTick();
         else if (mode === 'chapter') {
           const adv = ADV();
           const species = special(adv) ? [] : chapterSpecies(adv.chapter);

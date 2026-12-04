@@ -48,7 +48,7 @@ The **Chapter**, **Queue** and **Roamers** tabs share a current-run card. The **
 
 | Section | Shows |
 | --- | --- |
-| **Current run** (Chapter, Queue, Roamers) | The current chapter, step, time and weather, with target steps and replay point marked. The line names the current hunt and follows queue automation first, then chapter targets; without automation it previews the selected tab. |
+| **Current run** (Chapter, Queue, Roamers) | The current chapter, step, time and weather, with target steps and replay point marked (item steps while item replay is on). The line names the current hunt and follows queue automation first, then item replay or chapter targets; without automation it previews the selected tab. |
 | **Encounter preview** (Chapter, Queue, Roamers) | Upcoming wild and static steps with names and levels. Existing enemies, fixed encounters and placed roamers are **Known**; calculated encounters are **Expected**. Random evolution stages show conditional percentages. Expand or hide the list; the setting is remembered. |
 | **Catchable now** (Chapter tab) | Every Pokémon the chapter spawns right now. Green dots and faded icons follow the game's current-ownership Pokédex, not historical regional catches. Pokémon that need another time or weather sit in a second row; phenomenon-only species carry a phenomenon icon. |
 | **Queue** | Your priority list of Pokémon to catch, and where each one can be caught right now. |
@@ -79,7 +79,7 @@ The lower form stays in the queue after you own it: when you evolve it away, the
 
 | Mark | Where | Means |
 | --- | :---: | --- |
-| ![Target](https://img.shields.io/badge/Target-f4c430?style=flat-square) | Route | This step can spawn a target. |
+| ![Target](https://img.shields.io/badge/Target-f4c430?style=flat-square) | Route | This step can spawn a target; with item replay on, an item step. |
 | ![Catchable](https://img.shields.io/badge/Catchable-333a52?style=flat-square) | Route | This step can spawn something, but no target. |
 | ![Replay point](https://img.shields.io/badge/Replay%20point-4cc96a?style=flat-square) | Route | The run restarts after this step. |
 | Phenomenon icon | Route | A phenomenon on this step: bright for a wild Pokémon, faded for an item. Hover for the kind. |
@@ -114,16 +114,25 @@ The game always throws a ball at a roamer, so a queued roamer is hunted even wit
 
 To catch it you have to win the battle first: it is level 100 or the level of your highest Pokémon, whichever is higher (up to the level cap). Each win gives one 4% catch chance, raised by capture boosts. If you have a Master Ball, the game uses it by itself, whether or not its auto capture is on; with a full PC, no ball is thrown.
 
+## Item steps
+
+Each route marked with items gets an item step in about 70% of runs (always while a guaranteed route loot is due), at a random place among that route's steps. Towns can add an item or money event in front of the Pokémon Center, story finds come back every run until collected, and an item phenomenon counts too. What a route's item step gives is drawn when the run reaches it: berries (some need badges), money or an evolution stone. Each kind of stone comes once per region, after that it turns into a little money. Town item events are often Exp. Candies. Some routes add rarer loot of their own, such as the Prism Scale or the Adamant and Lustrous Orbs, some of it only under conditions.
+
+With **Replay the chapter after its item steps** on, the route card marks the current run's item steps and its replay point. Once the run passes the last item step, the chapter replays; a run without any replays without playing on. No extra steps are added. Chapters where no route can hold an item step right now (League chapters, or day, night and tide routes at other times) are not replayed, and 10 runs in a row without an item step pause it in that chapter until you turn it off and on. A one-time find near the end of a chapter, such as the one at the Pewter Museum, keeps every run going until you have collected it. Catching a chapter target only shows the banner; item replay keeps going.
+
+The game limits town events itself: a run gets one at most every 2 minutes, and runs started by a restart or chapter switch, which replays use, at most every 10 minutes, so replaying does not bring more of them. While the tab is hidden, the game's own chapter loop takes over as described under [Automation](#automation); the catch-up the game plays when you return keeps items other than stones only half the time. The game records every item it gives in the save's item tally (`stats.itemIn`); what the server checks is not visible from the client. Replaying much faster than by hand can stand out, and the random wait does not hide automation.
+
 ## Automation
 
-Both switches are off until you turn them on. Saved switch settings are kept, but cannot activate automation when the build check rejects the page.
+Every switch is off until you turn it on. Saved switch settings are kept, but cannot activate automation when the build check rejects the page.
 
 | Switch | What it does |
 | --- | --- |
 | **Replay the chapter after the targets** | Once the run passes the last step with a target, replays the chapter. Turns itself off when a target is caught, even if that species is also queued. Allows up to 5 consecutive empty-run replays (100 for phenomenon-only targets), then pauses if the next run is still empty. |
+| **Replay the chapter after its item steps** | Once the run passes its last item step, replays the chapter; a run without one replays at once. Turning it on turns target replay off, and the other way round. Skips chapters whose routes cannot hold item steps now, and pauses after 10 runs in a row without one. See [Item steps](#item-steps). |
 | **Hunt the queue automatically** | Goes to the best chapter for the first Pokémon in the queue that can be caught right now (roaming legendaries included), in any region you have opened, replays there until it is caught, then moves on. With nothing catchable, heads back to your newest chapter to keep progressing. |
 
-Every move waits 1.5 to 4 seconds and happens on any screen while the game is not paused or catching up. On the Adventure screen it uses the same handlers as the map's buttons; on any other screen (Events, Shop, Team and so on) it makes the chapter call those handlers make, so the game stays on the screen you are using. A random **N–M** extra steps follow the last target; a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue needs the game's own **auto capture** turned on for everything except roaming legendaries. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
+Every move waits 1.5 to 4 seconds and happens on any screen while the game is not paused or catching up. On the Adventure screen it uses the same handlers as the map's buttons; on any other screen (Events, Shop, Team and so on) it makes the chapter call those handlers make, so the game stays on the screen you are using. A random **N–M** extra steps follow the last target (item replay does not add them); a completely empty run skips those extra steps, not the random delay. Before acting, the script rechecks the current run, targets, automation mode and capture status. Editing targets or the queue cancels the pending move. The queue needs the game's own **auto capture** turned on for everything except roaming legendaries. When a target is caught you get a banner at the top of the page, and a ★ in the tab title if the tab is in the background.
 
 **Order and waiting.** Entries are taken in queue order. One that cannot be caught right now (another time of day, weather, tide or season) is passed over for the next one that can, and the queue comes back to it once its condition holds. The panel shows when that is expected within the next 24 hours: day phases, tides and seasons follow the clock (the game keeps its first chapter in daytime until you clear it), and the weather comes from the game's own hourly forecast for each step. Where a roaming legendary goes next is only drawn when it moves, so that cannot be forecast.
 
@@ -133,7 +142,7 @@ Every move waits 1.5 to 4 seconds and happens on any screen while the game is no
 
 **Newest chapter.** While you are pushing your newest chapter in an opened region, the queue lets the run in progress finish and leaves right after, at any step of the next run. With nothing catchable, it goes back to that newest open-region chapter unless it is a league. An `unlocked` chapter in a region you have not departed for is not a destination; use the game's departure flow yourself.
 
-**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle chapter automation off and on, or change its targets, to resume.
+**Background tabs:** the game pauses while its tab is hidden and plays the time back when you return, so nothing can replay at the right step. If you switch away while an active hunt or item replay is running in an older chapter, Catch Compass cancels any pending move, points the game's own chapter loop (the ↻ on the map) at that chapter, and puts your loops back once the catch-up has run. A paused game, an empty-run guard pause, item replay in a chapter it skips, or queue mode with auto capture disabled (unless it is hunting a roaming legendary) does not start this handoff. The guard's pause message stays visible; toggle that switch off and on, or change the chapter targets, to resume.
 
 Your original loops, including League loop keys, are saved under `cc-loopsBackup` together with the trainer they belong to. If that backup cannot be saved, the helper leaves your loops untouched. Only the tab that holds the game's lock may automate, hand off or restore loops, or consume the shared backup; losing the lock while waiting for catch-up also cancels restoration. Loops are put back only for the same trainer, and only while they are still the ones Catch Compass set; if you changed them yourself in the meantime, yours stay. If you close the tab while it is hidden, or the next load is an unsupported build, the ↻ stays on that chapter until Catch Compass runs on a supported build again or you turn it off on the map.
 
@@ -144,6 +153,12 @@ The server can send a warning that names a tool and sets a ban date. The game ke
 Both scripts reuse one notice deadline. If the off flag cannot be saved, Catch Compass stays stopped in this page, shows an explicit storage-failure notice and skips automatic reload; uninstall manually when you see it. It also removes its automatic-mode settings so that, when deletion succeeds, a later reload cannot silently resume the old hunt after the game's warning expires. If storage itself is unavailable, persistent disablement cannot be guaranteed. A tab displaced by another game tab, or one unable to confirm that it holds the game lock, also skips the reload, so it cannot take the active tab's game lock.
 
 Neither script can uninstall itself; remove them in your userscript manager. Turning off does not undo a warning or a ban, and what the server bases a warning on is not visible from the client.
+
+## v2.10.0 changes
+
+- New **Replay the chapter after its item steps** switch on the Chapter tab: the route card marks the run's item steps, and the chapter replays once the run passes the last one; a run without any replays at once. See [Item steps](#item-steps).
+- It is exclusive with target replay (turning one on turns the other off), and queue mode takes over while on. It skips chapters whose routes cannot hold item steps now and pauses after 10 runs in a row without one. Background tabs hand it to the game's own loop like the other modes, and a server warning clears it with the other saved modes.
+- Catching a chapter target during item replay shows only the catch and leaves item replay on.
 
 ## v2.9.4 changes
 

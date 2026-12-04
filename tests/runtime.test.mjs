@@ -151,6 +151,50 @@ test('background: active hunt still hands off and preserves original loops', () 
   const g = game(); g.run('tick(); onHide()');
   assert.deepEqual(g.adv.loops, [0]); assert.deepEqual(JSON.parse(g.values.get('cc-loopsBackup')).loops, [2]); assert.equal(g.timers.size, 0);
 });
+
+// Item replay in chapter 0, whose route is marked with items; this run has item steps 2 and 4
+function itemGame(stored = {}) {
+  const g = game({ stored: { 'cc-auto': 'false', 'cc-itemAuto': 'true', ...stored } });
+  g.ns.STORY.CHAPTERS[0].steps[0].item = true;
+  g.adv.nodes = ['wild', 'item', 'wild', 'item', 'wild'].map(type => ({ type, name: 'Cave', bg: 'cave' }));
+  return g;
+}
+test('items: replays only once the run passes its last item step, after a bounded random wait', () => {
+  const g = itemGame(); g.adv.node = 3; g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 4 步之后重玩/);
+  g.adv.node = 4; g.run('tick()');
+  const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
+  g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('items: runs without an item step replay right away until ten in a row pause that chapter', () => {
+  const g = itemGame(); g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave' }];
+  for (let i = 1; i < 10; i++) { g.run('tick()'); g.fire(); assert.equal(g.calls.length, i); }
+  g.run('tick()'); g.fire(); assert.equal(g.calls.length, 9);
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /连续 10 轮都没有道具点/);
+  g.ns.STORY.CHAPTERS[1].steps[0].item = true; g.adv.chapter = 1; g.adv.nodes = [...g.adv.nodes];
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 1]);
+});
+test('items: no replay or background handoff where no route can hold an item step now', () => {
+  for (const setup of [
+    g => { g.adv.chapter = 1; },
+    g => { g.ns.STORY.CHAPTERS[2].steps[0].item = true; g.adv.chapter = 2; g.phase('night'); },
+    g => { g.ns.STORY.CHAPTERS[0].league = true; },
+  ]) {
+    const g = itemGame(); g.adv.node = 5; setup(g); g.run('tick(); onHide()');
+    assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /本章路线没有道具点/); assert.deepEqual(g.adv.loops, [2]);
+  }
+  const day = itemGame(); day.adv.node = 5; day.ns.STORY.CHAPTERS[2].steps[0].item = true; day.adv.chapter = 2;
+  day.run('tick()'); assert.equal(day.timers.size, 1);
+});
+test('items: a caught chapter target leaves item replay running and names only the catch', () => {
+  const g = itemGame(); g.adv.node = 5; g.run('tick()'); g.catchMon(529); g.fire();
+  assert.equal(g.run('itemAuto'), true); assert.equal(g.values.get('cc-itemAuto'), 'true');
+  assert.equal(g.run('notice'), '抓到了529！'); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('background: item replay hands its chapter to the game loop', () => {
+  const g = itemGame(); g.run('onHide()');
+  assert.deepEqual(g.adv.loops, [0]); assert.deepEqual(JSON.parse(g.values.get('cc-loopsBackup')).loops, [2]);
+});
 test('day-only route and its phenomena are unavailable at night, without dropping conditions', () => {
   const g = game(); g.phase('night');
   for (const id of [333, 531]) {
@@ -590,11 +634,11 @@ test('server tool warning: failed persistent storage never starts a reload loop'
   g.fire(); assert.deepEqual(g.calls, []); assert.equal(g.timers.size, 0);
 });
 test('server tool warning: failed off-flag storage cannot retain saved automatic modes after the warning expires', () => {
-  const g = game({ queueMode: true, stored: { 'cc-auto': 'true', 'cc-roamLock': '641' } });
+  const g = game({ queueMode: true, stored: { 'cc-auto': 'true', 'cc-itemAuto': 'true', 'cc-roamLock': '641' } });
   g.run('localStorage.setItem = () => { throw new Error("quota"); }');
   g.state.toolWarn = {}; g.run('tick()');
   assert.equal(g.run('autoMode()'), null);
-  for (const key of ['cc-auto', 'cc-qauto', 'cc-roamLock']) assert.equal(g.values.has(key), false);
+  for (const key of ['cc-auto', 'cc-qauto', 'cc-itemAuto', 'cc-roamLock']) assert.equal(g.values.has(key), false);
   const next = game({ stored: { 'cc-auto': 'false', 'cc-qauto': 'false', ...Object.fromEntries(g.values) } });
   next.run('tick()');
   assert.equal(next.run('autoMode()'), null); assert.deepEqual(next.calls, []); assert.equal(next.timers.size, 0);
