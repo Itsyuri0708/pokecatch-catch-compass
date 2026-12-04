@@ -1526,6 +1526,24 @@ test('shiny pick: the next shiny lists every species it can be where steering ca
   g.run('chooseShiny(333, 101)'); g.state.wildN = 102; g.run('tick()');
   assert.equal(g.values.has('cc-shinyChoice'), false); assert.equal(g.run('shinyChoice'), null);
 });
+test('shiny pick: what the next shiny can be comes one row per evolution line, worth catching by default, every line on request', () => {
+  const g = shinyGame();
+  // A cave draw is a line in stages, 1 → 2 → 3 at 70/25/5; the forest's 333 stands alone
+  g.ns.Game.PREVO = { 2: { from: 1, level: 16 }, 3: { from: 2, level: 36 } };
+  Object.assign(g.ns.Game.DEX, { 2: { captureRate: 120, types: ['grass'] }, 3: { captureRate: 45, types: ['grass'] } });
+  g.run('previewWild = (node) => ({ kind: "guess", level: 5, entries: (node.species?.[0] ?? 1) === 1 ? [{ id: 1, p: 0.7 }, { id: 2, p: 0.25 }, { id: 3, p: 0.05 }] : [{ id: node.species[0], p: 1 }] })');
+  g.run('shinyRecs = () => []');
+  const rows = (all) => JSON.parse(g.run(`JSON.stringify(shinyRows(101, 1, ${all}).rows.map((r) => [r.id, r.base, r.target, r.rec && r.rec.rank]))`));
+  // Only the target's line is worth catching; all adds line 1 as its first stage, the largest share
+  assert.deepEqual(rows(false), [[333, 333, 0, null]]);
+  assert.deepEqual(rows(true), [[333, 333, 0, null], [1, 1, null, null]]);
+  // A guide recommendation for the line's last stage makes it worth catching, after the targets
+  g.run('shinyRecs = () => [{ target: 3, id: 1, rank: 7 }]');
+  assert.deepEqual(rows(false), [[333, 333, 0, null], [1, 1, null, 7]]);
+  // A pick comes first
+  g.run('chooseShiny(1, 101)');
+  assert.deepEqual(rows(false).map((r) => r[0]), [1, 333]);
+});
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 test('background: a loop backup is restored only for the same trainer and untouched hunt loops', async () => {
