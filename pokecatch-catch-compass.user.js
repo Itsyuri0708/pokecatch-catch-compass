@@ -2,9 +2,9 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.9.0
-// @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
-// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
+// @version      4.0.0
+// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
+// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.9.0';
+  window.__pcTools = '4.0.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -178,6 +178,9 @@
       preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewUnknown: '无法推算',
       previewTip: '按当前时间、天气和加成推算，条件一变就重算',
       previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
+      drops: '掉落统计', dropsTip: '从开始挂这一章（或清零）起，游戏自己的计数涨了多少；道具包括买的', dropsReset: '清零', dropsNone: '还没有',
+      dropsTime: '时长', dropsBattles: '战斗', dropsCaught: '抓到', dropsHatched: '孵化', dropsXp: '经验', dropsMoney: '金钱', dropsItems: '道具',
+      dropsRate: (n) => `每小时 ${n}`, dropsShiny: (n) => `异色 ${n}`,
       reqItem: (n, a, b) => `需要${n} ${a}/${b}`, reqFirst: (n) => `先抓到${n}`, reqCaught: (a, b) => `先收录指定的 ${b} 种（已有 ${a} 种）`, reqAfter: '先完成前面的剧情事件',
       zoneOpen: '现在能挑战', zoneForm: (n) => `本周是${n}`, zoneSealed: '先在地图上解开石壁上的铭文', zoneWait: '本周的形态已收录，下周一换',
       zoneLost: '连输 5 轮已退出；调整队伍后重新开关队列模式再试', dexZone: (z) => `传说区域 · ${z}`,
@@ -295,6 +298,9 @@
       preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewUnknown: 'Unavailable',
       previewTip: 'From the current time, weather and boosts; recalculated as they change',
       previewEmpty: 'No wild or static encounters ahead', previewLevel: (n) => `Lv. ${n}`,
+      drops: 'Drops', dropsTip: "What the game's own counters gained since this chapter started here (or a reset); items include bought ones", dropsReset: 'Reset', dropsNone: 'None yet',
+      dropsTime: 'Time', dropsBattles: 'Battles', dropsCaught: 'Caught', dropsHatched: 'Hatched', dropsXp: 'EXP', dropsMoney: 'Money', dropsItems: 'Items',
+      dropsRate: (n) => `${n} an hour`, dropsShiny: (n) => `${n} shiny`,
       reqItem: (n, a, b) => `Needs ${n} ${a}/${b}`, reqFirst: (n) => `Catch ${n} first`, reqCaught: (a, b) => `Register the ${b} listed species first (${a} so far)`, reqAfter: 'Finish the story event before it first',
       zoneOpen: 'Open now', zoneForm: (n) => `${n} this week`, zoneSealed: 'Solve the wall inscription on the map first', zoneWait: 'This week’s form is registered; the next comes on Monday',
       zoneLost: 'Left after losing five runs in a row; adjust your team, then switch queue hunting off and on', dexZone: (z) => `Legend zone · ${z}`,
@@ -392,6 +398,7 @@
   let extraMin = clampExtra(store.get('extraMin', 0), 0);
   let extraMax = clampExtra(store.get('extraMax', 2), 2);
   let previewOpen = store.get('previewOpen', true) !== false;
+  let dropsOpen = store.get('dropsOpen', true) !== false;
   // The Pokédex view lives only in this page: the national Pokédex, every status
   let dexScope = 'national', dexFilter = 'all', dexQuery = '', dexType = 'all', dexForms = false, dexPage = 0, dexOpen = null;
   // Species whose wild shiny the landing steers to, and its switch
@@ -2177,22 +2184,26 @@
   }
   // The coins a line pays at ×1: three of a kind, else two berries or two Shellder starting it
   const SLOT_PAY = { seven: 220, bar: 66, pika: 15, magneti: 12, psy: 10, koki: 8, berry: 6 }, SLOT_PAIR = { berry: 2, koki: 1 };
-  // Spin i of a sequence (0 = its first ever): whether any of the five lines shows 777, BAR or three of another kind,
-  // and the coins it pays at ×1; the game pays that times the multiplier
+  // The game's own symbols for the small wins: a Pokémon's sprite, or the Razz Berry
+  const SLOT_ICON = { pika: 25, magneti: 81, psy: 54, koki: 90, berry: 'razz-berry' };
+  // Spin i of a sequence (0 = its first ever): whether any of the five lines shows 777 or BAR, the best-paying other
+  // kind any shows three of (kind), and the coins the spin pays at ×1; the game pays that times the multiplier
   function slotSpin(key, i) {
     const len = SLOT_REELS[0].length;
     const stops = SLOT_REELS.map((_, r) => Math.min(len - 1, Math.floor(NS.Game.fixedRoll('slot', `${key}:${i}`, r) * len)));
-    let seven = false, bar = false, three = false, pay = 0;
+    let seven = false, bar = false, kind = null, pay = 0;
     for (const rows of SLOT_LINES) {
       const [a, b, c] = rows.map((row, r) => SLOT_REELS[r][(stops[r] + row) % len]);
-      if (a === b && b === c) { seven ||= a === 'seven'; bar ||= a === 'bar'; three ||= a !== 'seven' && a !== 'bar'; pay += SLOT_PAY[a] || 0; }
-      else if (a === b) pay += SLOT_PAIR[a] || 0;
+      if (a === b && b === c) {
+        seven ||= a === 'seven'; bar ||= a === 'bar'; pay += SLOT_PAY[a] || 0;
+        if (a !== 'seven' && a !== 'bar' && !(SLOT_PAY[kind] >= SLOT_PAY[a])) kind = a;
+      } else if (a === b) pay += SLOT_PAIR[a] || 0;
     }
-    return { seven, bar, three, pay };
+    return { seven, bar, kind, pay };
   }
   // A sequence from its next spin: the spins to its next 777 and BAR, and to its next small win, three of another kind
-  // on a line without either, with all that spin pays at ×1 (1 = the next spin). Kept until the trainer or the count
-  // changes.
+  // on a line without either, with that kind and all the spin pays at ×1 (1 = the next spin). Kept until the trainer or
+  // the count changes.
   const slotScans = new Map();
   function slotForecast(key) {
     const who = trainerKey(), from = slotCount(key), known = slotScans.get(key);
@@ -2202,7 +2213,7 @@
       const s = slotSpin(key, from + k);
       if (s.seven && !out.seven) out.seven = { at: k + 1 };
       if (s.bar && !out.bar) out.bar = { at: k + 1 };
-      if (s.three && !s.seven && !s.bar && !out.small) out.small = { at: k + 1, pay: s.pay };
+      if (s.kind && !s.seven && !s.bar && !out.small) out.small = { at: k + 1, pay: s.pay, kind: s.kind };
     }
     slotScans.set(key, out);
     return out;
@@ -2261,6 +2272,69 @@
     }
     return { ...pachiScan, shots };
   }
+
+  // ---------- Drop stats (game v0.5.21) ----------
+  // What the game's own counters gained since this chapter started here, or since a reset: battles, catches, eggs
+  // hatched, prize money (Game.earn), coins, and every item into the bag, bought ones too. EXP has no counter: each
+  // team member's level and progress is read every tick, with xpForNext for the levels in between, so EXP lost at the
+  // level cap does not count. Kept in cc-drops: a reload carries on for the same trainer and chapter.
+  const DROP_COUNTS = ['battles', 'caught', 'hatched', 'earned', 'coinIn'];
+  const dropsState = (v) => (v && typeof v === 'object' && typeof v.who === 'string' && Number.isFinite(v.at) && Number.isFinite(v.xp)
+    && v.base && typeof v.base === 'object' && v.team && typeof v.team === 'object' ? v : null);
+  let drops = dropsState(store.get('drops', null));
+  function dropCounts() {
+    const st = NS.Game.S.stats || {}, out = { items: {} };
+    for (const k of DROP_COUNTS) out[k] = Math.max(0, Math.floor(+st[k] || 0));
+    for (const [id, n] of Object.entries(st.itemIn && typeof st.itemIn === 'object' ? st.itemIn : {})) if (+n > 0) out.items[id] = Math.floor(+n);
+    return out;
+  }
+  // The EXP one Pokémon took in between two readings: the rest of its old level, the levels between, its new progress
+  function xpBetween([lv, xp], m) {
+    if (!(m.level > lv || (m.level === lv && m.xp > xp))) return 0;
+    let sum = m.xp - xp;
+    for (let l = lv; l < m.level; l++) sum += Math.max(0, +NS.Game.xpForNext?.(l, m) || 0);
+    return Math.max(0, sum);
+  }
+  function trackDrops() {
+    const adv = ADV(), S = NS.Game.S, who = trainerKey(), before = JSON.stringify(drops);
+    if (!drops || drops.who !== who || (!special(adv) && drops.ch !== adv.chapter)) {
+      // A fresh start waits until the game has played any time away, which belongs to before it
+      const CU = NS.CatchUp, last = +S.lastTick;
+      if (CU?.held || CU?.pending || CU?.busy || (last > 0 && NS.Game.time() - last > 60000)) {
+        drops = null;
+        if (before !== 'null') store.del('drops');
+        return;
+      }
+      drops = { who, ch: special(adv) ? null : adv.chapter, at: Date.now(), base: dropCounts(), xp: 0, team: {} };
+    }
+    // A counter the game started over counts again from nought
+    const now = dropCounts(), base = drops.base;
+    for (const k of DROP_COUNTS) if (!Number.isFinite(base[k])) base[k] = now[k]; else if (now[k] < base[k]) base[k] = 0;
+    if (!base.items || typeof base.items !== 'object') base.items = { ...now.items };
+    for (const [id, n] of Object.entries(base.items)) if (!((now.items[id] || 0) >= n)) base.items[id] = 0;
+    // A member that joins the team counts from its first reading
+    const mons = new Map((S.mons || []).map((m) => [m.uid, m])), team = {};
+    for (const uid of Array.isArray(S.team) ? S.team : []) {
+      const m = mons.get(uid);
+      if (!m || !Number.isFinite(m.level) || !Number.isFinite(m.xp)) continue;
+      const was = drops.team[uid];
+      if (Array.isArray(was) && Number.isFinite(was[0]) && Number.isFinite(was[1])) drops.xp += xpBetween(was, m);
+      team[uid] = [m.level, m.xp];
+    }
+    drops.team = team;
+    if (JSON.stringify(drops) !== before) store.set('drops', drops);
+  }
+  // What came in so far: the counts, the items by how many came in, and the shinies caught or hatched since the start
+  function dropGains() {
+    if (!drops) return null;
+    const now = dropCounts(), base = drops.base, out = { ms: Math.max(0, Date.now() - drops.at), xp: Math.round(drops.xp) };
+    for (const k of DROP_COUNTS) out[k] = Math.max(0, now[k] - (base[k] || 0));
+    out.items = Object.entries(now.items).map(([id, n]) => [id, n - (+base.items?.[id] || 0)]).filter(([, n]) => n > 0)
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    out.shiny = (NS.Game.S.mons || []).filter((m) => m.shiny && +m.caughtAt >= drops.at).length;
+    return out;
+  }
+  const resetDrops = () => { drops = null; trackDrops(); };
 
   // ---------- Eggs (game v0.5.21) ----------
   // Read-only daycare forecast (was Egg Stargazing). Egg #k is shiny when fixedRoll('egg', k) < rate;
@@ -2867,6 +2941,12 @@
 #cc-panel .cc-preview-note{font-size:11.5px;color:var(--faint);margin:6px 0 0}
 #cc-panel .cc-preview-row{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 #cc-panel .cc-preview-toggle+.cc-preview-row{margin-top:6px}
+#cc-panel .cc-drops{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;margin:8px 0 0;font-size:12px}
+#cc-panel .cc-drops dt{color:var(--dim)}
+#cc-panel .cc-drops dd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;color:var(--text);font-variant-numeric:tabular-nums}
+#cc-panel .cc-drop-item{display:inline-flex;align-items:center;color:var(--soft)}
+#cc-panel .cc-drop-item img{display:block}
+#cc-panel .cc-drops-reset{display:block;margin:8px 0 0 auto;padding:0;border:0;background:none;color:var(--acc);font-size:11.5px;cursor:pointer}
 #cc-panel .cc-preview-row>span{font:15px/1.3 "Jersey 10",system-ui;color:var(--faint)}
 #cc-panel .cc-preview-meta{font-size:11px;color:var(--faint)}
 #cc-panel .cc-preview-mons{display:flex;flex-wrap:wrap;gap:2px 10px}
@@ -2931,15 +3011,18 @@
 #cc-panel .cc-bet-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:2px}
 #cc-panel .cc-bet-h b{font:24px/1 "Jersey 10",system-ui;color:var(--acc)}
 #cc-panel .cc-bet-h span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--dim);white-space:nowrap}
-#cc-panel .cc-jack{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#cc-panel .cc-jack{display:flex;flex-wrap:wrap;align-items:center;gap:5px;white-space:nowrap}
 #cc-panel .cc-jack b{margin-left:auto;font:20px/1 "Jersey 10",system-ui;color:var(--text)}
 #cc-panel .cc-jack b.cc-okc{color:var(--good)}
 #cc-panel .cc-jack b.cc-dim{color:var(--faint)}
 #cc-panel .cc-jack small{font-size:10.5px;color:var(--faint)}
-#cc-panel .cc-jack i{font-style:normal;font-size:11px;color:var(--acc)}
+#cc-panel .cc-jack i{order:1;flex-basis:100%;margin-top:-3px;font-style:normal;font-size:11px;color:var(--acc)}
 #cc-panel .cc-j7{font:18px/1 "Jersey 10",system-ui;color:#ff5d5d;letter-spacing:1px}
 #cc-panel .cc-jbar{padding:2px 4px;border-radius:3px;background:#e8ecf8;color:#151a28;font:800 9.5px/1.1 system-ui,sans-serif;letter-spacing:.5px}
 #cc-panel .cc-jsm{padding:1px 4px;border:1px solid var(--line2);border-radius:3px;color:var(--soft);font:700 10px/1.1 system-ui,sans-serif}
+#cc-panel .cc-jsym{display:inline-flex;align-items:center;gap:1px}
+#cc-panel .cc-jsym img{display:block}
+#cc-panel .cc-btab .cc-jsym{margin-right:4px;vertical-align:-2px}
 #cc-panel .cc-bet-f{margin-top:2px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
 #cc-panel .cc-fold{text-align:center;font-size:11px;line-height:1.3;color:var(--faint)}
 #cc-panel .cc-qi .cc-star{font-size:18px;line-height:1;color:var(--shiny)}
@@ -3138,6 +3221,8 @@
       const recPage = e.target.closest('[data-shrec-page]');
       if (recPage) { shinyRecPage = Math.max(0, shinyRecPage + +recPage.dataset.shrecPage); render(true); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
+      if (e.target.closest('[data-drops-toggle]')) { dropsOpen = !dropsOpen; store.set('dropsOpen', dropsOpen); render(true); return; }
+      if (e.target.closest('[data-drops-reset]')) { try { resetDrops(); } catch {} render(true); return; }
       const casino = e.target.closest('[data-casino]');
       if (casino) { casinoView = oneOf(casino.dataset.casino, ['slots', 'pachi'], 'slots'); store.set('casinoView', casinoView); render(true); return; }
       const act = e.target.closest('[data-act]');
@@ -3531,6 +3616,27 @@
     }).join('');
     return `<div class="cc-preview">${head}${rows || `<div class="cc-preview-note">${t.previewEmpty}</div>`}</div>`;
   }
+  // This chapter's drops so far (see trackDrops), with an hourly rate once ten minutes have passed
+  function dropsHTML() {
+    const t = T(), g = dropGains();
+    if (!g) return '';
+    const head = `<button class="cc-preview-toggle" data-drops-toggle aria-expanded="${dropsOpen}" title="${esc(t.dropsTip)}"><b>${t.drops}</b><span>${dropsOpen ? t.previewHide : t.previewShow}</span></button>`;
+    if (!dropsOpen) return `<div class="cc-preview">${head}</div>`;
+    const rate = (n) => (g.ms >= 10 * 60000 && n > 0 ? `<span class="cc-dim">· ${t.dropsRate(num(Math.round(n / g.ms * HOUR)))}</span>` : '');
+    const min = Math.floor(g.ms / 60000);
+    const items = g.items.map(([id, n]) => `<span class="cc-drop-item" title="${esc(itemName(id))}"><img src="${esc(itemSrc(id))}" width="20" height="20" alt="">×${num(n)}</span>`).join('');
+    const rows = [
+      [t.dropsTime, t.shHM(Math.floor(min / 60), min % 60)],
+      [t.dropsBattles, `<span>${num(g.battles)}</span>${rate(g.battles)}`],
+      [t.dropsCaught, `<span>${num(g.caught)}</span>${g.shiny ? `<span class="cc-warn">✦ ${t.dropsShiny(g.shiny)}</span>` : ''}`],
+      g.hatched ? [t.dropsHatched, num(g.hatched)] : null,
+      [t.dropsXp, `<span>+${num(g.xp)}</span>${rate(g.xp)}`],
+      [t.dropsMoney, `<span>+${num(g.earned)} ₽</span>${rate(g.earned)}`],
+      g.coinIn ? [esc(itemName('coin')), `+${num(g.coinIn)}`] : null,
+      [t.dropsItems, items || `<span class="cc-dim">${t.dropsNone}</span>`],
+    ].filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    return `<div class="cc-preview">${head}<dl class="cc-drops">${rows}</dl><button class="cc-drops-reset" data-drops-reset>${t.dropsReset}</button></div>`;
+  }
 
   // Where you are, this run's route with its targets, and where it replays
   function runCard(species, focus) {
@@ -3583,7 +3689,7 @@
     }
     return `<div class="cc-sec cc-run"><div class="cc-where"><span class="cc-ch">${esc(chapterName(ch))}</span><span class="cc-stepn">${t.step(r.cur + 1, r.nodes.length)}</span></div>
 <div class="cc-cond">${phase ? `<span>${phase.icon} ${esc(phase.name)}</span>` : ''}<span>${weather ? `${weather.icon} ${esc(weather.name)}` : indoor ? t.indoor : t.clear}</span></div>
-<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div>${tab === 'chapter' ? previewHTML() : ''}</div>`;
+<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div>${tab === 'chapter' ? dropsHTML() + previewHTML() : ''}</div>`;
   }
   const speciesHere = () => { const adv = ADV(); return special(adv) ? [] : chapterSpecies(adv.chapter); };
 
@@ -3856,17 +3962,24 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     let money = 0, coins = 0;
     try { money = Math.max(0, +NS.Game.S.money || 0); } catch {}
     try { coins = Math.max(0, +NS.Game.itemCount('coin') || 0); } catch {}
-    const jack = (cls, label, j, afford, extra = '') => `<div class="cc-jack"><span class="${cls}">${label}</span>${j ? `${extra}<b${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</b><small>${t.slSpins(j.at)}</small>` : '<b class="cc-dim">—</b>'}</div>`;
-    const cell = (j, afford, extra = '') => (j ? `<td${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}${extra}</td>` : '<td class="cc-dim">—</td>');
+    const L7 = '<span class="cc-j7">777</span>', LBAR = '<span class="cc-jbar">BAR</span>', LSM = `<span class="cc-jsm">${t.slSmall}</span>`;
+    const jack = (label, j, afford, extra = '') => `<div class="cc-jack">${label}${j ? `${extra}<b${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</b><small>${t.slSpins(j.at)}</small>` : '<b class="cc-dim">—</b>'}</div>`;
+    const cell = (j, afford, extra = '', lead = '') => (j ? `<td${j.at <= afford ? ' class="cc-okc"' : ''}>${lead}${num(j.at)}${extra}</td>` : '<td class="cc-dim">—</td>');
+    // A small win shows its three symbols as the game draws them
+    const three = (kind, s) => {
+      const x = SLOT_ICON[kind], mon = typeof x === 'number';
+      const icon = mon ? spr(x, s, s) : `<img src="${esc(itemSrc(x))}" width="${s}" height="${s}" alt="">`;
+      return `<span class="cc-jsym" title="${esc(`${mon ? rawName(x) : itemName(x)} ×3`)}">${icon.repeat(3)}</span>`;
+    };
     // Cards, or on a phone one row a bet (the stylesheet shows one of the two)
     const cards = [], rows = [];
     for (const m of SLOT_MULTS) {
       const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m)), won = f.small ? `<i>+${num(f.small.pay * m)}</i>` : '';
       cards.push(`<div class="cc-bet${afford ? '' : ' cc-poor'}"><div class="cc-bet-h"><b>×${m}</b><span>${t.slCost(num(bet * m))}</span></div>
-${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}${jack('cc-jsm', t.slSmall, f.small, afford, won)}<div class="cc-bet-f">${t.slAfford(num(afford))}</div></div>`);
-      rows.push(`<tr${afford ? '' : ' class="cc-poor"'}><th>×${m}</th>${cell(f.seven, afford)}${cell(f.bar, afford)}${cell(f.small, afford, won)}<td>${num(afford)}</td></tr>`);
+${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f.small.kind, 18) : LSM, f.small, afford, won)}<div class="cc-bet-f">${t.slAfford(num(afford))}</div></div>`);
+      rows.push(`<tr${afford ? '' : ' class="cc-poor"'}><th>×${m}</th>${cell(f.seven, afford)}${cell(f.bar, afford)}${cell(f.small, afford, won, f.small ? three(f.small.kind, 14) : '')}<td>${num(afford)}</td></tr>`);
     }
-    const table = `<table class="cc-btab" title="${esc(t.slReach)}"><thead><tr><th></th><th><span class="cc-j7">777</span></th><th><span class="cc-jbar">BAR</span></th><th><span class="cc-jsm">${t.slSmall}</span></th><th>${t.slAffordH}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    const table = `<table class="cc-btab" title="${esc(t.slReach)}"><thead><tr><th></th><th>${L7}</th><th>${LBAR}</th><th>${LSM}</th><th>${t.slAffordH}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
     return `<div class="cc-sec"><div class="cc-label"><span>${t.slWallet(num(money), num(coins))}</span><span class="cc-btab-cost">${t.slTabCost(num(bet))}</span></div><div class="cc-bets" title="${esc(t.slReach)}">${cards.join('')}</div>${table}</div>`;
   }
   function pachiHTML() {
@@ -3978,6 +4091,7 @@ ${jack('cc-j7', '777', f.seven, afford)}${jack('cc-jbar', 'BAR', f.bar, afford)}
     if (NS && ADV() && NS.STORY?.CHAPTERS) {
       normQueue();
       try { trackPace(); } catch {}
+      try { trackDrops(); } catch {}
       if (!document.hidden && !restoring && store.get(LOOP_KEY, null)) restoreLoops();
       if (restoring) { render(force === true); return; }
       if (document.hidden) { render(force === true); return; }   // the game is paused; onHide hands over to its own loop

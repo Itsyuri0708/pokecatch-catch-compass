@@ -1705,7 +1705,7 @@ test('slots: each bet reads its own count and sequence; jackpots and the next th
   const f = g.run('slotForecast("50x3")');
   assert.equal(f.from, 7);
   // The two berries at spin 2 pay, but a small win needs three of a kind
-  assert.deepEqual([{ ...f.bar }, { ...f.seven }, { ...f.small }], [{ at: 3 }, { at: 5 }, { at: 4, pay: 15 }]);
+  assert.deepEqual([{ ...f.bar }, { ...f.seven }, { ...f.small }], [{ at: 3 }, { at: 5 }, { at: 4, pay: 15, kind: 'pika' }]);
   assert.deepEqual(g.rolls.slice(0, 3), [['slot', '50x3:7', 0], ['slot', '50x3:7', 1], ['slot', '50x3:7', 2]]);
   assert.ok(g.rolls.every(([key, n]) => key === 'slot' && /^50x3:\d+$/.test(n)));
   // Kept until the count moves; then it starts from the new count
@@ -1714,7 +1714,7 @@ test('slots: each bet reads its own count and sequence; jackpots and the next th
   assert.equal(g.rolls.length, n);
   g.state.casino.n.sq['50x3'] = 10;
   const later = g.run('slotForecast("50x3")');
-  assert.deepEqual([{ ...later.seven }, { ...later.small }], [{ at: 2 }, { at: 1, pay: 15 }]);
+  assert.deepEqual([{ ...later.seven }, { ...later.small }], [{ at: 2 }, { at: 1, pay: 15, kind: 'pika' }]);
   assert.equal(later.bar, null);   // none within the scan bound
   // 777 is three of a kind too, but no small win
   g.state.casino.n.sq['50x3'] = 11;
@@ -1725,10 +1725,60 @@ test('slots: each bet reads its own count and sequence; jackpots and the next th
   assert.equal(g.run('slotForecast(slotKey(5)).from'), 0);
   assert.equal(JSON.stringify(g.state), before.replace('"50x3":7', '"50x3":11'));
 });
-test('slots: 777, BAR or three of another kind on any of the five lines; a spin pays each line of three, or of two berries or Shellder starting it', () => {
+test('slots: 777, BAR or three of another kind on any of the five lines, naming that kind; a spin pays each line of three, or of two berries or Shellder starting it', () => {
   const g = slotGame({ '1x3': { 0: 'sevenTop', 1: 'topBerries', 2: 'bar', 3: 'pikas', 4: 'kokis' } });
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => { const s = g.run(`slotSpin("1x3", ${i})`); return [s.seven, s.bar, s.three, s.pay]; }),
-    [[true, false, false, 220], [false, false, false, 2], [false, true, false, 66], [false, false, true, 15], [false, false, false, 1], [false, false, false, 0]]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => { const s = g.run(`slotSpin("1x3", ${i})`); return [s.seven, s.bar, s.kind, s.pay]; }),
+    [[true, false, null, 220], [false, false, null, 2], [false, true, null, 66], [false, false, 'pika', 15], [false, false, null, 1], [false, false, null, 0]]);
+});
+test('drops: what came in since the chapter started, the team\'s EXP across level-ups, and another chapter starts over', () => {
+  const g = game();
+  g.state.stats = { battles: 10, caught: 2, hatched: 1, earned: 500, coinIn: 4, itemIn: { 'poke-ball': 3 } };
+  g.state.team = ['a', 'b'];
+  g.state.mons = [{ uid: 'a', id: 4, level: 5, xp: 10 }, { uid: 'b', id: 7, level: 100, xp: 0 }, { uid: 'c', id: 1, level: 3, xp: 0 }];
+  g.ns.Game.xpForNext = (level) => level * 10;
+  // Time away the game has not played yet belongs to before the start
+  g.state.lastTick = Date.now() - 5 * 60000;
+  g.run('trackDrops()');
+  assert.equal(g.run('dropGains()'), null);
+  g.state.lastTick = Date.now();
+  g.run('trackDrops()');
+  const zero = g.run('dropGains()');
+  assert.deepEqual([zero.battles, zero.caught, zero.earned, zero.xp, zero.items.length], [0, 0, 0, 0, 0]);
+  // Three battles, a catch, 120 ₽, two balls and a berry; the starter goes from level 5 (10 of 50) to 7 (4 of 70),
+  // and a Pokémon outside the team levelling counts for nothing
+  Object.assign(g.state.stats, { battles: 13, caught: 3, earned: 620, itemIn: { 'poke-ball': 5, 'berry-oran': 1 } });
+  Object.assign(g.state.mons[0], { level: 7, xp: 4 });
+  g.state.mons[2].level = 9;
+  g.run('trackDrops()');
+  const got = g.run('dropGains()');
+  assert.deepEqual([got.battles, got.caught, got.hatched, got.earned, got.coinIn, got.xp], [3, 1, 0, 120, 0, 40 + 60 + 4]);
+  assert.deepEqual(Array.from(got.items, ([id, n]) => [id, n]), [['poke-ball', 2], ['berry-oran', 1]]);
+  assert.equal(JSON.parse(g.values.get('cc-drops')).xp, 104);
+  g.adv.chapter = 1;
+  g.run('trackDrops()');
+  const fresh = g.run('dropGains()');
+  assert.deepEqual([fresh.battles, fresh.earned, fresh.xp, fresh.items.length], [0, 0, 0, 0]);
+});
+test('drops: a reload carries on, a counter the game started over counts from nought, a member joining counts from then', () => {
+  const g = game();
+  g.state.stats = { battles: 50, earned: 1000, itemIn: { 'poke-ball': 9 } };
+  g.state.team = ['a'];
+  g.state.mons = [{ uid: 'a', id: 4, level: 10, xp: 0 }, { uid: 'b', id: 7, level: 20, xp: 5 }];
+  g.ns.Game.xpForNext = () => 100;
+  g.run('trackDrops()');
+  g.state.stats.battles = 52;
+  g.state.mons[0].xp = 30;
+  g.run('trackDrops()');
+  const h = game({ stored: { 'cc-drops': g.values.get('cc-drops') } });
+  Object.assign(h.state, { stats: { battles: 55, earned: 300, itemIn: { 'poke-ball': 2 } }, team: ['a', 'b'],
+    mons: [{ uid: 'a', id: 4, level: 11, xp: 10 }, { uid: 'b', id: 7, level: 20, xp: 5 }] });
+  h.ns.Game.xpForNext = () => 100;
+  h.run('trackDrops()');
+  const got = h.run('dropGains()');
+  assert.deepEqual([got.battles, got.earned, got.xp, Array.from(got.items, ([id, n]) => [id, n])], [5, 300, 30 + 80, [['poke-ball', 2]]]);
+  h.state.mons[1].xp = 25;
+  h.run('trackDrops()');
+  assert.equal(h.run('dropGains().xp'), 130);
 });
 test('pachinko: box prizes follow the box count, the shop\'s stones and its largest candy', () => {
   const g = game();

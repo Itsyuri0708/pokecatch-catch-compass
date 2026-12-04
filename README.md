@@ -22,13 +22,13 @@ A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Ca
 
 <br>
 
-<img src="docs/chapter-en.png" width="260" alt="Chapter tab: Boulder Badge at step 8 of 20, Caterpie and Pikachu targeted, the last target at step 14">
+<img src="docs/chapter-en.png" width="260" alt="Chapter tab: Boulder Badge with Caterpie and Pikachu targeted on the route, and the drops so far: time, battles, catches, EXP, money and items">
 &nbsp;
 <img src="docs/queue-en.png" width="260" alt="Queue tab: Pikachu queued and catchable in Boulder Badge, the run's target steps marked">
 &nbsp;
-<img src="docs/casino-en.png" width="260" alt="Casino tab: a card for every slot bet on 5 lines with the cost per spin, the spins to the next 777, BAR and small win, and how many spins your money covers">
+<img src="docs/casino-en.png" width="260" alt="Casino tab: a card for every slot bet on 5 lines with the cost per spin, the spins to the next 777, BAR and small win, drawn as its three symbols, and how many spins your money covers">
 
-<sub>Chapter targets, the catch queue, and the slot sequence of every bet.</sub>
+<sub>Chapter targets and drops, the catch queue, and the slot sequence of every bet.</sub>
 
 </div>
 
@@ -52,7 +52,7 @@ Your manager keeps the script up to date. What changed in each version is on the
 
 | Tab | What it is for |
 | --- | --- |
-| **Chapter** | What this chapter spawns right now. Click Pokémon to make them replay targets. |
+| **Chapter** | What this chapter spawns right now, and what it has given you since you started it. Click Pokémon to make them replay targets. |
 | **Queue** | Your catch list in priority order, and where each one can be caught now. |
 | **Dex** | The whole Pokédex: filter, search, see how to get each species, and queue what is missing. |
 | **Roam** | The roaming legendaries you have not caught: the chapter each one is in and when it moves. |
@@ -60,7 +60,11 @@ Your manager keeps the script up to date. What changed in each version is on the
 | **Eggs** | The next daycare eggs: parent, species, and which ones are shiny. |
 | **Casino** | Slot results for every bet, and what the pachinko's middle hole gives next. |
 
-**Chapter**, **Queue**, **Roam** and **Shiny** start with a card for the current run: chapter, step, time and weather, with target steps and the replay point marked on the route. On **Chapter**, the **Encounter preview** below it lists the wild and static encounters ahead with their levels, calculated from the current time, weather, Pokédex and active encounter berries, and recalculated when those change. Random evolution stages show percentages.
+**Chapter**, **Queue**, **Roam** and **Shiny** start with a card for the current run: chapter, step, time and weather, with target steps and the replay point marked on the route. On **Chapter** the card also folds out **Drops** and the **Encounter preview**.
+
+**Drops** counts what this chapter has given you since you started it here, or since **Reset**: time, battles, catches (shinies marked), eggs hatched, the EXP your team took in, prize money, coins, and every item that came into the bag, bought ones included. After ten minutes the battles, EXP and money also show an hourly rate. It reads the game's own counters; EXP comes from each team member's level and progress, so EXP lost at the level cap is not counted. Another chapter starts it over and a reload carries on. A new count waits until the game has played any time away, which belongs to before it.
+
+The **Encounter preview** lists the wild and static encounters ahead with their levels, calculated from the current time, weather, Pokédex and active encounter berries, and recalculated when those change. Random evolution stages show percentages.
 
 The preview only reads: it takes no encounter number, starts no battle and writes nothing. Route marks and automation use the encounter pools, not this forecast. It reads the weather through the game's own lookup, which, like the game's own refresh every 30 seconds, lets the game move a roaming legendary whose time is up, at most 30 seconds early.
 
@@ -173,7 +177,7 @@ The **Casino** tab only reads: it never spins, launches or exchanges anything.
 
 **Slots.** The game always plays all five lines: its line tier starts at 3 and no control in the game changes it. Each bet (×1 to ×250) has its own spin count, shared by every Game Corner. A spin's three reels stop at `fixedRoll('slot', '<bet>x3:<count>', reel)`, so each of the 6 sequences is fixed for your trainer and moves on only when you spin at that bet. A spin costs 2,500 × the bet in money and pays its points × the bet in coins.
 
-Each bet gets a card: its cost per spin; the spins to its next 777 and BAR on any of the five lines; the spins to its next small win, three of a kind on a line other than 777 or BAR, with all the coins that spin pays at that bet; and how many spins your money covers. A count is green when your money reaches that far, and a bet your money cannot spin once is dimmed. On a phone the cards become one table, a row per bet.
+Each bet gets a card: its cost per spin; the spins to its next 777 and BAR on any of the five lines; the spins to its next small win, three of a kind on a line other than 777 or BAR, shown as those three symbols the way the game draws them (three Pikachu, three Magnemite, three Razz Berries), with all the coins that spin pays at that bet; and how many spins your money covers. A count is green when your money reaches that far, and a bet your money cannot spin once is dimmed. On a phone the cards become one table, a row per bet.
 
 **Pachinko.** Every ball ends in a slot, and the hole in the middle sometimes keeps one and gives an item: the nth ball it keeps always gives the item `fixedRoll('mys', n)` draws from the game's prize table, whichever ball it was. A stone is picked among the stones the shop sells, and an Exp. Candy steps down to the largest one the shop sells. Counting from now, the tab lists the valuable items (Rare Candy, Exp. Candy XL, Starf and Belue Berries) among the next 400 balls the hole keeps, and what the next 30 give. Which ball the hole keeps, and which slot each ball ends in, is the ball's physics (`Math.random`), so shots are not forecast. The game rolls a shot by its number only to settle balls that a page reload interrupted.
 
@@ -218,12 +222,12 @@ If the flag cannot be saved, the script stays stopped in that page and says so i
 
 **Build check.** The script starts at `document-start` and waits up to 3 minutes for the game's main script. It runs only on the verified game v0.5.21: `window.BUILD === '451b9f1a63'` with main script `app.6cf4932077.js` or `app.d9070633e4.js` (the same build with re-obfuscated domain-lock code). Anything else, such as an unknown build or script, a missing build, a late start or a timeout, leaves it off with a console warning in English and Chinese and nothing in the game. Until the check passes it creates no globals and touches no storage. There is no network version check and no override. The check compares build and file names, not file contents.
 
-**Game access.** Once the check passes, the script catches the moment the game freezes its module table with `Object.freeze` and keeps a read-only reference through a stable proxy. It uses the game's own encounter tables, phenomena, clock, weather and forecast. The Shiny, Eggs and Casino tabs read the game's seeded roll (`fixedRoll`), its shiny rate and its shop lookups; they call nothing that draws a random number, spins, launches or spends. Automatic moves call the game's own chapter switch, restart and zone fight; the berry switch clicks the berry in the game's Consumables box, whose own handler eats it. The button and panel mount inside the game's `#app` container.
+**Game access.** Once the check passes, the script catches the moment the game freezes its module table with `Object.freeze` and keeps a read-only reference through a stable proxy. It uses the game's own encounter tables, phenomena, clock, weather and forecast. The Shiny, Eggs and Casino tabs read the game's seeded roll (`fixedRoll`), its shiny rate and its shop lookups; they call nothing that draws a random number, spins, launches or spends. Drops read the save's own counters and the team's levels, converted with the game's EXP table. Automatic moves call the game's own chapter switch, restart and zone fight; the berry switch clicks the berry in the game's Consumables box, whose own handler eats it. The button and panel mount inside the game's `#app` container.
 
 ## Privacy
 
 - **No save edits.** It reads the running game and writes nothing to the save. Changes go through the game's own controls: chapter and region switches, legend zone entry (the game heals your team and saves, as from the map), and the chapter loop.
-- **Own keys only.** Settings and the queue live under `cc-*`. Pokémon names are cached under `eggq-names-*` and egg check records under `eggq-check`, both shared with Egg Stargazing, as is `seal-pc-off`. It reads the game's language setting (`pokecatch.lang`). To tell whether the game is linked to an account, it checks that the game's `pokecatch-cloud-user` and sign-in session keys exist, without storing, showing or sending their values.
+- **Own keys only.** Settings, the queue and the drop count live under `cc-*`. Pokémon names are cached under `eggq-names-*` and egg check records under `eggq-check`, both shared with Egg Stargazing, as is `seal-pc-off`. It reads the game's language setting (`pokecatch.lang`). To tell whether the game is linked to an account, it checks that the game's `pokecatch-cloud-user` and sign-in session keys exist, without storing, showing or sending their values.
 - **Checked input.** Save data, imported saves included, and stored settings are validated before use; anything malformed is skipped or reset to its default.
 - **Same site only.** Names come from the game's own language files, downloaded only from `pokecatch-online.app`; sprites and icons are the game's images. No analytics, no other hosts.
 - **Debug flag.** Setting `cc-debug` to `1` exposes the game's module table as `window.__ccNS` for development, where any script on the page can reach it. Leave it unset.
