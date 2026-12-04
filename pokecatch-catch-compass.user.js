@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.2.0
+// @version      3.2.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.2.0';
+  window.__pcTools = '3.2.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -3399,10 +3399,10 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   }
 
   // The next wild shiny: how many wild battles away, the shinies ahead with the ordinary battles between them folded,
-  // the targets, the guide's recommendations that can be caught, and where a fresh run would put the next one
+  // the targets, the guide's recommendations that can be caught, and where a fresh run would put the next one. In an
+  // event, league, tower or legend zone the card says its battles take no number, and the rest still holds.
   function shinyHTML() {
-    const t = T(), adv = ADV(), card = runCard(speciesHere(), huntFocus());
-    if (special(adv)) return card;
+    const t = T(), card = runCard(speciesHere(), huntFocus());
     try { normShinyPicks(); } catch {}
     let f = null;
     try { f = shinyForecast(); } catch {}
@@ -3473,7 +3473,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         const now = d >= x.from && d <= x.to;
         return `<div class="cc-shrow"><div class="cc-preview-meta">${esc(placeName(x.ch))} · ${esc(tr(x.step.name || ''))} · ${t.shFresh(x.from + 1, x.to + 1)}${now ? ` · <span class="cc-okc">${t.shFreshNow}</span>` : ''}</div><div class="cc-preview-mons">${mons}</div></div>`;
       }).join('');
-      where = `<div class="cc-sec"><div class="cc-label"><span>${rows.length || !shinyPicks.size ? t.shWhere(n) : t.shWhereNone(n)}</span></div>${list}</div>`;
+      if (rows.length || shinyPicks.size) where = `<div class="cc-sec"><div class="cc-label"><span>${rows.length ? t.shWhere(n) : t.shWhereNone(n)}</span></div>${list}</div>`;
     }
     return card + `<div class="cc-sec">${head}</div>` + seq + targets + recs + where + `<div class="cc-note">${t.shRisk}</div>`;
   }
