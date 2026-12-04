@@ -1486,6 +1486,28 @@ test('shiny landing: a server tool warning during the wait stops it with the oth
   g.values.set('seal-pc-off', new Date().toISOString()); g.fire();
   assert.deepEqual(g.calls, []); assert.equal(g.values.has('cc-shinyAuto'), false); assert.equal(g.run('shinyAuto'), false);
 });
+test('shiny landing: with the berry switch on and a berry held, steering plans for a battle only the berry makes shiny when it comes first', () => {
+  const make = (have, plan) => {
+    const g = shinyGame({ shiny: [], stored: { 'cc-berryAuto': 'true' } });
+    g.ns.Game.fixedRoll = (key, n, slot) => (key === 'wild' ? plan[n] ?? 0.9 : key === 'wildcatch' ? g.rolls.catch[slot] : 0.4);
+    g.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
+    g.ns.Game.itemCount = (key) => (key === 'starf' ? have : 0);
+    g.document.querySelector = () => ({ click() {} });
+    return g;
+  };
+  // 101 is shiny only under the berry's doubled rate, 120 at the base rate
+  const g = make(2, { 101: 0.015, 120: 0.005 });
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(landNext())')), { n: 101, mult: 2, berry: 'starf' });
+  assert.equal(g.run('shinyWhere(101, 2).length'), 1); assert.equal(g.run('shinyWhere(101).length'), 0);
+  g.run('tick()');
+  assert.match(g.frames.at(-1), /重开到/);
+  g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+  // With no berry left the plan is the base-rate shiny, which no fresh run reaches yet
+  assert.equal(make(0, { 101: 0.015, 120: 0.005 }).run('landPlan().n'), 120);
+  // Too far ahead, the status names the berry
+  const far = make(2, { 141: 0.015, 160: 0.005 }); far.run('tick()');
+  assert.equal(far.timers.size, 0); assert.match(far.frames.at(-1), /第 141 场吃了starf是异色，还要 41 场/);
+});
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 test('background: a loop backup is restored only for the same trainer and untouched hunt loops', async () => {
