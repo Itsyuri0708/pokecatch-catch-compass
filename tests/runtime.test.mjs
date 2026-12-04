@@ -1498,7 +1498,7 @@ test('shiny landing: with the berry switch on and a berry held, steering plans f
   // 101 is shiny only under the berry's doubled rate, 120 at the base rate
   const g = make(2, { 101: 0.015, 120: 0.005 });
   assert.deepEqual(JSON.parse(g.run('JSON.stringify(landNext())')), { n: 101, mult: 2, berry: 'starf' });
-  assert.equal(g.run('shinyWhere(101, 2).length'), 1); assert.equal(g.run('shinyWhere(101).length'), 0);
+  assert.equal(g.run('shinyOptions(101, 2).some((o) => o.id === 333 && o.reach && o.ok)'), true); assert.equal(g.run('shinyOptions(101).length'), 0);
   g.run('tick()');
   assert.match(g.frames.at(-1), /重开到/);
   g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
@@ -1507,6 +1507,24 @@ test('shiny landing: with the berry switch on and a berry held, steering plans f
   // Too far ahead, the status names the berry
   const far = make(2, { 141: 0.015, 160: 0.005 }); far.run('tick()');
   assert.equal(far.timers.size, 0); assert.match(far.frames.at(-1), /第 141 场吃了starf是异色，还要 41 场/);
+});
+test('shiny pick: the next shiny lists every species it can be where steering can still put it; a pick steers for it alone until it passes', () => {
+  const g = shinyGame();
+  const opts = () => JSON.parse(g.run('JSON.stringify(shinyOptions(101).map((o) => [o.id, o.reach, o.ok, o.stay != null ? "run" : "ch" + o.ch, o.places]).sort())'));
+  // 101 is this run's step 2 (species 1), or a fresh cave or forest run's second wild battle; chapter 1 holds a roamer
+  assert.deepEqual(opts(), [[1, true, true, 'run', 2], [333, true, true, 'ch2', 1]]);
+  g.run('chooseShiny(1, 101)');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), { n: 101, id: 1, who: '1:7' });
+  // The pick keeps this run, where 101 is species 1, instead of moving to the target's forest
+  g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：1/);
+  // Picking it again drops it, and the target takes over
+  g.run('chooseShiny(1, 101)'); assert.equal(g.values.has('cc-shinyChoice'), false);
+  g.run('tick()'); assert.equal(g.timers.size, 1); assert.match(g.frames.at(-1), /重开到/);
+  g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+  // A pick is over once its battle has passed
+  g.run('chooseShiny(333, 101)'); g.state.wildN = 102; g.run('tick()');
+  assert.equal(g.values.has('cc-shinyChoice'), false); assert.equal(g.run('shinyChoice'), null);
 });
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
