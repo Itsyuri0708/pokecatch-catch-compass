@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      3.0.1
+// @version      3.1.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and pachinko box prizes ahead.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台箱子奖品预测。
 // @license      MIT
@@ -95,7 +95,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '3.0.1';
+  window.__pcTools = '3.1.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -199,9 +199,11 @@
       shRate: (r) => `异色概率 1/${r}`, shDexBonus: '本地区图鉴已集齐，概率翻倍', shCount: (n) => `已打 ${n} 场野生`,
       shEta: (s) => `按最近的速度约 ${s}后`, shPace: (n) => `最近每小时约 ${n} 场野生`, shPaceNone: '再打一会儿才能估算时间',
       shHM: (h, m) => (h ? `${h} 小时 ${m} 分钟` : `${m} 分钟`),
-      shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`, shBerryOff: (n, k) => `果子失效后则是第 ${n} 场，还要 ${k} 场`,
-      shBerryLate: (b) => `按最近的速度，打到那一场之前${b}就会失效`, shBerryIf: (b, n, k) => `吃${b}会提前到第 ${n} 场，还要 ${k} 场`,
-      shBerryWhen: (m) => `一颗 ${m} 分钟，到那一场时还得生效`,
+      shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`, shBerryWhen: (m) => `那场前 ${m} 分钟内吃一颗`,
+      shBerryNow: '现在吃一颗就赶得上', shBerryAt: (n) => `打到第 ${n} 场后吃一颗`, shBerryLasts: '现在这颗撑得到',
+      shOnlyBerry: (b) => `${b}生效时才是异色`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shAhead: (n) => `场之后就是异色 · 第 ${n} 场`, shNextUp: (n) => `下一场就是异色 · 第 ${n} 场`,
+      shSeqLabel: '接下来的野生异色', shGap: (k) => `⋯ ${k} 场普通 ⋯`, shAbout: (s) => `约 ${s}后`,
       shCatchNeed: (p) => `那一场只投一个球，捕获率要高于 ${p}`, shCatchOk: '抓得到', shCatchNo: '抓不到', shCatchBerry: (b) => `要先吃${b}`,
       shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色就在这一步`), shNotRun: (n) => `第 ${n} 场异色不在这一轮`, shShiny: '异色',
       shTip: '野生战斗按顺序编号：编号决定是否异色、遇到哪种和那一个球能否抓到。打到一半重开或换章，编号会还回去。',
@@ -214,16 +216,14 @@
       shNoWay: (n) => `第 ${n} 场在已解锁的地图里出不了抓得到的目标，照常进行`, shGaveUp: (n, k) => `第 ${n} 场已重开 ${k} 次仍没对上，这一只不再安排`,
       shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓',
       shRisk: '卡异色会在异色附近反复重开或换章；服务器是否分析这类记录无从得知。',
-      slLines: (n) => `${n} 线`, slWallet: (m, c) => `${m} ₽ · ${c} 币`, slMult: '倍率', slCost: '每转', slNext7: '下次 777', slNextBar: '下次 BAR', slAfford: '够转',
-      slSpun: (n) => `已转 ${n} 次`, slNextSpin: '下一转', slAhead: (n) => `接下来 ${n} 转`, slAt: (n) => `第 ${n} 转`, slNone: (n) => `${n} 转内没有`,
-      slPts: (p, m, c) => `${p} 点 × ${m} = ${c} 币`, slLose: '没中',
-      slStop: (sym, at, cost, coins) => `第 ${at} 转出 ${sym} 就停：花 ${cost} ₽，共赢 ${coins} 币`,
-      slNote: (n, ev) => `${n} 线平均每转赢 ${ev} × 倍率 个币。结果是定好的，提前知道不会多赢，只能帮你挑停手的时机。`,
-      slTip: '每个倍率和线数各有一条序列，各地游戏城共用；结果由训练家和这条序列转到第几次决定',
+      shRecLabel: '异色推荐', shRecFrom: '攻略站', shRecSrc: '顺序和综合分来自 PokeCatch Online 攻略站的「异色推荐」（作者 EEEEEEEEdison）',
+      shRecScore: (s) => `综合 ${s}`, shRecCatch: (lv, p) => `${['易抓', '一般', '难抓'][lv]} ${p}`, shRecVia: (n) => `抓${n}自己进化`,
+      shRecTip: '打赢后只投一个球，这是它抓住的概率，不算捕获果子', shRecAdd: '＋ 目标', shRecIn: '✓ 目标',
+      shRecNone: '已解锁的地图里还抓不到推荐的宝可梦',
+      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slMult: '倍率', slCost: '每转', slNext7: '下次 777', slNextBar: '下次 BAR', slAfford: '够转',
       csSlots: '老虎机', csPachi: '弹珠台',
       pcCounts: (s, b) => `已打 ${s} 发 · 已开 ${b} 箱`, pcTop: '值钱的箱子', pcNext: (n) => `接下来 ${n} 个箱子`,
       pcAt: (n) => `第 ${n} 个箱子`, pcNoTop: (n) => `往后 ${n} 个箱子里没有`, pcStone: '进化石',
-      pcNote: '箱子奖品按开箱次数排好，拿到的是第几个就是第几个；哪一发球进箱由弹球物理决定，算不出来。',
       eggNoSave: '还没读到存档',
       eggInc: '孵化器', eggIncEmpty: '孵化器是空的', eggReady: '可以孵了',
       eggNext: '下一颗', eggNoParent: '培育屋里没有能生蛋的宝可梦', eggFrom: (p) => `${p} 下的蛋`, eggBerry: (n) => `靛莓果加成 ${n} 颗`,
@@ -310,9 +310,11 @@
       shRate: (r) => `Shiny rate 1/${r}`, shDexBonus: 'regional Pokédex complete, rate doubled', shCount: (n) => `${n} wild battles so far`,
       shEta: (s) => `in about ${s} at your recent pace`, shPace: (n) => `about ${n} wild battles an hour lately`, shPaceNone: 'Play a while longer for a time estimate',
       shHM: (h, m) => (h ? `${h} h ${m} min` : `${m} min`),
-      shBerryOn: (b, m) => `${b} active, ${m} min left`, shBerryOff: (n, k) => `Once it ends: battle ${n}, ${k} to go`,
-      shBerryLate: (b) => `At your recent pace the ${b} runs out before that battle`, shBerryIf: (b, n, k) => `A ${b} would bring it to battle ${n}, ${k} to go`,
-      shBerryWhen: (m) => `one lasts ${m} min and must still be active then`,
+      shBerryOn: (b, m) => `${b} active, ${m} min left`, shBerryWhen: (m) => `eat one up to ${m} min before`,
+      shBerryNow: 'eating one now covers it', shBerryAt: (n) => `eat one after battle ${n}`, shBerryLasts: 'the active one lasts',
+      shOnlyBerry: (b) => `shiny only while a ${b} is active`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shAhead: (n) => `wild battles to go · shiny battle ${n}`, shNextUp: (n) => `The next wild battle is shiny · battle ${n}`,
+      shSeqLabel: 'Wild shinies ahead', shGap: (k) => `⋯ ${k} ordinary ⋯`, shAbout: (s) => `in about ${s}`,
       shCatchNeed: (p) => `One ball after the win: needs a capture chance above ${p}`, shCatchOk: 'catchable', shCatchNo: 'not catchable', shCatchBerry: (b) => `needs a ${b} first`,
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
       shTip: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
@@ -325,16 +327,14 @@
       shNoWay: (n) => `Battle ${n} gives no catchable target in any unlocked chapter; the run carries on`, shGaveUp: (n, k) => `Battle ${n} still missed after ${k} restarts; leaving this one`,
       shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught",
       shRisk: 'Steering restarts or switches chapters repeatedly around a shiny; whether the server analyses such records is unknown.',
-      slLines: (n) => `${n} line${n > 1 ? 's' : ''}`, slWallet: (m, c) => `${m} ₽ · ${c} coins`, slMult: 'Bet', slCost: 'Cost', slNext7: 'Next 777', slNextBar: 'Next BAR', slAfford: 'Spins',
-      slSpun: (n) => `spun ${n}`, slNextSpin: 'Next spin', slAhead: (n) => `Next ${n} spins`, slAt: (n) => `spin ${n}`, slNone: (n) => `none in ${n}`,
-      slPts: (p, m, c) => `${p} pts × ${m} = ${c} coins`, slLose: 'no win',
-      slStop: (sym, at, cost, coins) => `Stop at spin ${at} (${sym}): ${cost} ₽ spent, ${coins} coins won`,
-      slNote: (n, ev) => `${n} line${n > 1 ? 's' : ''} win ${ev} × bet coins per spin on average. Results are fixed in advance; knowing them won't win you more, only when to stop.`,
-      slTip: 'Each bet and line count has its own sequence, shared by every Game Corner; your trainer and the spin count fix each result',
+      shRecLabel: 'Recommended shinies', shRecFrom: 'Guide', shRecSrc: "Order and scores from the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
+      shRecScore: (s) => `score ${s}`, shRecCatch: (lv, p) => `${['easy', 'fair', 'hard'][lv]} ${p}`, shRecVia: (n) => `catch ${n} and evolve`,
+      shRecTip: 'Chance the one ball after a won battle lands, without a capture berry', shRecAdd: '+ Target', shRecIn: '✓ Target',
+      shRecNone: 'No recommended Pokémon is in your unlocked chapters yet',
+      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slMult: 'Bet', slCost: 'Cost', slNext7: 'Next 777', slNextBar: 'Next BAR', slAfford: 'Spins',
       csSlots: 'Slots', csPachi: 'Pachinko',
       pcCounts: (s, b) => `shots ${s} · boxes ${b}`, pcTop: 'Valuable boxes', pcNext: (n) => `Next ${n} boxes`,
       pcAt: (n) => `box ${n}`, pcNoTop: (n) => `none in the next ${n} boxes`, pcStone: 'Evolution stone',
-      pcNote: 'Box prizes follow the box count: the nth box always holds the nth prize. Which ball drops into a box is down to the physics and cannot be predicted.',
       eggNoSave: 'No save yet',
       eggInc: 'Incubator', eggIncEmpty: 'Incubator is empty', eggReady: 'Ready',
       eggNext: 'Next egg', eggNoParent: 'Nothing here can breed', eggFrom: (p) => `from ${p}`, eggBerry: (n) => `Belue ×2: ${n} left`,
@@ -380,9 +380,6 @@
   // Species whose wild shiny the landing steers to, and its switch
   let shinyPicks = new Set(idList(store.get('shinyPicks', [])));
   let shinyAuto = store.get('shinyAuto', false) === true;
-  // The slot machine the Game Corner tab details: lines tier (1, 2, 3 = 1, 3, 5 lines) and bet multiplier
-  let slotTier = oneOf(store.get('slotTier', 3), [1, 2, 3], 3);
-  let slotMult = oneOf(store.get('slotMult', 1), [1, 5, 10, 50, 100, 250], 1);
   let casinoView = oneOf(store.get('casinoView', 'slots'), ['slots', 'pachi'], 'slots');
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
@@ -1690,15 +1687,36 @@
     const a = paceLog[0], b = paceLog.at(-1);
     return a && b.t - a.t >= 10 * 60000 && b.n - a.n >= 10 ? (b.n - a.n) / (b.t - a.t) * HOUR : 0;
   }
-  // The shiny numbers ahead: now, once the shiny berry runs out, and with the strongest shiny berry
+  // The wild shinies ahead up to the SHINY_LIST-th at the base rate, with every battle in between that the strongest
+  // shiny berry makes shiny: under the base rate a battle is shiny whatever the berries, under base × berry only while
+  // one is active. The scan carries on as the save moves, and starts over when a number is handed back, for another
+  // trainer or at another rate.
+  const SHINY_LIST = 3;
+  let shinyRun = { key: '', from: 0, end: 0, hits: [] };
+  function shinyAhead(w, base, wide) {
+    if (!(base > 0) || !Number.isInteger(w)) return [];
+    const key = `${trainerKey()}|${base}|${wide}`;
+    if (shinyRun.key !== key || w < shinyRun.from) shinyRun = { key, from: w, end: w, hits: [] };
+    const run = shinyRun;
+    run.from = w;
+    run.hits = run.hits.filter((h) => h.n >= w);
+    let plain = run.hits.filter((h) => h.plain).length;
+    for (let k = Math.max(run.end, w); plain < SHINY_LIST && k < w + SHINY_SCAN; k++) {
+      const roll = NS.Game.fixedRoll('wild', k);
+      if (roll < wide) { run.hits.push({ n: k, plain: roll < base }); if (roll < base) plain++; }
+      run.end = k + 1;
+    }
+    let seen = 0;
+    return run.hits.filter((h) => seen < SHINY_LIST && (!h.plain || ++seen));
+  }
+  // The next shiny number at the rate now, and the list of shinies ahead
   function shinyForecast() {
     const adv = ADV(), reg = curRegion(), w = wildNext(), base = shinyBase(reg), mult = berryMult('shiny', reg), b = adv.battle;
     const live = !special(adv) && b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny ? { n: b.wk, id: b.enemies[0].id } : null;
-    const now = nextShiny(w, Math.min(1, base * mult)), top = topBerry('shiny');
+    const top = topBerry('shiny');
     return {
-      w, base, live, now, top, active: mult > 1 ? berryKey('shiny') : null, left: berryLeft('shiny', reg),
-      plain: mult > 1 ? nextShiny(w, base) : now,
-      ifBerry: mult > 1 || !top ? null : nextShiny(w, Math.min(1, base * top[1].mult)),
+      w, base, live, top, now: nextShiny(w, Math.min(1, base * mult)), active: mult > 1 ? berryKey('shiny') : null, left: berryLeft('shiny', reg),
+      ahead: shinyAhead(w, base, Math.min(1, base * Math.max(mult, top ? +top[1].mult || 1 : 1))),
     };
   }
   // The step of this run where the next wild shiny comes (i -1 when it is not on this run), or the shiny battle on now
@@ -1867,23 +1885,56 @@
     return out.sort((a, b) => b.p - a.p || (b.ch === adv.chapter) - (a.ch === adv.chapter) || a.ch - b.ch || a.from - b.from).slice(0, 12);
   }
 
+  // ---------- Recommended shinies ----------
+  // The PokeCatch Online guide's shiny priority (EEEEEEEEdison/pokecatch-online-guide: the "start/shiny" scores of
+  // docs/.vitepress/data/marginal-axis.json at 7c6b083, in the order its shiny page ranks them), as national number and
+  // combined score, best first. A species is listed once it, or a lower form that evolves into it, has a wild route
+  // source in an opened region, the only places steering lands a shiny. Of those forms the one whose single ball lands
+  // most often is named, the nearest to the species on a tie.
+  const SHINY_GUIDE_URL = 'https://eeeeeeeedison.github.io/pokecatch-online-guide/guide/shiny-priority';
+  const SHINY_GUIDE = '289:100 445:87 589:69 609:68 530:65 464:64 409:64 635:62 526:60 373:60 248:59 598:58 103:55 475:54 637:53 214:52 473:52 534:52 628:51 376:51 623:49 130:48 31:46 471:44 68:44 80:44 212:43 561:43 462:42 149:41 59:41 465:40 45:38 620:36 348:36 169:35 389:35 286:34 62:34 503:34 321:34 579:34 134:34 606:33 297:33 196:32 539:32 282:32 521:31 625:29 549:29 518:29 369:28 567:27 442:27 395:26 3:26 461:26 448:25 626:25 47903:25 556:24 6:24 430:24 476:23 365:23 332:23 106:23 450:23 500:23 42301:22 435:22 398:22 470:22 181:22 76:21 423:21 272:21 142:21 555:20 584:20 192:20 85:20 18:20 560:20 65:20 359:20 254:19 210:19 407:19 553:19 354:19 227:19 185:19 477:19 136:19 615:19 131:18 257:18 47904:18 614:17 47905:17 368:17 124:17 565:17 208:17 334:16 537:16 139:16 630:16 135:16 472:16 601:16 49:16 260:16 230:16 632:16 545:16 107:15 89:15 143:15 631:15 581:15 279:15 612:15 26:15 122:15 460:15 469:15 154:15 302:15 468:15 306:14 336:14 199:14 182:14 127:14 160:14 275:14 232:14 358:14 538:14 467:14 101:14 203:14 319:14 337:14 219:14 416:14 91:14 323:14 454:14 9:14 36:14 229:14 303:14 593:13 514:13 22:13 621:13 310:13 591:13 28:13 452:13 330:13 455:13 497:13 604:13 437:13 340:13 224:13 189:13 73:13 178:13 171:13 576:13 226:12 618:12 99:12 405:12 528:12 350:12 508:12 392:12 478:12 141:12 78:12 338:12 466:12 411:12 24:12 291:12 419:12 569:12 51:11 47:11 523:11 342:11 237:11 47901:11 550:11 357:11 413:11 284:11 510:11 474:11 34:11 558:11 205:10 571:10 87:10 563:10 55:10 41302:10 157:10 38:10 344:10 457:10 71:10 97:10 197:10 57:10 110:10 225:10 168:10 596:10 326:10 362:10 335:10 164:10 12:10 421:10 128:10 217:10 211:9 587:9 346:9 47902:9 241:9 542:9 233:9 512:9 352:9 35101:9 115:9 324:9 195:9 586:9 58601:9 58602:9 58603:9 400:8 20:8 479:8 262:8 83:8 121:8 367:8 234:8 94:8 402:8 40:8 132:8 295:8 441:8 414:8 573:7 184:7 428:7 463:7 429:7 35102:7 312:7 426:7 314:7 267:7 617:7 202:6 15:6 516:6 301:6 105:6 313:6 547:6 162:6 308:6 119:6 277:6 186:6 269:5 317:5 206:5 137:5 424:5 417:4 505:4 222:4 53:4 35103:4 351:4 292:4 370:4 594:3 327:3 531:3 264:3 311:3 213:3 432:2 242:2 41301:1 166:1 235:1';
+  const SHINY_REC = 10;
+  let shinyRecCache = { key: '', list: [] };
+  function shinyRecs() {
+    const key = `${trainerKey()}|${Math.floor(Date.now() / 60000)}`;
+    if (shinyRecCache.key === key) return shinyRecCache.list;
+    const wild = new Set();
+    for (const { key: reg } of NS.STORY.REGIONS || []) {
+      if (!reg || !regionOpen(reg)) continue;
+      for (const [id, spots] of spotIndex(reg)) if (spots.some((s) => !s.st && !s.ph && !NS.STORY.CHAPTERS[s.ch]?.league)) wild.add(id);
+    }
+    const list = [];
+    for (const [i, entry] of SHINY_GUIDE.split(' ').entries()) {
+      if (list.length >= SHINY_REC) break;
+      const [id, score] = entry.split(':').map(Number);
+      let best = wild.has(id) ? { id, steps: [], p: catchChance(id, 1) } : null;
+      const steps = [];
+      for (let link = evoLink(id), n = 0; link && n < 4; link = evoLink(link.from), n++) {
+        steps.unshift(link);
+        const p = wild.has(link.from) ? catchChance(link.from, 1) : -1;
+        if (p > (best ? best.p : -1)) best = { id: link.from, steps: [...steps], p };
+      }
+      if (best) list.push({ rank: i + 1, target: id, score, ...best });
+    }
+    shinyRecCache = { key, list };
+    return list;
+  }
+
   // ---------- Game Corner slots (game v0.5.21) ----------
-  // A spin's three stops come from fixedRoll('slot', `${bet}x${tier}:${count}`, reel): one count per bet multiplier and
-  // lines tier (1, 2, 3 = 1, 3, 5 lines), shared by every Game Corner and moved on only by a spin of that pair. A reel
-  // shows its stop and the two symbols below it. A spin costs the casino's bet times the multiplier, whatever the lines,
-  // and pays its points times the multiplier in coins. Read only: nothing here spins or touches a count.
+  // A spin's three stops come from fixedRoll('slot', `${bet}x${tier}:${count}`, reel): one count per bet multiplier,
+  // shared by every Game Corner and moved on only by a spin at that bet. The game always plays tier 3, all five lines:
+  // its tier starts at 3 and the only call that sets it passes the current one. A reel shows its stop and the two
+  // symbols below it. A spin costs the casino's bet times the multiplier. Read only: nothing here spins or touches a
+  // count.
   const SLOT_REELS = [
     'seven berry psy koki pika bar magneti berry psy koki seven pika magneti berry koki psy bar pika magneti berry',
     'bar psy seven koki berry magneti pika koki psy bar berry magneti seven pika koki psy berry magneti pika koki',
     'koki seven psy berry magneti pika bar koki psy berry magneti psy pika koki bar berry magneti psy pika koki',
   ].map((s) => s.split(' '));
   const SLOT_LINES = [[1, 1, 1], [0, 0, 0], [2, 2, 2], [0, 1, 2], [2, 1, 0]];   // the row each reel shows on a line
-  const SLOT_TIERS = { 1: 1, 2: 3, 3: 5 };                                       // a tier plays the first 1, 3 or 5 lines
-  const SLOT_PAY = { seven: 220, bar: 66, pika: 15, magneti: 12, psy: 10, koki: 8, berry: 6 };   // three on a line
-  const SLOT_PAIR = { berry: 2, koki: 1 };                                       // the first two reels of a line
   const SLOT_MULTS = [1, 5, 10, 50, 100, 250];
-  const SLOT_SCAN = 10000, SLOT_AHEAD = 12;
-  const slotKey = (mult, tier) => `${mult}x${tier}`;
+  const SLOT_SCAN = 10000;
+  const slotKey = (mult) => `${mult}x3`;
   const slotCount = (key) => { try { return Math.max(0, Math.floor(+NS.Game.S.casino?.n?.sq?.[key] || 0)); } catch { return 0; } };
   // The bet of the Game Corner where the shop is, as the game takes it
   function slotBet() {
@@ -1892,48 +1943,28 @@
       return +(list.find((c) => c.regions?.includes(reg)) || list[0])?.bet || 2500;
     } catch { return 2500; }
   }
-  // Points, and any 777 or BAR line, of a grid (by reel, then row) on the first `lines` lines
-  function slotScore(grid, lines) {
-    let pts = 0, seven = false, bar = false;
-    for (const rows of SLOT_LINES.slice(0, lines)) {
-      const [a, b, c] = rows.map((row, r) => grid[r][row]);
-      if (a === b && b === c) { pts += SLOT_PAY[a]; seven ||= a === 'seven'; bar ||= a === 'bar'; }
-      else if (a === b && SLOT_PAIR[a]) pts += SLOT_PAIR[a];
-    }
-    return { pts, seven, bar };
-  }
-  const slotGrid = (stops) => SLOT_REELS.map((reel, r) => [0, 1, 2].map((row) => reel[(stops[r] + row) % reel.length]));
-  // Spin i of a sequence (0 = its first ever): the grid by reel and row, its points, and its 777 and BAR lines
+  // Spin i of a sequence (0 = its first ever): whether any of the five lines shows 777 or BAR
   function slotSpin(key, i) {
     const len = SLOT_REELS[0].length;
-    const grid = slotGrid(SLOT_REELS.map((_, r) => Math.min(len - 1, Math.floor(NS.Game.fixedRoll('slot', `${key}:${i}`, r) * len))));
-    return { grid, ...slotScore(grid, SLOT_TIERS[key.split('x')[1]] || 0) };
-  }
-  // Average points per spin on a tier over every stop combination, the figure the game computes for itself
-  const slotEVs = {};
-  function slotEV(tier) {
-    if (slotEVs[tier] == null) {
-      const len = SLOT_REELS[0].length, lines = SLOT_TIERS[tier] || 0;
-      let sum = 0;
-      for (let a = 0; a < len; a++) for (let b = 0; b < len; b++) for (let c = 0; c < len; c++) sum += slotScore(slotGrid([a, b, c]), lines).pts;
-      slotEVs[tier] = sum / len ** 3;
+    const stops = SLOT_REELS.map((_, r) => Math.min(len - 1, Math.floor(NS.Game.fixedRoll('slot', `${key}:${i}`, r) * len)));
+    let seven = false, bar = false;
+    for (const rows of SLOT_LINES) {
+      const [a, b, c] = rows.map((row, r) => SLOT_REELS[r][(stops[r] + row) % len]);
+      if (a === b && b === c) { seven ||= a === 'seven'; bar ||= a === 'bar'; }
     }
-    return slotEVs[tier];
+    return { seven, bar };
   }
-  // A sequence from its next spin: the next spins, and the next 777 and BAR (at 1 = the next spin) with the points
-  // every spin up to and including it pays. Kept until the trainer or the count changes.
+  // A sequence from its next spin: the spins to its next 777 and BAR (1 = the next spin). Kept until the trainer or the
+  // count changes.
   const slotScans = new Map();
   function slotForecast(key) {
     const who = trainerKey(), from = slotCount(key), known = slotScans.get(key);
     if (known && known.who === who && known.from === from) return known;
-    const out = { who, from, key, spins: [], seven: null, bar: null };
-    let pts = 0;
-    for (let k = 0; k < SLOT_SCAN && (k < SLOT_AHEAD || !(out.seven && out.bar)); k++) {
+    const out = { who, from, key, seven: null, bar: null };
+    for (let k = 0; k < SLOT_SCAN && !(out.seven && out.bar); k++) {
       const s = slotSpin(key, from + k);
-      pts += s.pts;
-      if (k < SLOT_AHEAD) out.spins.push(s);
-      if (s.seven && !out.seven) out.seven = { at: k + 1, pts };
-      if (s.bar && !out.bar) out.bar = { at: k + 1, pts };
+      if (s.seven && !out.seven) out.seven = { at: k + 1 };
+      if (s.bar && !out.bar) out.bar = { at: k + 1 };
     }
     slotScans.set(key, out);
     return out;
@@ -2475,7 +2506,7 @@
   const spr = (id, w = 30, h = 26, shiny = false) => (Number.isInteger(+id) && +id > 0 ? `<img data-spr="assets/pokemon/${shiny ? 'shiny/' : ''}${+id}.png" data-w="${w}" data-h="${h}" alt="">` : '');
 
   // ---------- UI ----------
-  const ICON = { ball: 'assets/items/poke-ball.png', berry: 'assets/items/razz-berry.png' };
+  const ICON = { ball: 'assets/items/poke-ball.png' };
   // Tab icons: 24-unit line drawings in the text colour
   const TAB_ICON = {
     chapter: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>',
@@ -2650,27 +2681,12 @@
 #cc-panel .cc-table td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
 #cc-panel .cc-table th:first-child,#cc-panel .cc-table td:first-child{text-align:left}
 #cc-panel .cc-table td:first-child{font:17px/1 "Jersey 10",system-ui;color:var(--soft)}
-#cc-panel .cc-table tr[data-slot]{cursor:pointer}
-#cc-panel .cc-table tr[data-slot]:hover td{background:rgba(255,255,255,.03)}
-#cc-panel .cc-table tr.cc-sel td{background:rgba(246,196,69,.09)}
-#cc-panel .cc-table tr.cc-sel td:first-child{color:var(--acc)}
 #cc-panel .cc-table .cc-dim{font-size:11px}
-#cc-panel .cc-reel{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
-#cc-panel .cc-sym{height:34px;display:grid;place-items:center;border-radius:7px;background:var(--card2)}
-#cc-panel .cc-sym img{max-width:none;max-height:none}
-#cc-panel .cc-s7{font:22px/1 "Jersey 10",system-ui;color:#ff5a5a}
-#cc-panel .cc-sbar{padding:2px 4px;border-radius:3px;background:#3a425e;color:#e8ecf8;font:700 9.5px/1 system-ui;letter-spacing:.5px}
-#cc-panel .cc-spins{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-#cc-panel .cc-spin{height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:8px;background:var(--card2);border:1px solid transparent}
-#cc-panel .cc-spin small{font-size:9.5px;line-height:1;color:var(--faint)}
-#cc-panel .cc-spin b{font:16px/1 "Jersey 10",system-ui;color:var(--faint)}
-#cc-panel .cc-spin.cc-win b{color:var(--text)}
-#cc-panel .cc-spin.cc-j7{background:rgba(255,90,90,.16);border-color:rgba(255,90,90,.6)}
-#cc-panel .cc-spin.cc-j7 b{color:#ff8a8a}
-#cc-panel .cc-spin.cc-jbar{background:rgba(200,210,240,.1);border-color:rgba(200,210,240,.45)}
-#cc-panel .cc-slotnext{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-#cc-panel .cc-slotnext>div>b{display:block;margin-top:3px;font-weight:600}
-#cc-panel .cc-slotnext+.cc-label{margin-top:2px}
+#cc-panel .cc-fold{text-align:center;font-size:11px;line-height:1.3;color:var(--faint)}
+#cc-panel .cc-qi .cc-star{font-size:18px;line-height:1;color:var(--shiny)}
+#cc-panel .cc-qi .cc-star.cc-maybe{color:var(--acc);opacity:.7}
+#cc-panel .cc-link{color:var(--acc);font-weight:600;text-decoration:none}
+#cc-panel .cc-link:hover{text-decoration:underline}
 #cc-panel .cc-foot{padding:8px 10px 9px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);background:var(--head)}
 #cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}
 #cc-panel .cc-line>span:first-child{flex:1}
@@ -2779,15 +2795,11 @@
       if (card) { openDexCard(+card.dataset.dexCard); return; }
       const row = e.target.closest('.cc-dexrow[data-dex-id]');
       if (row && !e.target.closest('button, .cc-dexmore')) { const id = +row.dataset.dexId; dexOpen = dexOpen === id ? null : id; render(true); return; }
-      const shdel = e.target.closest('[data-shdel]');
-      if (shdel) { toggleShinyPick(+shdel.dataset.shdel); return; }
+      const shpick = e.target.closest('[data-shpick]');
+      if (shpick) { toggleShinyPick(+shpick.dataset.shpick); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
       const casino = e.target.closest('[data-casino]');
       if (casino) { casinoView = oneOf(casino.dataset.casino, ['slots', 'pachi'], 'slots'); store.set('casinoView', casinoView); render(true); return; }
-      const tier = e.target.closest('[data-slot-tier]');
-      if (tier) { slotTier = oneOf(+tier.dataset.slotTier, [1, 2, 3], 3); store.set('slotTier', slotTier); render(true); return; }
-      const mult = e.target.closest('[data-slot]');
-      if (mult) { slotMult = oneOf(+mult.dataset.slot, SLOT_MULTS, 1); store.set('slotMult', slotMult); render(true); return; }
       const act = e.target.closest('[data-act]');
       if (act) {
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
@@ -3318,8 +3330,8 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     return `<div class="cc-sec"><b title="${esc(t.dexTip)}">${t.dexSummary(own, scope.length, rows.length)}</b>${hunt}<div class="cc-sub"><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div></div><div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;
   }
 
-  // The next wild shiny: when, where on this run, with and without berries, whether the ball lands, and where a fresh run
-  // would put it on a target
+  // The next wild shiny: how many wild battles away, the shinies ahead with the ordinary battles between them folded,
+  // the targets, the guide's recommendations that can be caught, and where a fresh run would put the next one
   function shinyHTML() {
     const t = T(), adv = ADV(), card = runCard(speciesHere(), huntFocus());
     if (special(adv)) return card;
@@ -3331,26 +3343,52 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const pace = pacePerHour(), n = f.now;
     let head = `<div class="cc-label" title="${esc(t.shTip)}"><span>${t.shNextLabel}</span><span>${t.shCount(f.w)}</span></div>`;
     if (f.live) head += sub(`<b class="cc-warn">✦ ${t.shOn(f.live.n)} · ${nameOf(f.live.id)}</b>`);
-    if (n == null) head += sub(`<b>${t.shNone(SHINY_SCAN)}</b>`);
+    if (n == null) head += sub(`<b>${t.shNone(num(SHINY_SCAN))}</b>`);
     else {
       const k = n - f.w;
-      head += `<div class="cc-hero"><b class="cc-big">#${n}</b><span>${t.shToGo(k)}</span></div>`;
+      head += `<div class="cc-hero"><b class="cc-big">${num(k)}</b><span>${k ? t.shAhead(n) : t.shNextUp(n)}</span></div>`;
       head += sub(pace ? `${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}` : t.shPaceNone);
-      if (f.active) {
-        const name = esc(itemName(f.active));
-        head += sub(t.shBerryOn(name, Math.ceil(f.left / 60000)));
-        if (f.plain !== n) {
-          if (f.plain != null) head += sub(t.shBerryOff(f.plain, f.plain - f.w));
-          if (pace && k / pace * HOUR > f.left) head += sub(t.shBerryLate(name), ' cc-warn');
-        }
-      } else if (f.top && f.ifBerry != null && f.ifBerry < n) {
-        head += sub(`${t.shBerryIf(esc(itemName(f.top[0])), f.ifBerry, f.ifBerry - f.w)} · ${t.shBerryWhen(+NS.CONFIG?.BUFF_MIN || 60)}`);
-      }
       head += sub(t.shCatchNeed(pctText(catchNeed(n))));
     }
     head += sub(`${t.shRate(Math.round(1 / f.base))}${f.base > (+NS.CONFIG?.SHINY_RATE || 1) * 1.5 ? ' · ' + t.shDexBonus : ''}`);
-    const chips = [...shinyPicks].map((id) => `<button class="cc-chip" data-shdel="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}"><span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
+    let seq = '';
+    if (f.ahead.length) {
+      const mins = +NS.CONFIG?.BUFF_MIN || 60, berry = f.top ? esc(itemName(f.top[0])) : '';
+      let have = 0;
+      try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
+      // When to eat for a battle only the berry makes shiny: the active one lasts, one eaten now covers it, or one eaten
+      // once the count is within what a berry lasts at the recent pace, with a tenth to spare. Another of the same berry
+      // adds its time to the active one.
+      const tip = (h) => {
+        const k = h.n - f.w;
+        if (!pace) return t.shBerryWhen(mins);
+        if (f.active && f.left >= k / pace * HOUR) return t.shBerryLasts;
+        const span = Math.floor(pace * mins / 60 * 0.9);
+        return span >= k ? t.shBerryNow : t.shBerryAt(h.n - span);
+      };
+      let at = null;
+      const rows = f.ahead.map((h) => {
+        const k = h.n - f.w, gap = at != null && h.n > at ? `<li class="cc-fold">${t.shGap(num(h.n - at))}</li>` : '';
+        at = h.n + 1;
+        const more = h.plain ? (pace ? t.shAbout(hm(k / pace * HOUR)) : '') : tip(h);
+        const pill = h.plain ? `<span class="cc-pill cc-shiny">${t.shShiny}</span>` : `<span class="cc-pill cc-gold" title="${t.shOnlyBerry(berry)}">${berry}</span>`;
+        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}</span>${pill}</li>`;
+      }).join('');
+      const state = f.active ? t.shBerryOn(esc(itemName(f.active)), Math.ceil(f.left / 60000)) : f.top ? t.shBerryHave(berry, num(have)) : '';
+      seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
+    }
+    const chips = [...shinyPicks].map((id) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}"><span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
     const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}</div>`;
+    let recRows = '';
+    try {
+      recRows = shinyRecs().map((r) => {
+        const picked = shinyPicks.has(r.id), lv = r.p >= 0.4 ? 0 : r.p >= 0.15 ? 1 : 2;
+        const via = r.id === r.target ? '' : `<small title="${esc(t.dexVia(rawName(r.id), evolveHow(r.steps), ''))}">${esc(t.shRecVia(rawName(r.id)))}</small>`;
+        const diff = `<span class="${['cc-okc', '', 'cc-warn'][lv]}" title="${esc(t.shRecTip)}">${t.shRecCatch(lv, pctText(r.p))}</span>`;
+        return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(r.target, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(r.target)} <span class="cc-dim">#${r.rank}</span></b><small>${t.shRecScore(r.score)} · ${diff}${shinyOwned(r.target) ? ' · ' + t.shOwned : ''}</small>${via}</span><button class="cc-radd${picked ? ' cc-in' : ''}" data-shpick="${r.id}">${picked ? t.shRecIn : t.shRecAdd}</button></li>`;
+      }).join('');
+    } catch {}
+    const recs = `<div class="cc-sec"><div class="cc-label"><span>${t.shRecLabel}</span><a class="cc-link" href="${SHINY_GUIDE_URL}" target="_blank" rel="noopener noreferrer" title="${esc(t.shRecSrc)}">${t.shRecFrom} ↗</a></div>${recRows ? `<ol class="cc-q">${recRows}</ol>` : `<div class="cc-empty">${t.shRecNone}</div>`}</div>`;
     let where = '';
     if (n != null) {
       let rows = [];
@@ -3363,42 +3401,25 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       }).join('');
       where = `<div class="cc-sec"><div class="cc-label"><span>${rows.length || !shinyPicks.size ? t.shWhere(n) : t.shWhereNone(n)}</span></div>${list}</div>`;
     }
-    return card + `<div class="cc-sec">${head}</div>` + targets + where + `<div class="cc-note">${t.shRisk}</div>`;
+    return card + `<div class="cc-sec">${head}</div>` + seq + targets + recs + where + `<div class="cc-note">${t.shRisk}</div>`;
   }
 
-  // Game Corner, read only: nothing here spins or launches. Slots: every bet's sequence on the chosen line count, then
-  // the chosen bet's next spins and where its 777 and BAR fall. Pachinko: the box prizes ahead.
+  // Game Corner, read only: nothing here spins or launches. Slots: every bet's next 777 and BAR. Pachinko: the box
+  // prizes ahead.
   const num = (n) => Math.round(n).toLocaleString('en-US');
   const itemSrc = (id) => { try { return NS.UI.itemSrc(id); } catch { return `assets/items/${id}.png`; } };
-  const SLOT_MON = { pika: 25, magneti: 81, psy: 54, koki: 90 };
-  function slotSym(k) {
-    if (k === 'seven') return '<b class="cc-s7">7</b>';
-    if (k === 'bar') return '<b class="cc-sbar">BAR</b>';
-    if (k === 'berry') return `<img src="${ICON.berry}" width="22" height="22" alt="">`;
-    return spr(SLOT_MON[k], 30, 26);
-  }
   function slotHTML() {
-    const t = T(), bet = slotBet(), lines = SLOT_TIERS[slotTier];
+    const t = T(), bet = slotBet();
     let money = 0, coins = 0;
     try { money = Math.max(0, +NS.Game.S.money || 0); } catch {}
     try { coins = Math.max(0, +NS.Game.itemCount('coin') || 0); } catch {}
-    const tiers = `<div class="cc-seg">${[1, 2, 3].map((k) => `<button data-slot-tier="${k}"${k === slotTier ? ' class="cc-sel"' : ''}>${t.slLines(SLOT_TIERS[k])}</button>`).join('')}</div>`;
     const at = (j, afford) => (j ? `<td${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</td>` : '<td class="cc-dim">—</td>');
     const rows = SLOT_MULTS.map((m) => {
-      const f = slotForecast(slotKey(m, slotTier)), afford = Math.floor(money / (bet * m));
-      return `<tr data-slot="${m}"${m === slotMult ? ' class="cc-sel"' : ''}><td>×${m}</td><td>${num(bet * m)}</td>${at(f.seven, afford)}${at(f.bar, afford)}<td class="cc-dim">${num(afford)}</td></tr>`;
+      const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m));
+      return `<tr><td>×${m}</td><td>${num(bet * m)}</td>${at(f.seven, afford)}${at(f.bar, afford)}<td class="cc-dim">${num(afford)}</td></tr>`;
     }).join('');
-    const table = `<div class="cc-sec"><div class="cc-label"><span>${tiers}</span><span>${t.slWallet(num(money), num(coins))}</span></div>
+    return `<div class="cc-sec"><div class="cc-label"><span></span><span>${t.slWallet(num(money), num(coins))}</span></div>
 <table class="cc-table"><thead><tr><th>${t.slMult}</th><th>${t.slCost}</th><th>${t.slNext7}</th><th>${t.slNextBar}</th><th>${t.slAfford}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-    const f = slotForecast(slotKey(slotMult, slotTier)), cost = bet * slotMult, s0 = f.spins[0];
-    const won = (s) => (s.pts ? t.slPts(s.pts, slotMult, num(s.pts * slotMult)) : t.slLose);
-    const reel = `<div class="cc-reel">${[0, 1, 2].map((row) => [0, 1, 2].map((r) => `<span class="cc-sym">${slotSym(s0.grid[r][row])}</span>`).join('')).join('')}</div>`;
-    const spins = f.spins.map((s, i) => `<span class="cc-spin${s.seven ? ' cc-j7' : s.bar ? ' cc-jbar' : s.pts ? ' cc-win' : ''}" title="${esc(`${t.slAt(i + 1)} · ${won(s)}`)}"><small>${i + 1}</small><b>${s.seven ? '777' : s.bar ? 'BAR' : s.pts ? num(s.pts * slotMult) : '·'}</b></span>`).join('');
-    const stop = (j, sym) => `<div class="cc-sub">${j ? t.slStop(sym, num(j.at), num(j.at * cost), num(j.pts * slotMult)) : `${sym} · ${t.slNone(num(SLOT_SCAN))}`}</div>`;
-    const detail = `<div class="cc-sec"><div class="cc-label" title="${esc(t.slTip)}"><span>×${slotMult} · ${t.slLines(lines)}</span><span>${t.slSpun(num(f.from))}</span></div>
-<div class="cc-slotnext">${reel}<div><span class="cc-dim">${t.slNextSpin}</span><b>${won(s0)}</b></div></div>
-<div class="cc-label"><span>${t.slAhead(f.spins.length)}</span></div><div class="cc-spins">${spins}</div>${stop(f.seven, '777')}${stop(f.bar, 'BAR')}</div>`;
-    return table + detail + `<div class="cc-note">${t.slNote(lines, slotEV(slotTier).toFixed(2))}</div>`;
   }
   function pachiHTML() {
     const t = T(), f = pachiForecast();
@@ -3408,8 +3429,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       : `<div class="cc-empty">${t.pcNoTop(PACHI_SCAN)}</div>`;
     const cells = f.next.map((b) => `<span class="cc-cell${b.top ? ' cc-top' : b.stone ? ' cc-stone' : ''}" title="${esc(`${t.pcAt(b.at)} · ${name(b)}`)}">${icon(b)}<small>${b.at}</small></span>`).join('');
     return `<div class="cc-sec"><div class="cc-label"><span>${t.pcTop}</span><span>${t.pcCounts(num(f.shots), num(f.boxes))}</span></div>${top}</div>
-<div class="cc-sec"><div class="cc-label"><span>${t.pcNext(f.next.length)}</span></div><div class="cc-grid">${cells}</div></div>
-<div class="cc-note">${t.pcNote}</div>`;
+<div class="cc-sec"><div class="cc-label"><span>${t.pcNext(f.next.length)}</span></div><div class="cc-grid">${cells}</div></div>`;
   }
   function casinoHTML() {
     const t = T();

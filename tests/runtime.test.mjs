@@ -1285,18 +1285,47 @@ test('shiny: a scan holds until the save passes the shiny it found, and starts o
   g.state.wildN = 106; assert.equal(next(), 130); assert.equal(g.rolls.wild.length, 6 + 25);
   g.state.trainer = { since: 1, id: 8 }; assert.equal(next(), 130); assert.equal(g.rolls.wild.length, 6 + 25 + 25);
 });
-test('shiny: the active shiny berry decides the number, and a wild battle on now hands its number back', () => {
+test('shiny: the active shiny berry decides the next number, and a wild battle on now hands its number back', () => {
   const g = shinyGame({ shiny: [] });
-  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? ({ 103: 0.015, 110: 0.005 })[n] ?? 0.9 : 0.4);
+  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? ({ 103: 0.015, 110: 0.005, 120: 0.03 })[n] ?? 0.9 : 0.4);
   g.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
   let f = g.run('shinyForecast()');
-  assert.deepEqual([f.now, f.plain, f.ifBerry, f.active], [110, 110, 103, null]);
+  assert.deepEqual([f.now, f.active], [110, null]);
+  // 103 is shiny only under the berry's doubled rate, 120 under neither; the list holds both kinds either way
+  assert.deepEqual(Array.from(f.ahead, (h) => [h.n, h.plain]), [[103, false], [110, true]]);
   g.state.buffs.shiny = { key: 'starf', until: Date.now() + 600000 };
   f = g.run('shinyForecast()');
-  assert.deepEqual([f.now, f.plain, f.ifBerry, f.active], [103, 110, null, 'starf']);
+  assert.deepEqual([f.now, f.active], [103, 'starf']);
+  assert.deepEqual(Array.from(f.ahead, (h) => [h.n, h.plain]), [[103, false], [110, true]]);
   g.adv.battle = { kind: 'wild', wk: 99, enemies: [{ id: 1, level: 5 }] };
   assert.equal(g.run('wildAfterMove()'), 99);
   g.state.wildN = 101; assert.equal(g.run('wildAfterMove()'), 101);
+});
+test('shiny list: runs to the third shiny at the base rate, carries on as the save moves, starts over on a handback', () => {
+  const g = shinyGame({ shiny: [] }), rolls = [];
+  const plan = { 102: 0.005, 104: 0.015, 107: 0.005, 109: 0.005, 111: 0.015, 115: 0.005 };
+  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? (rolls.push(n), plan[n] ?? 0.9) : 0.4);
+  const ahead = () => Array.from(g.run('shinyAhead(wildNext(), 0.01, 0.02)'), (h) => (h.plain ? h.n : -h.n));
+  assert.deepEqual(ahead(), [102, -104, 107, 109]);
+  assert.equal(rolls.length, 10);   // 100 to 109
+  g.state.wildN = 105;
+  assert.deepEqual(ahead(), [107, 109, -111, 115]);
+  assert.equal(rolls.length, 16);   // only 110 to 115 are new
+  g.state.wildN = 104;
+  assert.deepEqual(ahead(), [-104, 107, 109, -111, 115]);
+  assert.equal(rolls.length, 28);   // 104 to 115 again
+});
+test('shiny recommendations: the guide order, the wild form whose one ball lands most often, the nearest on a tie', () => {
+  const g = shinyGame();
+  Object.assign(g.ns.Game.PREVO, { 289: { from: 288, level: 36 }, 288: { from: 287, level: 18 }, 445: { from: 444, level: 48 }, 444: { from: 443, level: 24 } });
+  Object.assign(g.ns.Game.DEX, { 287: { captureRate: 255 }, 288: { captureRate: 120 }, 443: { captureRate: 45 }, 444: { captureRate: 45 }, 589: { captureRate: 75 }, 609: { captureRate: 45 }, 530: { captureRate: 60 } });
+  g.ns.STORY.CHAPTERS[2].league = true;
+  g.run(`spotIndex = () => new Map([[287, [{ ch: 1 }]], [288, [{ ch: 0 }]], [443, [{ ch: 0 }]], [444, [{ ch: 1 }]],
+    [589, [{ ch: 0, st: {} }]], [609, [{ ch: 1, ph: 'dust' }]], [530, [{ ch: 2 }]]])`);
+  const recs = g.run('shinyRecs()');
+  assert.deepEqual(Array.from(recs, (r) => [r.rank, r.target, r.id, r.score, +r.p.toFixed(4)]), [[1, 289, 287, 100, 0.6], [2, 445, 444, 87, 0.1059]]);
+  assert.deepEqual(Array.from(recs[0].steps, (s) => s.level), [18, 36]);
+  // 589 only as a fixed encounter, 609 only from a phenomenon and 530 only in a league chapter are left out
 });
 test('shiny landing: moves where a fresh run puts the shiny on a target, after a bounded wait', () => {
   const g = shinyGame();
@@ -1481,9 +1510,9 @@ test('names: language files are fetched only from the game origin, even when cac
 });
 
 // ---------- Game Corner ----------
-// Reel stops (by reel) for three middle-line outcomes; worked out by hand from the reel strips:
-// lose shows no line or pair on any tier, seven and bar pay their middle line only
-const SLOT_STOPS = { lose: [2, 5, 0], seven: [9, 1, 0], bar: [4, 8, 5], topBerries: [1, 4, 0] };
+// Reel stops (by reel) for five outcomes; worked out by hand from the reel strips: lose shows no line on any of the
+// five lines, seven and bar fill their middle line only, sevenTop the top line only, topBerries a top line of berries
+const SLOT_STOPS = { lose: [2, 5, 0], seven: [9, 1, 0], bar: [4, 8, 5], sevenTop: [0, 2, 1], topBerries: [1, 4, 0] };
 function slotGame(plans) {
   const g = game();
   g.state.casino = { n: { sq: { '50x3': 7 } } };
@@ -1495,14 +1524,12 @@ function slotGame(plans) {
   };
   return g;
 }
-test('slots: a bet and line count reads its own count and sequence; jackpots count from the next spin', () => {
+test('slots: each bet reads its own count and sequence; jackpots count from the next spin', () => {
   const g = slotGame({ '50x3': { 9: 'bar', 11: 'seven' } });
   const before = JSON.stringify(g.state);
   const f = g.run('slotForecast("50x3")');
   assert.equal(f.from, 7);
-  assert.deepEqual({ ...f.bar }, { at: 3, pts: 66 });
-  assert.deepEqual({ ...f.seven }, { at: 5, pts: 286 });   // every spin up to the 777 pays: 66 + 220
-  assert.deepEqual(Array.from(f.spins, (s) => s.pts), [0, 0, 66, 0, 220, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual([{ ...f.bar }, { ...f.seven }], [{ at: 3 }, { at: 5 }]);
   assert.deepEqual(g.rolls.slice(0, 3), [['slot', '50x3:7', 0], ['slot', '50x3:7', 1], ['slot', '50x3:7', 2]]);
   assert.ok(g.rolls.every(([key, n]) => key === 'slot' && /^50x3:\d+$/.test(n)));
   // Kept until the count moves; then it starts from the new count
@@ -1511,17 +1538,16 @@ test('slots: a bet and line count reads its own count and sequence; jackpots cou
   assert.equal(g.rolls.length, n);
   g.state.casino.n.sq['50x3'] = 10;
   const later = g.run('slotForecast("50x3")');
-  assert.deepEqual({ ...later.seven }, { at: 2, pts: 220 });
+  assert.deepEqual({ ...later.seven }, { at: 2 });
   assert.equal(later.bar, null);   // none within the scan bound
-  // Another bet or line count has its own count, from 0 when the save has none
-  assert.equal(g.run('slotForecast("50x2").from'), 0);
+  // Every bet plays tier 3; another bet has its own count, from 0 when the save has none
+  assert.equal(g.run('slotKey(250)'), '250x3');
+  assert.equal(g.run('slotForecast(slotKey(5)).from'), 0);
   assert.equal(JSON.stringify(g.state), before.replace('"50x3":7', '"50x3":10'));
 });
-test('slots: a tier plays the first 1, 3 or 5 lines and pays berry pairs on the first two reels', () => {
-  const g = slotGame({ '1x1': { 0: 'topBerries' }, '1x2': { 0: 'topBerries' }, '1x3': { 0: 'topBerries' } });
-  assert.deepEqual(['1x1', '1x2', '1x3'].map((k) => g.run(`slotSpin("${k}", 0).pts`)), [0, 2, 2]);
-  // The game's own average: every stop combination on 1, 3 and 5 lines
-  assert.deepEqual([1, 2, 3].map((k) => +g.run(`slotEV(${k})`).toFixed(4)), [0.4621, 1.3864, 2.3106]);
+test('slots: a 777 or BAR on any of the five lines counts, a line of berries does not', () => {
+  const g = slotGame({ '1x3': { 0: 'sevenTop', 1: 'topBerries', 2: 'bar' } });
+  assert.deepEqual([0, 1, 2].map((i) => { const s = g.run(`slotSpin("1x3", ${i})`); return [s.seven, s.bar]; }), [[true, false], [false, false], [false, true]]);
 });
 test('pachinko: box prizes follow the box count, the shop\'s stones and its largest candy', () => {
   const g = game();
