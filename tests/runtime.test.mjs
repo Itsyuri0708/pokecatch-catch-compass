@@ -8,7 +8,7 @@ const source = readFileSync(new URL('../pokecatch-catch-compass.user.js', import
 const core = source.slice(source.indexOf('  // ---------- Read-only handle'), source.indexOf('  // ---------- Pokémon names,'));
 const tick = source.slice(source.indexOf('  function tick(force)'), source.indexOf('  const start ='));
 
-function game({ queueMode = false, overlap = false, stored = {} } = {}) {
+function game({ queueMode = false, overlap = false, stored = {}, more = () => ({}) } = {}) {
   const values = new Map(Object.entries({
     'cc-lang': '"zh"', 'cc-picks': '[529]', 'cc-auto': String(!queueMode),
     'cc-qauto': String(queueMode), 'cc-queue': JSON.stringify(queueMode || overlap ? [{ id: 529, reg: 'unova' }] : []),
@@ -35,8 +35,8 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
       toggleLoop: ch => { adv.loops = adv.loops.includes(ch) ? adv.loops.filter(c => c !== ch) : [...adv.loops, ch]; },
       isLooping: ch => adv.loops.includes(ch),
       loopKey: ch => { const c = ns.STORY.CHAPTERS[ch]; return c?.league ? c.reg && c.reg !== 'kanto' ? 'L:' + c.reg : 'L' : ch; },
-      // The chapter call the map's buttons make: a fresh run of that chapter
-      setChapter: ch => { calls.push(['set', ch]); adv.chapter = ch; adv.nodes = adv.nodes.map(n => ({ ...n })); adv.node = 0; return true; },
+      // The chapter call the map's buttons make: a fresh run of that chapter (building one leaves any zone)
+      setChapter: ch => { calls.push(['set', ch]); adv.chapter = ch; adv.nodes = adv.nodes.map(n => ({ ...n })); adv.node = 0; adv.zone = null; return true; },
     },
     DAYTIME: { phase: () => ({ key: phase }) }, WEATHER: { current: () => 'sun' },
     CONFIG: { ROAMING: { GROUPS: [{ ids: [641, 642], unlock: 'Maître Unys', regions: ['unova'] }, { ids: [243], unlock: 'Maître Johto', regions: ['johto'] }], CATCH: 0.04, MIN_LEVEL: 100 },
@@ -44,9 +44,10 @@ function game({ queueMode = false, overlap = false, stored = {} } = {}) {
       dust: { bg: ['cave'], pool: { 529: 5, 530: 1, local: 79, evolved: 15 } },
       grass: { bg: ['forest'], pool: { 531: 5, 587: 5, local: 75, evolved: 15 } },
     } } },
+    ...more(),
     Screens: { adventure: {
       restartChapter: ch => { calls.push(['restart', ch]); adv.nodes = adv.nodes.map(n => ({ ...n })); adv.node = 0; },
-      goChapter: ch => { calls.push(['go', ch]); adv.chapter = ch; adv.nodes = [{ type: 'wild', bg: 'cave', name: 'Cave' }]; adv.node = 0; },
+      goChapter: ch => { calls.push(['go', ch]); adv.chapter = ch; adv.nodes = [{ type: 'wild', bg: 'cave', name: 'Cave' }]; adv.node = 0; adv.zone = null; },
     } },
   };
   const document = { hidden: false, title: 'Game', addEventListener() {}, getElementById: () => null };
@@ -591,6 +592,127 @@ test('a low-tide room is out until low tide', () => {
   assert.equal(g.run('queuePlan().pick'), null);
   low = true; g.run('spotCache.stamp = ""');
   assert.equal(g.run('queuePlan().pick.ch'), 1);
+});
+
+// Fixed encounters sit on chapter 1's path, after its cave route
+const fixedGame = (id, step) => {
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify([{ id, reg: 'unova' }]) } });
+  g.adv.chapter = 2; g.ns.STORY.CHAPTERS[1].steps.push({ kind: 'static', name: 'Tower', id, ...step });
+  return g;
+};
+test('queue fixed encounter: hunted while its time holds; items it costs and catches it wants first wait without a forecast', () => {
+  const g = fixedGame(442, { night: true, needs: 'soul', needN: 108, caught: [92], once: 'spiritomb' });
+  let souls = 37; g.ns.Game.itemCount = k => (k === 'soul' ? souls : 0);
+  assert.equal(g.run('queuePlan().pick'), null);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(spotIndex("unova").get(442)[0].req)')), [{ item: 'soul', have: 37, need: 108 }, { caught: [92], have: 0, need: 1 }]);
+  assert.equal(g.run('soonest(queuePlan())'), null);
+  souls = 108; g.state.dex[92] = { regs: {} }; g.run('spotCache.stamp = ""');
+  assert.equal(g.run('queuePlan().pick'), null); assert.equal(g.run('[...spotIndex("unova").get(442)[0].when].join()'), 'night');
+  g.phase('night'); g.run('spotCache.stamp = ""');
+  assert.equal(g.run('queuePlan().pick.ch'), 1);
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 1]]);
+  // The run holds it after the cave: replay only once the run passes it and the extra steps
+  g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave', species: [1] }, { type: 'static', id: 442 }, { type: 'trainer' }, { type: 'trainer' }, { type: 'trainer' }];
+  g.adv.node = 3; g.run('lastSwitch = 0; tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 4; g.run('tick()'); g.fire(); assert.deepEqual(g.calls.at(-1), ['restart', 1]);
+  g.adv.gifts = { spiritomb: true }; g.run('spotCache.stamp = ""');
+  assert.equal(g.run('spotIndex("unova").has(442)'), false);
+});
+test('fixed encounter: a spirit battle and a shiny one-off are never sources or targets', () => {
+  const g = fixedGame(105, { spirit: true, reward: { choices: [104] } });
+  g.ns.STORY.CHAPTERS[1].steps.push({ kind: 'static', name: 'Lake', id: 130, shiny: true, once: 'red-gyarados' });
+  assert.equal(g.run('spotIndex("unova").has(105) || spotIndex("unova").has(130)'), false);
+  assert.equal(g.run('chapterSpecies(1).some(s => s.id === 105 || s.id === 130)'), false);
+  assert.deepEqual(Array.from(g.run('poolOfNode({ type: "static", id: 105, spirit: true }, 1)')), []);
+});
+test('queue fixed encounter: its weather comes from its own climate, and its chance per run lengthens the miss guard', () => {
+  const g = fixedGame(47904, { climate: { storm: 3 }, skies: ['storm'], chance: 0.25 });
+  g.ns.WEATHER.current = node => (node.climate?.storm ? 'storm' : 'sun');
+  assert.equal(g.run('queuePlan().pick.chance'), 0.25);
+  assert.equal(g.run('chapterSpecies(1).find(s => s.id === 47904).on'), true);
+  g.adv.chapter = 1; g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave', species: [1] }];
+  for (let i = 0; i < 17; i++) { g.run('tick()'); g.fire(); }
+  assert.equal(g.calls.length, 17); assert.equal(g.run('skipUntil.size'), 0);
+  g.run('tick()'); g.fire();
+  assert.equal(g.calls.length, 17); assert.equal(g.run('skipUntil.size'), 1);
+});
+
+// Legend zones: 144 alone, 386 with a weekly form. The fight call builds a zone record the game keeps while it
+// repeats the zone; a chapter call leaves it.
+function zoneGame(ids, { state = 'open', foe = null } = {}) {
+  const zones = { 144: { id: 144, zone: 'Seafoam', region: 'unova', level: 50 }, 386: { id: 386, zone: 'Birth Island', region: 'unova', level: 80, forms: [386, 38601] } };
+  const lz = { state, foe };
+  const g = game({ queueMode: true, stored: { 'cc-queue': JSON.stringify(ids.map(id => ({ id, reg: 'unova' }))) }, more: () => ({ LegendZones: {
+    zoneOf: id => Object.values(zones).find(z => z.id === id || z.forms?.includes(id)), get: id => zones[id],
+    state: () => lz.state, foe: z => (z.forms ? lz.foe ?? z.id : z.id), moon: () => 'wax',
+    whenText: () => 'Opens at night', progress: () => ({ text: 'Catch every Ice-type Pokémon', have: 1, need: 4 }),
+  } }) });
+  const enter = kind => id => {
+    g.calls.push([kind, id]);
+    if (lz.state !== 'open') return false;
+    g.adv.zone = { id, foe: g.ns.LegendZones.foe(zones[id]), level: zones[id].level, back: g.adv.chapter };
+    g.adv.nodes = [{ type: 'wild', way: true }, { type: 'static', id: g.adv.zone.foe, zone: id }]; g.adv.node = 0;
+    return true;
+  };
+  g.ns.Screens.adventure.goZone = enter('zone'); g.ns.Adventure.startZone = enter('startZone');
+  g.adv.chapter = 2;
+  return Object.assign(g, { lz, lose: () => { g.adv.nodes = [...g.adv.nodes]; g.run('tick()'); } });
+}
+test('queue legend zone: goes in through the fight call only while the game calls it open', () => {
+  for (const state of ['locked', 'closed', 'sealed']) {
+    const g = zoneGame([144], { state }); g.run('tick()');
+    assert.equal(g.timers.size, 0); assert.deepEqual(g.calls, []);
+    // Only a time window opens by itself; an inscription or a condition waits for you
+    assert.equal(g.run('soonest(queuePlan())?.id ?? null'), state === 'closed' ? 144 : null);
+  }
+  for (const screen of ['adventure', 'dex']) {
+    const g = zoneGame([144]); g.ns.App.current = screen;
+    g.run('tick()'); assert.match(g.frames.at(-1), /去传说区域抓144/);
+    g.fire(); assert.deepEqual(g.calls, [[screen === 'adventure' ? 'zone' : 'startZone', 144]]);
+    g.run('tick()'); assert.match(g.frames.at(-1), /游戏会一直重打到抓到144/); assert.equal(g.timers.size, 0);
+  }
+});
+test('queue legend zone: five lost runs in a row go back to the chapter it came from; a throw starts the count again', () => {
+  const g = zoneGame([144, 529]);
+  g.run('tick()'); g.fire(); g.run('tick()');
+  for (let i = 0; i < 4; i++) g.lose();
+  g.state.legTries = { 144: 1 }; g.lose();   // this run reached the legendary and threw
+  for (let i = 0; i < 4; i++) g.lose();
+  assert.equal(g.timers.size, 0);
+  g.lose(); assert.match(g.frames.at(-1), /连输 5 轮/);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 2]); assert.equal(g.adv.zone, null);
+  assert.equal(g.run('zoneInfo(144).lost'), true); assert.equal(g.run('queuePlan().pick.id'), 529);
+});
+test('queue legend zone: never steers a zone you went into, and waits for the week of its own form', () => {
+  const g = zoneGame([144]); g.adv.zone = { id: 144, foe: 144, back: 2 };
+  g.run('tick()'); assert.match(g.frames.at(-1), /传说区域里不计算/);
+  for (let i = 0; i < 6; i++) g.lose();
+  assert.equal(g.timers.size, 0); assert.deepEqual(g.calls, []);
+  const f = zoneGame([38601], { foe: 386 });
+  assert.equal(f.run('queuePlan().pick'), null); assert.equal(f.run('zoneInfo(38601).open'), false);
+  f.lz.foe = 38601; f.run('tick()'); f.fire(); assert.deepEqual(f.calls, [['zone', 386]]);
+});
+test('Pokédex: legend zones and fixed encounters queue while they wait; other methods name what the game uses', () => {
+  const g = zoneGame([], { state: 'locked' });
+  g.ns.STORY.REGIONS[0].dex = [1, 999];
+  g.ns.Game.DEX = { 104: {}, 138: {}, 144: {}, 172: { baby: true }, 442: {}, 489: {} };
+  g.ns.EVOLUTIONS[172] = [{ to: 25 }];
+  g.ns.CONFIG.PENSION = { LAYS: { 489: 489, 490: 489 } };
+  g.ns.STORY.CHAPTERS[1].steps.push(
+    { kind: 'static', name: 'Tower', id: 105, spirit: true, reward: { choices: [104] } },
+    { kind: 'static', name: 'Tower', id: 442, night: true, needs: 'soul', needN: 108 },
+    { kind: 'trade', name: 'Lab', offers: [['helix-fossil', 138]] });
+  g.run('NS = { ...NS, POKEDEX: Object.keys(NS.Game.DEX).map(id => ({ id: +id })) }');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(missingDex().map(r => [r.id, r.add, r.zone?.state ?? null, r.spot?.req?.[0]?.item ?? null]))')),
+    [[104, null, null, null], [138, null, null, null], [144, 144, 'locked', null], [172, null, null, null], [442, 442, null, 'soul'], [489, null, null, null]]);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify([104, 138, 172, 489].map(id => howOf(id).k))')), ['gift', 'fossil', 'family', 'lays']);
+});
+test('Pokédex: a chapter not reached yet comes before a prize elsewhere, but not before an earlier story gift', () => {
+  const g = game(); g.adv.unlocked = 1;
+  g.ns.CONFIG.CASINOS = [{ name: 'Casino', prizes: [{ id: 333, price: 100 }] }];
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify([howOf(333).k, howOf(333).ch])')), ['later', 2]);
+  g.ns.STORY.CHAPTERS[1].steps.push({ kind: 'gift', name: 'Lab', gift: { choices: [333] } }); g.run('howCache = null');
+  assert.equal(g.run('howOf(333).k'), 'gift');
 });
 
 test('server tool warning: stops work now and reloads only after the notice grace period, once', () => {

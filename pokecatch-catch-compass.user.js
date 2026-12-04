@@ -2,9 +2,9 @@
 // @name         Catch Compass
 // @name:zh-CN   按图索骥
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.10.0
-// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt, and let it travel between chapters and regions, replay and head back to the newest chapter on its own; or replay a chapter for its item steps.
-// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列，按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图；也可拿完本章道具点就重玩。
+// @version      2.11.0
+// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt (fixed encounters and legend zones included), and let it travel between chapters and regions, replay and head back to the newest chapter on its own; or replay a chapter for its item steps.
+// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列（定点和传说区域也行），按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图；也可拿完本章道具点就重玩。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -158,10 +158,10 @@
       dexScope: '图鉴范围', dexCurrent: '当前地区图鉴', dexOpen: '已开放地区图鉴', dexFilter: '缺失类型',
       dexMissing: '全部缺失', dexLost: '曾有现缺', dexNever: '从未收录', dexHeld: '当前已拥有',
       dexSummary: (n, k, e) => `缺 ${n} 种 · ${k} 种可直接抓 · ${e} 种抓低阶进化`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
-      dexNote: '按游戏图鉴的当前持有判定。升级就能进化出的形态改抓低阶，由你自己进化；要道具进化的，只在野外抓不到时才改抓低阶。加入后到队列开启自动抓；不会自动进化、孵蛋或修改保留设置。',
+      dexNote: '按游戏图鉴的当前持有判定。升级就能进化出的形态改抓低阶，由你自己进化；要道具进化的，只在野外抓不到时才改抓低阶。定点宝可梦和传说区域也能加入队列，条件满足时自动去抓；传说区域由游戏一直重打到抓到为止。赠送、化石、交换、游戏城和孵蛋等途径只列出来。加入后到队列开启自动抓；不会自动进化、孵蛋或修改保留设置。',
       dexVia: (n, how, own) => `抓${n}自己进化（${how}）${own ? `；已有${own}可先进化` : ''}`,
       dexNone: '这个范围内没有符合条件的缺失精灵', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
-      dexEvolve: (n) => `暂无普通捕捉来源；进化来源：${n}（手动）`, dexBaby: '暂无普通捕捉来源；请查看孵蛋途径',
+      dexEvolve: (n) => `暂无普通捕捉来源；进化来源：${n}（手动）`,
       dexRoamDone: '游荡神兽已捕获，不能再次追捕', dexWait: '等待条件', dexAdded: (n) => `已加入 ${n} 种缺失精灵；在队列页开启自动抓`,
       dexPrev: '上一页', dexNext: '下一页', dexPage: (n, k) => `第 ${n}/${k} 页`,
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
@@ -175,6 +175,17 @@
       preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewKnown: '已确定', previewGuess: '预计', previewUnknown: '无法推算',
       previewNote: '按当前时间、天气、加成和遭遇编号推算；进化阶段显示条件概率。条件改变会重算，不用于自动重玩。',
       previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
+      reqItem: (n, a, b) => `需要${n} ${a}/${b}`, reqFirst: (n) => `先抓到${n}`, reqCaught: (a, b) => `先收录指定的 ${b} 种（已有 ${a} 种）`, reqAfter: '先完成前面的剧情事件',
+      zoneOpen: '现在能挑战', zoneForm: (n) => `本周是${n}`, zoneSealed: '先在地图上解开石壁上的铭文', zoneWait: '本周的形态已收录，下周一换',
+      zoneLost: '连输 5 轮已退出；调整队伍后重新开关队列模式再试', dexZone: (z) => `传说区域 · ${z}`,
+      qZoneGo: (n, z) => `去传说区域抓${n} · ${z}`, qZoneIn: (n, z) => `传说区域 · ${z} · 游戏会一直重打到抓到${n}`,
+      qZoneOut: (n) => `传说区域连输 5 轮，一次都没能对${n}投球，退出`,
+      howGift: (p) => `剧情赠送 · ${p}`, howEgg: (p) => `剧情赠蛋 · ${p}`, howFossil: (i, p) => `复活${i} · ${p}`,
+      howDrop: (p, c) => `路线上找到的蛋 · ${p}${c ? ` · ${c}` : ''}`, howAfter: (b) => `获得${b}后`, howEggs: (n) => `在培育屋孵化 ${n} 个蛋`,
+      howTrade: (p, n) => `交换 · ${p} · 用你的${n}换`, howCasino: (c, n) => `${c} · ${n} 代币`,
+      howLays: (n) => `培育屋：${n}生的蛋`, howFamily: (n) => `培育屋：${n}一家生的蛋`, howHatch: (n, w) => `培育屋孵化${n}的蛋 · 孵化时${w}`,
+      howHoney: '甜甜蜜树 · 每天换一个地方', howDaily: '每天换一个地方出现', howPlate: (p) => `在阿尔宙斯的详情页交给它${p}`,
+      howBoss: '世界 Boss · 每周五', howUnique: '特殊个体，只能从活动或赠送获得', howLater: (p) => `${p} · 章节未解锁`,
     },
     en: {
       title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue', tabDex: 'Dex',
@@ -213,10 +224,10 @@
       dexScope: 'Dex scope', dexCurrent: 'Current region dex', dexOpen: 'Opened regions dex', dexFilter: 'Missing status',
       dexMissing: 'All missing', dexLost: 'No longer owned', dexNever: 'Never registered', dexHeld: 'Owned now',
       dexSummary: (n, k, e) => `${n} missing · ${k} catchable directly · ${e} via lower forms`, dexBulk: (n) => `Queue ${n} huntable species`,
-      dexNote: 'Uses the game’s current-ownership Pokédex. Forms reached by levelling up are replaced by their lower form for you to evolve; item evolutions only when the form has no wild source. Enable hunting on the Queue tab after adding. No automatic evolution, breeding or keep-setting changes.',
+      dexNote: 'Uses the game’s current-ownership Pokédex. Forms reached by levelling up are replaced by their lower form for you to evolve; item evolutions only when the form has no wild source. Fixed encounters and legend zones can be queued too and are hunted once their conditions hold; the game repeats a legend zone until the catch. Gifts, fossils, trades, Game Corner prizes and breeding are listed only. Enable hunting on the Queue tab after adding. No automatic evolution, breeding or keep-setting changes.',
       dexVia: (n, how, own) => `Catch ${n} and evolve it (${how})${own ? `; you already own ${own}` : ''}`,
       dexNone: 'No matching missing Pokémon in this scope', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
-      dexEvolve: (n) => `No regular source; evolves from ${n} (manual)`, dexBaby: 'No regular source; check breeding methods',
+      dexEvolve: (n) => `No regular source; evolves from ${n} (manual)`,
       dexRoamDone: 'Roamer already caught; cannot hunt it again', dexWait: 'Waiting for conditions', dexAdded: (n) => `${n} missing species queued; enable hunting on the Queue tab`,
       dexPrev: 'Previous', dexNext: 'Next', dexPage: (n, k) => `Page ${n}/${k}`,
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
@@ -230,6 +241,17 @@
       preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewKnown: 'Known', previewGuess: 'Expected', previewUnknown: 'Unavailable',
       previewNote: 'Uses current time, weather, boosts and encounter numbers. Evolution odds are conditional. Recalculates as conditions change; never drives replays.',
       previewEmpty: 'No wild or static encounters ahead', previewLevel: (n) => `Lv. ${n}`,
+      reqItem: (n, a, b) => `Needs ${n} ${a}/${b}`, reqFirst: (n) => `Catch ${n} first`, reqCaught: (a, b) => `Register the ${b} listed species first (${a} so far)`, reqAfter: 'Finish the story event before it first',
+      zoneOpen: 'Open now', zoneForm: (n) => `${n} this week`, zoneSealed: 'Solve the wall inscription on the map first', zoneWait: 'This week’s form is registered; the next comes on Monday',
+      zoneLost: 'Left after losing five runs in a row; adjust your team, then switch queue hunting off and on', dexZone: (z) => `Legend zone · ${z}`,
+      qZoneGo: (n, z) => `Heading to the legend zone for ${n} · ${z}`, qZoneIn: (n, z) => `Legend zone · ${z} · the game repeats it until ${n} is caught`,
+      qZoneOut: (n) => `Lost five legend zone runs in a row without a throw at ${n}; leaving`,
+      howGift: (p) => `Story gift · ${p}`, howEgg: (p) => `Story egg · ${p}`, howFossil: (i, p) => `Revive the ${i} · ${p}`,
+      howDrop: (p, c) => `Egg found on a route · ${p}${c ? ` · ${c}` : ''}`, howAfter: (b) => `after ${b}`, howEggs: (n) => `hatch ${n} eggs at the daycare`,
+      howTrade: (p, n) => `Trade · ${p} · for your ${n}`, howCasino: (c, n) => `${c} · ${n} coins`,
+      howLays: (n) => `Daycare: an egg laid by ${n}`, howFamily: (n) => `Daycare: an egg from the ${n} family`, howHatch: (n, w) => `Hatch a ${n} egg at the daycare · in ${w}`,
+      howHoney: 'Honey trees · a different place each day', howDaily: 'Appears in a different place each day', howPlate: (p) => `Give an Arceus the ${p} from its page`,
+      howBoss: 'World boss · every Friday', howUnique: 'Unique Pokémon from events or gifts only', howLater: (p) => `${p} · chapter not unlocked yet`,
     },
   };
 
@@ -289,10 +311,12 @@
   const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
   // A chapter's name, with its region when that is not the one you are in
   const placeName = (ch) => { const reg = regionOfCh(ch); return reg && reg !== curRegion() ? `${regionName(reg)} · ${chapterName(ch)}` : chapterName(ch); };
+  const itemName = (k) => NS.ITEM_NAMES?.[k] || k;
 
   function poolOfNode(node, ch) {
     if (!node) return [];
-    if (node.type === 'static') return node.id ? [{ id: node.id, on: true }] : [];
+    // A spirit battle ends in a gift, not a catch
+    if (node.type === 'static') return node.id && !node.spirit ? [{ id: node.id, on: true }] : [];
     if (node.type !== 'wild') return [];
     // A free roamer takes precedence over both the regular and phenomenon encounter pools.
     if (node.roamer && roamFree(node.roamer)) return [{ id: node.roamer, on: true }];
@@ -332,6 +356,36 @@
       });
     } catch { return []; }
   }
+  // A fixed encounter on a chapter's path (Snorlax, Rotom and its appliance forms, Spiritomb, Axew…). A run built now
+  // holds it when all of the game's checks pass: no catch through it yet (once), the unlock it waits for, the items it
+  // costs (spent only on a catch), the species it wants registered first, the time of day, its weather and a chance per
+  // run. Like the game's Pokédex, a spirit battle (it ends in a gift) and a shiny one-off are not sources.
+  // need/any are clock conditions as for route steps; req lists what the clock does not change.
+  function staticSource(ch, step) {
+    const adv = ADV(), dex = NS.Game.S.dex || {};
+    if (step?.kind !== 'static' || step.spirit || step.shiny || !Number.isInteger(step.id) || step.id <= 0 || (step.once && adv.gifts?.[step.once])) return null;
+    const req = [];
+    if (step.after && !adv.gifts?.[step.after]) req.push({ after: step.after });
+    if (step.needs) {
+      const need = +step.needN || 1;
+      let have = 0;
+      try { have = +NS.Game.itemCount(step.needs) || 0; } catch {}
+      if (have < need) req.push({ item: step.needs, have, need });
+    }
+    if (Array.isArray(step.caught)) {
+      const have = step.caught.filter((id) => dex[id]).length;
+      if (have < step.caught.length) req.push({ caught: step.caught, have, need: step.caught.length });
+    }
+    const need = step.night ? ['night'] : step.day ? ['day'] : [], any = Array.isArray(step.skies) ? step.skies : [];
+    const when = need.filter((k) => !condAt(k));
+    if (any.length && !any.includes(staticWeather(ch, step))) when.push(...any);
+    const chance = +step.chance > 0 && +step.chance < 1 ? +step.chance : 1;
+    return { id: step.id, on: !req.length && !when.length, when, need, any, req, chance };
+  }
+  // The weather the game checks it against: the encounter's own climate in its chapter
+  function staticWeather(ch, step) {
+    try { return NS.WEATHER.current({ name: step.name, bg: step.bg, fallback: step.fallback, scene: step.scene, indoor: step.indoor, climate: step.climate, habitat: step.habitat, loot: step.loot, ch }); } catch { return null; }
+  }
 
   // Every species one chapter can give, with whether it shows up right now.
   // ph marks species only a phenomenon adds here (rare).
@@ -364,23 +418,34 @@
         if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0) add(+id, w);
       }
     });
+    // Fixed encounters whose unlocks, items and catches are done; chance marks one a run holds only sometimes
+    for (const step of NS.STORY.CHAPTERS[ch]?.steps || []) {
+      const st = staticSource(ch, step);
+      if (!st || st.req.length) continue;
+      let m = out.get(st.id);
+      if (!m) out.set(st.id, (m = { id: st.id, on: false, when: new Set(), st: true, chance: st.chance }));
+      if (st.on) { m.on = true; m.ph = undefined; } else st.when.forEach((w) => m.when.add(w));
+    }
     return [...out.values()];
   }
 
   // Battles a run of this chapter has played by the end of each route step: its wild Pokémon and trainers, and one
-  // for each trainer or gym step before it. A step the game leaves out now adds none.
+  // for each trainer or gym step before it. A step the game leaves out now adds none. A fixed encounter, which a run
+  // does not always hold, counts as one more battle for itself only.
   function battlesBy(ch) {
     const by = new Map();
     let n = 0;
     for (const s of NS.STORY.CHAPTERS[ch]?.steps || []) {
       if (s.kind === 'route') { if (!stepWhen(s).length) n += (+s.wild || 0) + (+s.trainers || 0); by.set(s, n); }
       else if (s.kind === 'trainer' || s.kind === 'gym') n++;
+      else if (s.kind === 'static') by.set(s, n + 1);
     }
     return { by, total: n };
   }
-  // Where each species can be caught in the unlocked chapters of one region, cached per minute. A spot that is on
-  // keeps how often a run meets it (exp, expected encounters) and the battles played by its last step (upto);
-  // one that is off keeps each step's conditions (occ) for the forecast.
+  // Where each species can be caught in the unlocked chapters of one region, cached per minute: route steps, phenomena
+  // and fixed encounters. A spot that is on keeps how often a run meets it (exp, expected encounters) and the battles
+  // played by its last step (upto); one that is off keeps each step's conditions (occ) for the forecast, or what a fixed
+  // encounter still waits for (req). st marks a spot only a fixed encounter gives, with its chance per run.
   let spotCache = { stamp: '', maps: new Map() };
   function spotIndex(reg) {
     const adv = ADV();
@@ -433,6 +498,16 @@
           if (w !== now) for (const [id, n] of Object.entries(pool || {})) if (n > 0 && /^\d+$/.test(id)) add(+id, 0, w);
         }
       });
+      // Fixed encounters: one a run while their conditions hold, or the chance of one
+      for (const step of CH[ch].steps || []) {
+        const st = staticSource(ch, step);
+        if (!st) continue;
+        const known = map.get(st.id)?.find((x) => x.ch === ch);
+        const r = known || Object.assign(spotOf(st.id), { st: step, chance: st.chance });
+        if (st.on) { r.on = true; r.ph = undefined; r.exp += st.chance; r.upto = Math.max(r.upto, by.get(step) || 0); }
+        else if (st.req.length) r.req = st.req;
+        else { st.when.forEach((w) => r.when.add(w)); r.occ.push({ step, need: st.need, any: st.any }); }
+      }
     }
     spotCache.maps.set(reg, map);
     return map;
@@ -476,6 +551,8 @@
   const phIcon = (k, cls = 'cc-phq') => (k && Object.hasOwn(PHENOM()?.KINDS || {}, k) ? `<img class="${cls}" src="${PH_ICON(k)}" alt="">` : '');
   // True when the targets catchable here right now only come from phenomena
   const onlyPhenom = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length > 0 && hit.every((s) => s.ph); };
+  // A run holds the targets catchable here now only by chance when all of them are such fixed encounters: the best chance
+  const pickChance = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length && hit.every((s) => s.chance < 1) ? Math.max(...hit.map((s) => s.chance)) : 1; };
 
   // ---------- Read-only encounter forecast (game v0.5.21) ----------
   // zonePool sorts and merges entries for display. A roll needs the original order and level ranges.
@@ -681,7 +758,9 @@
   }
   // A run with no target at all replays right away; otherwise after the last target plus the extra steps
   const replayAt = (r) => (r.last < 0 ? -1 : r.last + r.extra);
-  const emptyLimit = (phenomOnly) => (phenomOnly ? PH_EMPTY_RUNS : 5);
+  // Runs in a row without a target before giving up for a while. A phenomenon is rare by nature; a fixed encounter that a
+  // run holds only by chance gets enough runs that bad luck alone trips this 1% of the time.
+  const emptyLimit = (phenomOnly, chance = 1) => (phenomOnly ? PH_EMPTY_RUNS : chance < 1 ? Math.max(5, Math.ceil(Math.log(0.01) / Math.log(1 - chance))) : 5);
   // Item steps on the current run: route items, town events, one-time finds and item phenomena
   function itemRun() {
     const adv = ADV(), nodes = Array.isArray(adv.nodes) ? adv.nodes : [];
@@ -714,9 +793,11 @@
   const isDone = (e) => (isRoamer(e.id) ? roamInfo(e.id).caught : inDex(e.id));
   const inQueue = (id) => queue.some((e) => e.id === id);
   // Prefer the current region when it has a source; otherwise use the best open-region source.
-  // A roamer always belongs to its own region.
+  // A roamer and a legend zone's Pokémon always belong to their own region.
   function queueReg(id) {
     if (isRoamer(id)) return roamInfo(id).regions[0] || curRegion();
+    const zone = zoneFor(id);
+    if (zone?.region) return zone.region;
     const here = curRegion();
     let best = null;
     try {
@@ -759,7 +840,7 @@
   }
   const evolveHow = (steps) => steps.map((s) => {
     const time = NS.CONFIG?.TIME_EVOLUTIONS?.[s.to];
-    return (s.item ? NS.ITEM_NAMES?.[s.item] || s.item : `Lv ${s.level}`) + (time ? ' ' + cond(time).icon : '') + (s.party ? ' + ' + rawName(s.party) : '');
+    return (s.item ? itemName(s.item) : `Lv ${s.level}`) + (time ? ' ' + cond(time).icon : '') + (s.party ? ' + ' + rawName(s.party) : '');
   }).join(' → ');
   // The nearest lower form held now, which can evolve before the queue brings another
   function ownedLower(id) {
@@ -797,16 +878,69 @@
       if (!Number.isInteger(id) || !ranges.some(([a, b]) => id >= a && id <= b) || inDex(id)) continue;
       const lost = !!NS.Game.S.dex?.[id];
       if (dexFilter === 'lost' && !lost || dexFilter === 'never' && lost) continue;
-      const reg = queueReg(id), roam = isRoamer(id), r = roam ? roamInfo(id) : null;
+      const reg = queueReg(id), roam = isRoamer(id), r = roam ? roamInfo(id) : null, zone = roam ? null : zoneInfo(id);
       const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
       const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
-      const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : spots.length > 0;
+      // A legend zone's Pokémon waits in the queue until the game opens its zone
+      const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : zone ? regionOpen(reg) : spots.length > 0;
       // The species to queue for this row: its lower form when you evolve it yourself, else itself when it has a source
-      const plan = roam ? null : evolvePlan(id, huntable);
+      const plan = roam || zone ? null : evolvePlan(id, huntable);
       const add = plan ? plan.from : huntable ? id : null;
-      rows.push({ id, reg, lost, huntable, plan, add, spot: best, roamerCaught: !!r?.caught, queued: add != null && inQueue(add) });
+      rows.push({ id, reg, lost, huntable, plan, add, spot: best, zone, roamerCaught: !!r?.caught, queued: add != null && inQueue(add) });
     }
     return rows;
+  }
+  // How the game hands out a Pokémon outside the wild, read from the tables its own Pokédex "where to find" list uses:
+  // story gifts (a calmed spirit's too), story eggs, revived fossils, eggs found on a route, trades, Game Corner prizes,
+  // daycare eggs, honey trees, the weather a form hatches in, Arceus plates and the world boss. Shown, never automated.
+  let howCache = null;
+  function howIndex() {
+    if (howCache) return howCache;
+    const map = new Map(), add = (id, h) => { if (Number.isInteger(id) && !map.has(id)) map.set(id, h); };
+    (NS.STORY.CHAPTERS || []).forEach((c, ch) => (c?.steps || []).forEach((s) => {
+      const gifts = [s.kind === 'gift' ? s.gift : s.kind === 'static' ? s.reward : null, ...Object.values((s.kind === 'gift' && s.byStarter) || {}).map((b) => b?.gift)];
+      for (const g of gifts) for (const id of g?.choices || []) add(id, { k: 'gift', ch, s });
+      if (s.kind === 'egg') for (const id of [].concat(s.id)) add(id, { k: 'egg', ch, s });
+      if (s.kind === 'trade') for (const [item, id] of s.offers || []) add(id, { k: 'fossil', ch, s, item });
+      if (s.kind === 'route') for (const [key, e] of Object.entries(s.loot || {})) { const m = /^egg:(\d+)$/.exec(key); if (m && e) add(+m[1], { k: 'drop', ch, s, e }); }
+    }));
+    for (const [place, list] of Object.entries(NS.STORY.TOWN_TRADES || {})) for (const [give, id] of list || []) add(id, { k: 'trade', place, give });
+    for (const c of NS.CONFIG?.CASINOS || []) for (const p of c.prizes || []) add(p.id, { k: 'casino', name: c.name, price: p.price });
+    for (const [from, id] of Object.entries(NS.CONFIG?.PENSION?.LAYS || {})) if (+from !== id) add(id, { k: 'lays', from: +from });
+    return (howCache = map);
+  }
+  // The first chapter you have not reached where a species is wild or a fixed encounter, rebuilt once an hour like the
+  // game's own Pokédex list
+  let laterCache = { stamp: '', map: null };
+  function laterIndex() {
+    const from = (ADV().unlocked | 0) + 1, stamp = from + '|' + Math.floor(gameNow() / HOUR);
+    if (laterCache.stamp === stamp) return laterCache.map;
+    const map = new Map(), CH = NS.STORY.CHAPTERS, add = (id, ch, s) => { if (!map.has(id)) map.set(id, { k: 'later', ch, s }); };
+    for (let ch = from; ch < CH.length; ch++) {
+      if (!CH[ch] || CH[ch].league) continue;
+      const steps = (CH[ch].steps || []).filter((s) => s.kind === 'route');
+      steps.forEach((s, i) => { if (s.wild !== 0) for (const e of stepPool(ch, steps, i)) add(e.id, ch, s); });
+      for (const s of CH[ch].steps || []) if (s.kind === 'static' && !s.spirit && !s.shiny && Number.isInteger(s.id) && s.id > 0) add(s.id, ch, s);
+    }
+    laterCache = { stamp, map };
+    return map;
+  }
+  function howOf(id) {
+    const known = howIndex().get(id), later = laterIndex().get(id);
+    // A chapter not reached yet comes first, unless the story hands the Pokémon out before it
+    if (later && !(known?.ch != null && known.ch < later.ch)) return later;
+    if (known) return known;
+    const C = NS.CONFIG || {}, base = NS.FORMS?.baseOf?.(id) ?? id, form = (NS.FORMS?.LIST || []).find((f) => f.id === id);
+    if ((C.DAILY_SPOTS || []).some((d) => d.honey && +d.pool?.[base] > 0)) return { k: 'honey' };
+    if ((C.DAILY_SPOTS || []).some((d) => !d.honey && d.id === id)) return { k: 'daily' };
+    if (form?.weather) return { k: 'hatch', base: form.base, weather: form.weather };
+    if (form?.plate) return { k: 'plate', plate: form.plate };
+    if (id === 493 && C.WORLDBOSS) return { k: 'boss' };
+    const family = NS.Game.DEX?.[id]?.baby ? NS.EVOLUTIONS?.[id]?.[0]?.to : null;
+    if (family) return { k: 'family', from: family };
+    if ((NS.POKEDEX || []).find((m) => m.id === id)?.unique) return { k: 'unique' };
+    const link = evoLink(id);
+    return link ? { k: 'evolve', from: link.from } : null;
   }
   const pendingQueue = () => queue.filter((e) => !isDone(e));
   const qKey = (e) => e.id + ':' + e.reg;
@@ -867,17 +1001,18 @@
     const idx = new Map();   // qKey -> spots
     if (!entries.length) return { entries, idx, pick: null };
     for (const e of entries) idx.set(qKey(e), isRoamer(e.id) ? roamSpots(e.id) : spotIndex(e.reg).get(e.id) || []);
-    // The game's auto capture only gates regular encounters; it always throws at a roamer
+    // The game's auto capture only gates regular encounters; it always throws at a roamer or in a legend zone
     const capOn = ADV().capture?.on !== false;
     const live = (e) => (capOn || isRoamer(e.id) ? idx.get(qKey(e)).filter((r) => r.on && !((skipUntil.get(e.id + ':' + r.ch) || 0) > Date.now())) : []);
     for (const e of entries) {
       const { id, reg } = e, spots = live(e);
+      if (zoneInfo(id)?.open) return { entries, idx, pick: { id, reg, ch: null, ph: null, zone: zoneFor(id).id } };
       if (!spots.length) {
-        if (isRoamer(id) && roamLanding(id)) return { entries, idx, pick: { id, reg, ch: null, ph: null } };
+        if (isRoamer(id) && roamLanding(id)) return { entries, idx, pick: { id, reg, ch: null, ph: null, zone: null } };
         continue;
       }
       const spot = pickSpot(spots, entries.filter((o) => o !== e).map(live), ADV().chapter);
-      return { entries, idx, pick: { id, reg, ch: spot.ch, ph: spot.ph || null } };
+      return { entries, idx, pick: { id, reg, ch: spot.ch, ph: spot.ph || null, zone: null, chance: spot.chance ?? 1 } };
     }
     return { entries, idx, pick: null };
   }
@@ -928,6 +1063,35 @@
   // Runs that keep missing a target: try other entries for a while. A roamer is skipped until the game moves it.
   const skipFor = (id) => { const at = isRoamer(id) && roamInfo(id).at; return at ? Math.max(60000, at.until - gameNow()) : 10 * 60000; };
 
+  // ---------- Legend zones ----------
+  // A legend zone (the legendary panels on the map) holds one legendary, or one of its forms a week. Once you go in, the
+  // game repeats the zone by itself, win or lose, until that Pokémon is caught or the zone's time window shuts, then goes
+  // back to the chapter you came from. The queue goes in only in the game's own "open" state: a wall inscription, a
+  // closed time or moon window and an unmet condition wait for you or the clock. The world boss is not hunted.
+  const LZ = () => { try { return NS.LegendZones || null; } catch { return null; } };
+  const zoneFor = (id) => { try { const z = LZ()?.zoneOf(id); return z && !z.wb ? z : null; } catch { return null; } };
+  const ZONE_LOSSES = 5;
+  let zoneRun = null;          // the zone the queue went into on this page: { ref, zone, foe, back, where, nodes, lost, tries }
+  const zoneLost = new Set();  // Pokémon it gave up on, until queue hunting is switched off and on
+  // A queued Pokémon's zone, its state and this week's form; open when the queue may go in now
+  function zoneInfo(id) {
+    const z = zoneFor(id);
+    if (!z) return null;
+    let state = 'locked', foe = null;
+    try { state = LZ().state(z); foe = LZ().foe(z); } catch {}
+    const lost = zoneLost.has(id);
+    return { zone: z, state, foe, lost, open: state === 'open' && foe === id && regionOpen(z.region) && !lost };
+  }
+  const zoneName = (z) => (z.region && z.region !== curRegion() ? `${regionName(z.region)} · ` : '') + tr(z.zone || '');
+  const legTries = (id) => { try { return +NS.Game.S.legTries?.[id] || 0; } catch { return 0; } };
+  // Still in the zone the queue went into: the game keeps the same zone record while it repeats the zone
+  const ownZone = (adv) => !!adv.zone && adv.zone === zoneRun?.ref;
+  // When a closed zone's time or moon window opens next, within 24 hours
+  function zoneNext(z) {
+    const open = (t) => (z.moon ? condAt('night', t) && LZ().moon(t) === z.moon : z.when ? condAt(z.when === 'night' ? 'night' : 'day', t) : true);
+    try { return changeTimes(gameNow()).find(open) ?? null; } catch { return null; }
+  }
+
   // ---------- When a waiting entry can be caught next ----------
   // Day phases, tides and seasons follow the clock. The game draws each chapter's weather per hour from a fixed
   // seed and forecasts it itself (WEATHER.hours, 24 hours ahead). Where a roamer moves next is drawn when it moves.
@@ -957,7 +1121,7 @@
   function stepForecast(ch, step) {
     const hour = Math.floor(gameNow() / HOUR);
     if (wxCache.hour !== hour) wxCache = { hour, map: new Map() };
-    const key = ch + '|' + step.name;
+    const key = ch + '|' + step.kind + '|' + step.name;   // a fixed encounter can share its route's name, not its climate
     if (!wxCache.map.has(key)) {
       let list = null;
       try { list = NS.WEATHER.hours({ ch, name: step.name, bg: step.bg, climate: step.climate, indoor: step.indoor, areas: step.areas }, 24); } catch {}
@@ -1008,10 +1172,11 @@
     if (ADV().capture?.on === false) return null;
     let best = null;
     for (const e of plan.entries) {
-      const spots = plan.idx.get(qKey(e)) || [];
-      if (isRoamer(e.id) || spots.some((r) => r.on)) continue;
-      const n = entryNext(e, spots);
-      if (n && (!best || n.at < best.at)) best = { id: e.id, at: n.at };
+      const spots = plan.idx.get(qKey(e)) || [], zone = zoneInfo(e.id);
+      let at = null;
+      if (zone) at = zone.state === 'closed' && !zone.lost ? zoneNext(zone.zone) : null;
+      else if (!isRoamer(e.id) && !spots.some((r) => r.on)) at = entryNext(e, spots)?.at ?? null;
+      if (at != null && (!best || at < best.at)) best = { id: e.id, at };
     }
     return best;
   }
@@ -1037,17 +1202,31 @@
     if (off) return false;
     if (isOff() || warned()) { shutDown(); return false; }
     const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
-    if (!ownsGameLock() || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused || special(adv)) return false;
+    if (!ownsGameLock() || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused) return false;
+    // Inside an event, League, tower or legend zone nothing moves, except the queue leaving a zone it went into
+    if (special(adv)) return mode === 'queue' && ownZone(adv);
     if (mode === 'queue') return adv.capture?.on !== false || !!queuePlan().pick;
     if (mode === 'items') return itemRoutes(adv.chapter).length > 0 && !itemPaused(adv.chapter);
     return !pausedByGuard && picks.size > 0;
   }
-  // Moves use the game's own chapter calls: on the Adventure screen its buttons' handlers; on any other screen
-  // the chapter call those handlers make, so the game stays on the screen you are using.
+  // Moves use the game's own calls: on the Adventure screen its buttons' handlers; on any other screen the call those
+  // handlers make, so the game stays on the screen you are using.
   function moveTo(kind, ch) {
+    if (kind === 'zone') return enterZone(ch);
     if (!onAdventure()) return NS.Adventure.setChapter(ch) === true;
     if (kind === 'go') NS.Screens.adventure.goChapter(ch);
     else NS.Screens.adventure.restartChapter(ch);
+    return true;
+  }
+  // The map's fight call for a legend zone, only while the game calls the zone open: the same call would also open a
+  // wall inscription, which is yours to read
+  function enterZone(id) {
+    const L = LZ(), z = L?.get(id);
+    if (!z || L.state(z) !== 'open') return false;
+    if (onAdventure()) NS.Screens.adventure.goZone(id); else NS.Adventure.startZone(id);
+    const adv = ADV(), zone = adv.zone;
+    if (zone?.id !== id || zone.riddle || zone.elite) return false;
+    zoneRun = { ref: zone, zone: id, foe: zone.foe, back: Number.isInteger(zone.back) ? zone.back : adv.chapter, where: zoneName(z), nodes: adv.nodes, lost: 0, tries: legTries(zone.foe) };
     return true;
   }
   function schedule(kind, ch, stillValid) {
@@ -1075,7 +1254,7 @@
     if (!m.targetNow) { cancelQueued(); return; }
     const after = replayAt(m);
     if (m.cur <= after) { if (m.last >= 0) emptyRuns = 0; status = T().willReplay(after + 1); return; }
-    const nodes = m.nodes, ch = m.ch, limit = emptyLimit(m.phOnly);
+    const nodes = m.nodes, ch = m.ch, limit = emptyLimit(m.phOnly, m.chance);
     schedule('restart', ch, () => {
       const r = runInfo(picks);
       if (r.nodes !== nodes || r.ch !== ch || r.cur <= replayAt(r)) return false;
@@ -1109,12 +1288,14 @@
     const adv = ADV();
     if (!qauto) return;
     if (adv.paused) { cancelQueued(); status = T().gamePaused; return; }
+    if (zoneRun && !ownZone(adv)) zoneRun = null;   // its zone ended: a catch, a shut window or a move away
+    if (zoneRun) { zoneTick(adv); return; }
     if (special(adv)) { cancelQueued(); status = T().special; return; }
     const plan = queuePlan();
     if (!plan.pick) queueEmpty = null;
     const frontier = frontierChapter();
     if (adv.chapter !== frontier || !plan.pick || plan.pick.ch === adv.chapter) frontWait = null;
-    // With the game's auto capture off, only roamers can still be caught
+    // With the game's auto capture off, only roamers and legend zones can still be caught
     if (!plan.pick && adv.capture?.on === false) { cancelQueued(); status = T().qCaptureOff; return; }
     if (!plan.pick) {
       // Nothing catchable now: push the newest chapter, in whichever region, and name the entry due next
@@ -1124,26 +1305,26 @@
         frontierChapter() === frontier && !queuePlan().pick);
       return;
     }
-    const { id, reg, ch } = plan.pick;
+    const { id, reg, ch, zone } = plan.pick;
     if (!queueEmpty || queueEmpty.id !== id || queueEmpty.ch !== ch) queueEmpty = { id, ch, count: 0 };
     const guard = queueEmpty;
     const name = rawName(id);
-    if (ch == null) { cancelQueued(); status = T().qRoamMoving(name); return; }
-    const cname = placeName(ch);
-    if (adv.chapter !== ch) {
-      // Switching chapters restarts the run at step 1. In the newest chapter the run in progress is played out
-      // first; any later run is left at once, so a short first step cannot make the switch miss its moment.
+    if (ch == null && zone == null) { cancelQueued(); status = T().qRoamMoving(name); return; }
+    if (zone != null || adv.chapter !== ch) {
+      // Switching chapters restarts the run at step 1, and a zone builds its own. In the newest chapter the run in
+      // progress is played out first; any later run is left at once, so a short first step cannot make the switch
+      // miss its moment.
       if (adv.chapter === frontier && (adv.node | 0) > 0) {
         if (!frontWait) frontWait = adv.nodes;
         if (frontWait === adv.nodes) { status = T().qWaitFront(name); return; }
       }
-      status = T().qHunting(name, cname);
+      status = zone != null ? T().qZoneGo(name, zoneName(zoneFor(id))) : T().qHunting(name, placeName(ch));
       if (Date.now() - lastSwitch < 15000) return;
-      schedule('go', ch, () => {
+      schedule(zone != null ? 'zone' : 'go', zone ?? ch, () => {
         const a = ADV(), next = queuePlan().pick;
         const latest = frontierChapter();
         const midRun = a.chapter === latest && (a.node | 0) > 0 && (!frontWait || frontWait === a.nodes);
-        return next?.id === id && next.reg === reg && next.ch === ch && !midRun;
+        return next?.id === id && next.reg === reg && next.ch === ch && next.zone === zone && !midRun;
       });
       return;
     }
@@ -1151,7 +1332,7 @@
     const targets = queueTargetsIn(plan, ch);
     const r = runInfo(targets);
     const after = replayAt(r);
-    status = T().qHunting(name, cname);
+    status = T().qHunting(name, placeName(ch));
     if (r.hits.some((hit) => hit.includes(id))) guard.count = 0;
     if (r.cur <= after) return;
     const nodes = r.nodes;
@@ -1161,7 +1342,25 @@
       const rr = runInfo(queueTargetsIn(fresh, ch));
       if (rr.cur <= replayAt(rr)) return false;
       if (rr.hits.some((hit) => hit.includes(id))) guard.count = 0;
-      else if (++guard.count > emptyLimit(!!fresh.pick.ph)) { skipUntil.set(id + ':' + ch, Date.now() + skipFor(id)); queueEmpty = null; return false; }
+      else if (++guard.count > emptyLimit(!!fresh.pick.ph, fresh.pick.chance)) { skipUntil.set(id + ':' + ch, Date.now() + skipFor(id)); queueEmpty = null; return false; }
+      return true;
+    });
+  }
+  // In a legend zone the queue went into. The game repeats it until the catch; a run that ends without a throw at the
+  // legendary was lost. After ZONE_LOSSES lost runs in a row, go back to the chapter the zone came from and leave that
+  // Pokémon until queue hunting is switched off and on again.
+  function zoneTick(adv) {
+    const run = zoneRun, name = rawName(run.foe);
+    if (adv.nodes !== run.nodes) {
+      run.lost = legTries(run.foe) > run.tries ? 0 : run.lost + 1;
+      run.nodes = adv.nodes;
+      run.tries = legTries(run.foe);
+    }
+    if (run.lost < ZONE_LOSSES) { cancelQueued(); status = T().qZoneIn(name, run.where); return; }
+    status = T().qZoneOut(name);
+    schedule('go', run.back, () => {
+      if (zoneRun !== run || !ownZone(ADV())) return false;
+      zoneLost.add(run.foe);
       return true;
     });
   }
@@ -1697,7 +1896,7 @@
       if (itemAuto) { notice = ''; auto = false; store.set('auto', false); }
       store.set('itemAuto', itemAuto); syncControls(); tick(true);
     });
-    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
+    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; zoneLost.clear(); notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
     const clampNum = (el) => clampExtra(el.value, 0);
     const onExtra = () => {
       extraMin = clampNum(els.min); extraMax = clampNum(els.max);
@@ -1870,10 +2069,49 @@
   }
 
   // ---------- Rendering ----------
+  // A spot's place: a fixed encounter also names its spot on the chapter's path
+  const spotWhere = (s) => (s.st ? `${placeName(s.ch)} · ${tr(s.st.name)} · ${T().types.static}` : placeName(s.ch));
+  // What a fixed encounter still waits for: items, registrations or an earlier story event
+  const reqText = (req) => req.map((q) => (q.item ? T().reqItem(itemName(q.item), q.have, q.need)
+    : q.caught ? (q.caught.length === 1 ? T().reqFirst(rawName(q.caught[0])) : T().reqCaught(q.have, q.need)) : T().reqAfter)).join(' · ');
+  // What a legend zone waits for, in the game's own words where it has them
+  function zoneStateText(z, id) {
+    const t = T();
+    if (z.lost) return t.zoneLost;
+    try {
+      if (z.state === 'open') return z.foe === id ? t.zoneOpen : t.zoneForm(rawName(z.foe));
+      if (z.state === 'closed') return LZ().whenText(z.zone);
+      if (z.state === 'locked') { const p = LZ().progress(z.zone); return p.need > 1 ? `${p.text} ${p.have}/${p.need}` : p.text; }
+    } catch {}
+    return z.state === 'sealed' ? t.zoneSealed : z.state === 'wait' ? t.zoneWait : t.dexWait;
+  }
+  // The Dex tab's line for a Pokémon with no source to hunt
+  function howText(h) {
+    const t = T(), at = () => `${placeName(h.ch)} · ${tr(h.s.name)}`;
+    switch (h?.k) {
+      case 'later': return t.howLater(at() + (h.s.kind === 'static' ? ` · ${t.types.static}` : ''));
+      case 'gift': return t.howGift(at());
+      case 'egg': return t.howEgg(at());
+      case 'fossil': return t.howFossil(itemName(h.item), at());
+      case 'drop': return t.howDrop(at(), [h.e.badge && t.howAfter(tr(h.e.badge)), h.e.eggs && t.howEggs(h.e.eggs), h.e.skies?.map((k) => cond(k).name).join(' / ')].filter(Boolean).join(' · '));
+      case 'trade': return t.howTrade(tr(h.place), rawName(h.give));
+      case 'casino': return t.howCasino(tr(h.name), h.price);
+      case 'lays': return t.howLays(rawName(h.from));
+      case 'family': return t.howFamily(rawName(h.from));
+      case 'honey': return t.howHoney;
+      case 'daily': return t.howDaily;
+      case 'hatch': return t.howHatch(rawName(h.base), h.weather.map((k) => cond(k).name).join(' / '));
+      case 'plate': return t.howPlate(tr(NS.CONFIG?.UNDERGROUND?.LOOT?.PLATES?.[h.plate] || h.plate));
+      case 'boss': return t.howBoss;
+      case 'unique': return t.howUnique;
+      case 'evolve': return t.dexEvolve(rawName(h.from));
+      default: return t.dexNoRoute;
+    }
+  }
   const monCell = (s, targets) => {
     const tgt = targets.has(s.id), got = caughtHere(s.id);
     const w = !s.on && s.when.size ? [...s.when].map((k) => cond(k).icon).join('') : '';
-    const ph = s.ph ? ` · ${T().phenom} · ${T().phKinds[s.ph] || s.ph} · ${T().rare}` : '';
+    const ph = s.ph ? ` · ${T().phenom} · ${T().phKinds[s.ph] || s.ph} · ${T().rare}` : s.st ? ` · ${T().types.static}` : '';
     const tip = `${nameOf(s.id)} · ${got ? T().caught : T().uncaught}${ph}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
     return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${phIcon(s.ph, 'cc-ph')}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
   };
@@ -1985,25 +2223,39 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       let line, cls = '', tip = `${regionName(e.reg)} · ${t.drag}`;
       if (isDone(e)) { line = '<small>✓</small>'; cls = ' cc-done'; tip = `${regionName(e.reg)} · ${t.qDone}`; }
       else if (!regionOpen(e.reg)) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qRegionLocked(regionName(e.reg)); }
+      else if (zoneFor(id)) {
+        // A legend zone: where it is and what the game says it waits for
+        const z = zoneInfo(id), where = zoneName(z.zone);
+        if (pick && pick.id === id && pick.reg === e.reg) {
+          line = `<small class="cc-hunt">▶ ${esc(where)}</small>`; cls = ' cc-active';
+          tip = ownZone(ADV()) ? t.qZoneIn(rawName(id), where) : t.qZoneGo(rawName(id), where);
+        } else {
+          const state = zoneStateText(z, id);
+          line = `<small${z.open ? ' class="cc-ok"' : ''}>${esc(where)} · ${esc(state)}</small>`; tip = `${t.dexZone(where)} · ${state}`;
+        }
+      }
       else {
         const spots = plan.idx.get(qKey(e)) || [];
         const on = spots.filter((r) => r.on).sort((a, b) => spotRate(b) - spotRate(a));
         if (pick && pick.id === id && pick.reg === e.reg) {
-          const where = pick.ch == null ? t.roamMoving : placeName(pick.ch);
+          const sp = spots.find((r) => r.ch === pick.ch), where = pick.ch == null ? t.roamMoving : sp ? spotWhere(sp) : placeName(pick.ch);
           line = `<small class="cc-hunt">▶ ${phIcon(pick.ph)}${esc(where)}</small>`; cls = ' cc-active';
-          tip = (pick.ph ? t.qPhenom(t.phKinds[pick.ph] || pick.ph, where) : pick.ch == null ? t.qRoamMoving(rawName(id)) : t.qActive(where)) + rateText(spots.find((r) => r.ch === pick.ch));
+          tip = (pick.ph ? t.qPhenom(t.phKinds[pick.ph] || pick.ph, where) : pick.ch == null ? t.qRoamMoving(rawName(id)) : t.qActive(where)) + rateText(sp);
         }
         else if (on.length) {
-          const where = placeName(on[0].ch);
+          const where = spotWhere(on[0]);
           line = `<small class="cc-ok">${phIcon(on[0].ph)}${esc(where)}</small>`;
           tip = (on[0].ph ? t.qPhenom(t.phKinds[on[0].ph] || on[0].ph, where) : t.qNow(where)) + rateText(on[0]);
         }
         else if (spots.length) {
-          // Not now: the spot where it comes first within 24 hours, and from when
-          const next = entryNext(e, spots), sp = next?.spot || spots[0], where = placeName(sp.ch), at = next ? fmtAt(next.at) : '';
-          const need = [...sp.when].map((k) => cond(k).name).join(' / ');
-          line = `<small>${phIcon(sp.ph)}${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(where)}${at ? ` · ${esc(at)}` : ''}</small>`;
-          tip = next ? t.qNeedAt(need, where, at) : `${t.qNeed(need, where)} · ${t.qNotSoon}`;
+          // Not now: the spot where it comes first within 24 hours, and from when; else what a fixed encounter waits for
+          const next = entryNext(e, spots), sp = next?.spot || spots.find((s) => !s.req) || spots[0], where = spotWhere(sp), at = next ? fmtAt(next.at) : '';
+          if (!next && sp.req) { const need = reqText(sp.req); line = `<small>${esc(need)} · ${esc(where)}</small>`; tip = `${need} · ${where}`; }
+          else {
+            const need = [...sp.when].map((k) => cond(k).name).join(' / ');
+            line = `<small>${phIcon(sp.ph)}${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(where)}${at ? ` · ${esc(at)}` : ''}</small>`;
+            tip = next ? t.qNeedAt(need, where, at) : `${t.qNeed(need, where)} · ${t.qNotSoon}`;
+          }
         } else if (isRoamer(id) && roamInfo(id).unlocked) { line = `<small>${t.roamMoving}</small>`; tip = t.roamMoving; }
         else { line = '<small>—</small>'; tip = t.qNowhere; }
       }
@@ -2053,11 +2305,10 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       let source;
       if (r.plan) { const own = ownedLower(r.id); source = t.dexVia(rawName(r.plan.from), evolveHow(r.plan.steps), own != null ? rawName(own) : ''); }
       else if (r.roamerCaught) source = t.dexRoamDone;
-      else if (r.spot) source = placeName(r.spot.ch) + (r.spot.on ? rateText(r.spot) : ` · ${t.dexWait}`);
+      else if (r.zone) source = `${t.dexZone(zoneName(r.zone.zone))} · ${zoneStateText(r.zone, r.id)}`;
+      else if (r.spot) source = spotWhere(r.spot) + (r.spot.on ? rateText(r.spot) : ` · ${r.spot.req ? reqText(r.spot.req) : [...r.spot.when].map((k) => cond(k).name).join(' / ') || t.dexWait}`);
       else if (r.huntable) source = t.roamMoving;
-      else if (NS.Game.DEX[r.id]?.baby) source = t.dexBaby;
-      else if (evoLink(r.id)) source = t.dexEvolve(rawName(evoLink(r.id).from));
-      else source = t.dexNoRoute;
+      else source = howText(howOf(r.id));
       return `<li class="cc-qi cc-ri cc-dexrow" data-dex-id="${r.id}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${r.id} ${nameOf(r.id)}</b><small>${r.lost ? t.dexLost : t.dexNever}</small><small>${esc(source)}</small></span>${r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : ''}</li>`;
     }).join('');
     return `<div class="cc-sec"><b>${t.dexSummary(rows.length, rows.filter((r) => !r.plan && r.huntable).length, rows.filter((r) => r.plan).length)}</b><p class="cc-dexnote">${t.dexNote}</p><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div><div class="cc-sec"><ol class="cc-q">${list}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : ''}</div>`;
@@ -2113,7 +2364,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
           const adv = ADV();
           const species = special(adv) ? [] : chapterSpecies(adv.chapter);
           const r = runInfo(picks);
-          chapterTick({ ...r, special: special(adv), targetNow: species.some((s) => s.on && picks.has(s.id)), phOnly: onlyPhenom(species, picks) });
+          chapterTick({ ...r, special: special(adv), targetNow: species.some((s) => s.on && picks.has(s.id)), phOnly: onlyPhenom(species, picks), chance: pickChance(species, picks) });
         }
       } catch (err) { /* keep the panel alive if the game changes shape */ }
     }
