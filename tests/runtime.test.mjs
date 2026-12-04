@@ -18,15 +18,15 @@ function game({ queueMode = false, overlap = false, stored = {}, more = () => ({
   const calls = [], timers = new Map(), frames = [];
   let timerId = 0;
   const adv = { chapter: 0, unlocked: 2, node: 0, nodes: [{ type: 'wild', name: 'Cave', bg: 'cave' }], paused: false, capture: { on: true }, loops: [2], badges: ['Maître Unys'] };
-  const state = { adv, mons: [], dex: {}, roam: { at: { 641: { ch: 1, until: Date.now() + 600000 } }, caught: [] } };
+  const state = { adv, mons: [], dex: {}, buffs: {}, roam: { at: { 641: { ch: 1, until: Date.now() + 600000 } }, caught: [] } };
   const dust = { kind: 'route', name: 'Cave', bg: 'cave', wild: 2, species: [1] };
   const day = { kind: 'route', name: 'White Forest', bg: 'forest', day: true, wild: 2, species: [333] };
   let phase = 'day';
   const ns = {
     EVOLUTIONS: {}, ENCOUNTERS: {}, HABITATS: {}, FORMS: { baseOf: id => id },
     Game: {
-      S: state, time: () => Date.now(), inDex: id => !!state.dex[id] && state.mons.some(m => m.id === id), save: () => calls.push(['save']),
-      groupOf: reg => reg, withWallet: (_group, fn) => fn(),
+      S: state, time: () => Date.now(), now: () => Date.now(), inDex: id => !!state.dex[id] && state.mons.some(m => m.id === id), save: () => calls.push(['save']),
+      groupOf: reg => reg, withWallet: (_group, fn) => fn(), homeKey: reg => reg, tierOf: () => ({ key: 'normal' }), caughtHere: () => false,
     },
     App: { current: 'adventure' }, CatchUp: { held: false, pending: false, busy: false },
     TabLock: { lost: false, mine() { return !this.lost; } },
@@ -43,7 +43,7 @@ function game({ queueMode = false, overlap = false, stored = {}, more = () => ({
       setChapter: ch => { calls.push(['set', ch]); adv.chapter = ch; adv.nodes = adv.nodes.map(n => ({ ...n })); adv.node = 0; adv.zone = null; return true; },
     },
     DAYTIME: { phase: () => ({ key: phase }) }, WEATHER: { current: () => 'sun' },
-    CONFIG: { ROAMING: { GROUPS: [{ ids: [641, 642], unlock: 'Maître Unys', regions: ['unova'] }, { ids: [243], unlock: 'Maître Johto', regions: ['johto'] }], CATCH: 0.04, MIN_LEVEL: 100 },
+    CONFIG: { BUFF_BERRIES: {}, ROAMING: { GROUPS: [{ ids: [641, 642], unlock: 'Maître Unys', regions: ['unova'] }, { ids: [243], unlock: 'Maître Johto', regions: ['johto'] }], CATCH: 0.04, MIN_LEVEL: 100 },
     PHENOMENA: { REGIONS: ['unova'], CHANCE: [0.05, 0.1], ITEM: 0.2, KINDS: {
       dust: { bg: ['cave'], pool: { 529: 5, 530: 1, local: 79, evolved: 15 } },
       grass: { bg: ['forest'], pool: { 531: 5, 587: 5, local: 75, evolved: 15 } },
@@ -158,23 +158,51 @@ test('background: active hunt still hands off and preserves original loops', () 
   assert.deepEqual(g.adv.loops, [0]); assert.deepEqual(JSON.parse(g.values.get('cc-loopsBackup')).loops, [2]); assert.equal(g.timers.size, 0);
 });
 
-// Item replay in chapter 0, whose route is marked with items; this run has item steps 2 and 4
+// Item replay in chapter 0, whose route is marked with items; this run has item steps 2 and 4, then three more steps.
+// The game fixture plays exactly 2 extra steps, so the replay point is step 6.
 function itemGame(stored = {}) {
   const g = game({ stored: { 'cc-auto': 'false', 'cc-itemAuto': 'true', ...stored } });
   g.ns.STORY.CHAPTERS[0].steps[0].item = true;
-  g.adv.nodes = ['wild', 'item', 'wild', 'item', 'wild'].map(type => ({ type, name: 'Cave', bg: 'cave' }));
+  g.adv.nodes = ['wild', 'item', 'wild', 'item', 'wild', 'wild', 'wild'].map(type => ({ type, name: 'Cave', bg: 'cave' }));
   return g;
 }
-test('items: replays only once the run passes its last item step, after a bounded random wait', () => {
+test('items: replays only once the run passes its last item step plus the extra steps, after a bounded random wait', () => {
   const g = itemGame(); g.adv.node = 3; g.run('tick()');
-  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 4 步之后重玩/);
-  g.adv.node = 4; g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 6 步之后重玩/);
+  g.adv.node = 4; g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 5; g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 6; g.run('tick()');
   const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
   g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
 });
-test('items: runs without an item step replay right away until ten in a row pause that chapter', () => {
-  const g = itemGame(); g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave' }];
-  for (let i = 1; i < 10; i++) { g.run('tick()'); g.fire(); assert.equal(g.calls.length, i); }
+test('items: the extra range is rolled once per run, and a zero range replays right after the last item step', () => {
+  const none = itemGame({ 'cc-extraMin': '0', 'cc-extraMax': '0' }); none.adv.node = 4; none.run('tick()');
+  assert.equal(none.timers.size, 1); none.fire(); assert.deepEqual(none.calls, [['restart', 0]]);
+  const g = itemGame({ 'cc-extraMin': '1', 'cc-extraMax': '3' }); g.run('Math.random = () => .99');
+  g.adv.node = 4; g.run('tick()'); assert.match(g.frames.at(-1), /第 7 步之后重玩/);
+  g.run('Math.random = () => 0'); g.adv.node = 6; g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 7; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('items: an item on the final step still waits for the extra steps after it', () => {
+  const g = itemGame(); g.adv.nodes = ['wild', 'wild', 'item'].map(type => ({ type, name: 'Cave', bg: 'cave' }));
+  g.adv.node = 3; g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 4; g.run('tick()'); assert.equal(g.timers.size, 0);
+  g.adv.node = 5; g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('items: changing the extra range cancels a pending replay and recomputes the run in progress', () => {
+  const g = itemGame({ 'cc-extraMin': '0', 'cc-extraMax': '0' }); g.adv.node = 4; g.run('tick()');
+  assert.equal(g.timers.size, 1);
+  g.run('setExtra(2, 2)');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 6 步之后重玩/);
+  assert.deepEqual([g.values.get('cc-extraMin'), g.values.get('cc-extraMax')], ['2', '2']);
+  g.run('setExtra(0, 0)'); assert.equal(g.timers.size, 1);
+  g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('items: runs without an item step replay right away, whatever the extra range, until ten in a row pause that chapter', () => {
+  const g = itemGame({ 'cc-extraMin': '5', 'cc-extraMax': '5' }); g.adv.nodes = [{ type: 'wild', name: 'Cave', bg: 'cave' }];
+  g.run('tick()'); const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
+  g.fire(); assert.equal(g.calls.length, 1);
+  for (let i = 2; i < 10; i++) { g.run('tick()'); g.fire(); assert.equal(g.calls.length, i); }
   g.run('tick()'); g.fire(); assert.equal(g.calls.length, 9);
   g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /连续 10 轮都没有道具点/);
   g.ns.STORY.CHAPTERS[1].steps[0].item = true; g.adv.chapter = 1; g.adv.nodes = [...g.adv.nodes];
@@ -186,14 +214,14 @@ test('items: no replay or background handoff where no route can hold an item ste
     g => { g.ns.STORY.CHAPTERS[2].steps[0].item = true; g.adv.chapter = 2; g.phase('night'); },
     g => { g.ns.STORY.CHAPTERS[0].league = true; },
   ]) {
-    const g = itemGame(); g.adv.node = 5; setup(g); g.run('tick(); onHide()');
+    const g = itemGame(); g.adv.node = 6; setup(g); g.run('tick(); onHide()');
     assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /本章路线没有道具点/); assert.deepEqual(g.adv.loops, [2]);
   }
-  const day = itemGame(); day.adv.node = 5; day.ns.STORY.CHAPTERS[2].steps[0].item = true; day.adv.chapter = 2;
+  const day = itemGame(); day.adv.node = 6; day.ns.STORY.CHAPTERS[2].steps[0].item = true; day.adv.chapter = 2;
   day.run('tick()'); assert.equal(day.timers.size, 1);
 });
 test('items: a caught chapter target leaves item replay running and names only the catch', () => {
-  const g = itemGame(); g.adv.node = 5; g.run('tick()'); g.catchMon(529); g.fire();
+  const g = itemGame(); g.adv.node = 6; g.run('tick()'); g.catchMon(529); g.fire();
   assert.equal(g.run('itemAuto'), true); assert.equal(g.values.get('cc-itemAuto'), 'true');
   assert.equal(g.run('notice'), '抓到了529！'); assert.deepEqual(g.calls, [['restart', 0]]);
 });
@@ -510,17 +538,81 @@ function dexGame() {
   g.ns.Adventure.zonePool = node => node.name === 'Cave' ? [{ id: 1, on: true, pct: 0.5 }, { id: 7, on: false, pct: 0, when: ['rain'] }] : [{ id: 333, on: true, pct: 1 }];
   return g;
 }
-test('Pokédex: scope and status filters include lost forms but exclude owned and unopened regions', () => {
+test('Pokédex: scope and status filters include lost forms but exclude owned and unopened regions from the missing view', () => {
+  const g = dexGame(); g.run('dexScope = "current"; dexFilter = "missing"');
+  assert.deepEqual(Array.from(g.run('dexEntries().map(r => r.id)')), [1, 3, 7]);
+  assert.deepEqual(Array.from(g.run('dexFilter="lost"; dexEntries().map(r => r.id)')), [1]);
+  assert.deepEqual(Array.from(g.run('dexFilter="never"; dexEntries().map(r => r.id)')), [3, 7]);
+  assert.deepEqual(Array.from(g.run('dexFilter="owned"; dexEntries().map(r => r.id)')), [2]);
+  assert.deepEqual(Array.from(g.run('dexScope="open"; dexFilter="missing"; dexEntries().map(r => r.id)')), [1, 3, 7, 243, 333]);
+  assert.deepEqual(Array.from(g.run('dexScope="johto"; dexEntries().map(r => r.id)')), [243, 333]);
+});
+test('Pokédex: the default view is the complete national Pokédex, owned entries included but never queued', () => {
   const g = dexGame();
-  assert.deepEqual(Array.from(g.run('missingDex().map(r => r.id)')), [1, 3, 7]);
-  assert.deepEqual(Array.from(g.run('dexFilter="lost"; missingDex().map(r => r.id)')), [1]);
-  assert.deepEqual(Array.from(g.run('dexFilter="never"; missingDex().map(r => r.id)')), [3, 7]);
-  assert.deepEqual(Array.from(g.run('dexScope="open"; dexFilter="all"; missingDex().map(r => r.id)')), [1, 3, 7, 243, 333]);
-  assert.deepEqual(Array.from(g.run('dexScope="johto"; missingDex().map(r => r.id)')), [243, 333]);
+  assert.deepEqual(Array.from(g.run('[dexScope, dexFilter, dexQuery, dexType, dexForms]')), ['national', 'all', '', 'all', false]);
+  assert.deepEqual(Array.from(g.run('dexEntries().map(r => r.id)')), [1, 2, 3, 7, 243, 333, 387]);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(dexEntries().filter(r => [1, 2, 3].includes(r.id)).map(r => [r.id, r.owned, r.registered, r.mon.id, r.add]))')),
+    [[1, false, true, 1, 1], [2, true, true, 2, null], [3, false, false, 3, null]]);
+  assert.deepEqual(Array.from(g.run('dexFilter = "owned"; dexEntries().map(r => r.id)')), [2]);
+  assert.deepEqual(Array.from(g.run('dexFilter = "missing"; dexEntries().map(r => r.id)')), [1, 3, 7, 243, 333, 387]);
+  assert.deepEqual(Array.from(g.run('dexFilter = "lost"; dexEntries().map(r => r.id)')), [1]);
+  assert.deepEqual(Array.from(g.run('dexFilter = "never"; dexEntries().map(r => r.id)')), [3, 7, 243, 333, 387]);
+  // A caught source species is listed as owned, and bulk addition from the full view leaves it out
+  g.catchMon(1, 'kanto'); g.run('dexFilter = "all"');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(dexEntries().filter(r => r.id === 1).map(r => [r.owned, r.add]))')), [[true, null]]);
+  assert.equal(g.run('enqueue(dexEntries().filter(r => r.add != null && !r.queued).map(r => r.add))'), 2);
+  assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 7, reg: 'kanto' }, { id: 333, reg: 'johto' }]);
+});
+test('Pokédex: an unopened region can be browsed but its sources are never queued', () => {
+  const g = dexGame(); g.adv.unlocked = 3;
+  g.ns.STORY.CHAPTERS.push({ steps: [{ kind: 'route', name: 'Hoenn', wild: 2, species: [387] }] });
+  g.ns.STORY.regionOf = ch => ({ key: ch === 3 ? 'hoenn' : ch === 2 ? 'johto' : 'kanto' });
+  const zonePool = g.ns.Adventure.zonePool;
+  g.ns.Adventure.zonePool = (node, ...rest) => node.name === 'Hoenn' ? [{ id: 387, on: true, pct: 1 }] : zonePool(node, ...rest);
+  g.run('dexScope = "hoenn"; dexFilter = "missing"');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(dexEntries().map(r => [r.id, r.huntable, r.add]))')), [[387, false, null]]);
+  assert.equal(g.run('enqueue(dexEntries().filter(r => r.add != null && !r.queued).map(r => r.add))'), 0);
+  g.run('dexScope = "national"');
+  assert.equal(g.run('dexEntries().find(r => r.id === 387).add'), null);
+  assert.equal(g.run('enqueue(dexEntries().filter(r => r.add != null && !r.queued).map(r => r.add))'), 3);
+  assert.deepEqual(Array.from(g.run('queue.map(e => e.id)')), [1, 7, 333]);
+  assert.equal(g.run('queue.some(e => e.reg === "hoenn")'), false);
+});
+test('Pokédex: a numeric search finds that exact number; other text searches names and keys within the status filter', () => {
+  const g = dexGame();
+  g.run(`NS = { ...NS, POKEDEX: NS.POKEDEX.map(m => ({ ...m, ...{ 1: { name: 'Bulbasaur', key: 'bulbasaur' },
+    2: { name: 'Ivysaur', key: 'ivysaur' }, 7: { name: 'Squirtle', key: 'squirtle' }, 243: { name: 'Raikou', key: 'raikou' } }[m.id] })) }`);
+  const ids = query => Array.from(g.run(`dexQuery = ${JSON.stringify(query)}; dexEntries().map(r => r.id)`));
+  assert.deepEqual(ids('3'), [3]);
+  assert.deepEqual(ids('#333'), [333]);
+  assert.deepEqual(ids('38'), []);
+  assert.deepEqual(ids('Raik'), [243]);
+  assert.deepEqual(ids('squirt'), [7]);
+  assert.deepEqual(ids('saur'), [1, 2]);
+  g.run('dexFilter = "owned"'); assert.deepEqual(ids('saur'), [2]);
+  g.run('dexFilter = "missing"'); assert.deepEqual(ids('saur'), [1]);
+  g.run('dexFilter = "all"'); assert.equal(ids('').length, 7);
+});
+test('Pokédex: type filter and the forms switch narrow the list; a form follows its base species into a region', () => {
+  const g = dexGame();
+  const types = { 1: ['grass', 'poison'], 2: ['grass', 'poison'], 3: ['grass', 'poison'], 7: ['water'], 243: ['electric'], 333: ['normal', 'flying'], 387: ['grass'], 10001: ['grass', 'poison'], 10002: ['grass', 'ground'] };
+  g.ns.Game.DEX[10001] = {}; g.ns.Game.DEX[10002] = {};
+  g.ns.FORMS.baseOf = id => ({ 10001: 3, 10002: 387 })[id] ?? id;
+  g.run(`NS = { ...NS, POKEDEX: Object.keys(NS.Game.DEX).map(id => ({ id: +id, types: ${JSON.stringify(types)}[id] })) }`);
+  const ids = () => Array.from(g.run('dexEntries().map(r => r.id)')).sort((a, b) => a - b);
+  assert.deepEqual(ids(), [1, 2, 3, 7, 243, 333, 387]);
+  g.run('dexType = "water"'); assert.deepEqual(ids(), [7]);
+  g.run('dexType = "grass"'); assert.deepEqual(ids(), [1, 2, 3, 387]);
+  g.run('dexFilter = "missing"'); assert.deepEqual(ids(), [1, 3, 387]);
+  g.run('dexForms = true'); assert.deepEqual(ids(), [1, 3, 387, 10001, 10002]);
+  g.run('dexScope = "current"'); assert.deepEqual(ids(), [1, 3, 10001]);
+  g.run('dexForms = false'); assert.deepEqual(ids(), [1, 3]);
+  g.run('dexScope = "hoenn"; dexForms = true; dexType = "ground"'); assert.deepEqual(ids(), [10002]);
+  g.run('dexType = "all"; dexFilter = "all"; dexScope = "national"'); assert.deepEqual(ids(), [1, 2, 3, 7, 243, 333, 387, 10001, 10002]);
 });
 test('Pokédex: bulk addition preserves priority, includes waiting sources and skips unavailable methods', () => {
-  const g = dexGame(); g.run('dexScope="open"; enqueue([333])');
-  g.run('enqueue(missingDex().filter(r => r.add != null && !r.queued).map(r => r.add))');
+  const g = dexGame(); g.run('dexScope="open"; dexFilter="missing"; enqueue([333])');
+  g.run('enqueue(dexEntries().filter(r => r.add != null && !r.queued).map(r => r.add))');
   assert.deepEqual(JSON.parse(g.values.get('cc-queue')), [{ id: 333, reg: 'johto' }, { id: 1, reg: 'kanto' }, { id: 7, reg: 'kanto' }]);
   assert.equal(g.run('enqueue([1, 7, 333])'), 0);
   assert.equal(g.run('queuePlan().pick.id'), 333);
@@ -529,17 +621,18 @@ test('Pokédex: bulk addition preserves priority, includes waiting sources and s
   assert.deepEqual(Array.from(g.run('pendingQueue().map(e => e.id)')), [7]);
 });
 test('Pokédex: use the game ownership result for Pokémon outside the box and never re-hunt a caught roamer', () => {
-  const g = dexGame(); g.run('dexScope="open"');
+  const g = dexGame(); g.run('dexScope="open"; dexFilter="missing"');
   const inDex = g.ns.Game.inDex; g.ns.Game.inDex = id => id === 1 || inDex(id); // e.g. daycare, underground or pending trade
   g.adv.badges.push('Maître Johto'); g.state.roam.caught.push(243);
-  assert.equal(g.run('missingDex().some(r => r.id===1)'), false);
-  assert.equal(g.run('missingDex().find(r => r.id===243).huntable'), false);
+  assert.equal(g.run('dexEntries().some(r => r.id===1)'), false);
+  assert.deepEqual(JSON.parse(g.run('dexFilter="all"; JSON.stringify(dexEntries().filter(r => r.id===1).map(r => [r.owned, r.add]))')), [[true, null]]);
+  assert.equal(g.run('dexFilter="missing"; dexEntries().find(r => r.id===243).huntable'), false);
   g.run('enqueue([243])'); assert.equal(g.run('pendingQueue().length'), 0);
 });
 // Caterpie (10) -> Metapod (11, Lv 7) -> Butterfree (12, Lv 10); Pichu (172) -> Pikachu (25) -> Raichu (26) need items.
 // Kanto's cave gives Caterpie, a rare wild Metapod and Pikachu; Pichu comes only from Johto.
 function evoGame() {
-  const g = dexGame(); g.run('dexScope = "open"');
+  const g = dexGame(); g.run('dexScope = "open"; dexFilter = "missing"');
   g.ns.Game.DEX = { 10: {}, 11: {}, 12: {}, 25: {}, 26: {}, 172: {} };
   g.ns.Game.PREVO = {
     11: { from: 10, to: 11, level: 7 }, 12: { from: 11, to: 12, level: 10 },
@@ -553,8 +646,8 @@ function evoGame() {
 }
 test('Pokédex: level-up forms queue their lowest huntable form; item forms only when they have no source', () => {
   const g = evoGame();
-  assert.deepEqual(JSON.parse(g.run('JSON.stringify(missingDex().map(r => [r.id, r.add]))')), [[10, 10], [11, 10], [12, 10], [25, 25], [26, 25], [172, 172]]);
-  g.run('enqueue(missingDex().filter(r => r.add != null && !r.queued).map(r => r.add))');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(dexEntries().map(r => [r.id, r.add]))')), [[10, 10], [11, 10], [12, 10], [25, 25], [26, 25], [172, 172]]);
+  g.run('enqueue(dexEntries().filter(r => r.add != null && !r.queued).map(r => r.add))');
   assert.deepEqual(Array.from(g.run('queue.map(e => e.id)')), [10, 25, 172]);
   // The lower form stays queued: evolving it away makes the queue catch another
   g.catchMon(10, 'kanto'); assert.equal(g.run('queuePlan().pick.id'), 25);
@@ -801,17 +894,17 @@ test('queue legend zone: disabling queue automation leaves the zone running even
 test('Pokédex: a historical zone form is spent, but another form and repeatable zones remain huntable', () => {
   const g = zoneGame([386, 144], { foe: 386 });
   g.ns.STORY.REGIONS[0].dex = [1, 99999];
-  g.run('NS = { ...NS, POKEDEX: [144, 386, 38601].map(id => ({ id })) }');
+  g.run('NS = { ...NS, POKEDEX: [144, 386, 38601].map(id => ({ id })) }; dexScope = "current"; dexFilter = "missing"');
   g.state.dex[386] = { regs: { unova: true } }; g.state.dex[144] = { regs: { unova: true } };
   assert.equal(g.run('zoneInfo(386).spent'), true); assert.equal(g.run('zoneInfo(386).open'), false);
   assert.equal(g.run('zoneInfo(144).spent'), false); assert.equal(g.run('zoneInfo(144).open'), true);
   assert.equal(g.run('zoneInfo(38601).spent'), false);
-  assert.equal(g.run('missingDex().find(r => r.id === 386).huntable'), false);
-  assert.equal(g.run('missingDex().find(r => r.id === 386).add'), null);
-  assert.equal(g.run('missingDex().find(r => r.id === 144).add'), 144);
-  assert.equal(g.run('missingDex().find(r => r.id === 38601).add'), 38601);
+  assert.equal(g.run('dexEntries().find(r => r.id === 386).huntable'), false);
+  assert.equal(g.run('dexEntries().find(r => r.id === 386).add'), null);
+  assert.equal(g.run('dexEntries().find(r => r.id === 144).add'), 144);
+  assert.equal(g.run('dexEntries().find(r => r.id === 38601).add'), 38601);
   assert.equal(g.run('queuePlan().pick.id'), 144);
-  g.run('queue = []; enqueue(missingDex().filter(r => r.add != null).map(r => r.add))');
+  g.run('queue = []; enqueue(dexEntries().filter(r => r.add != null).map(r => r.add))');
   assert.deepEqual(JSON.parse(g.values.get('cc-queue')).map(e => e.id), [144, 38601]);
 });
 
@@ -825,8 +918,8 @@ test('Pokédex: legend zones and fixed encounters queue while they wait; other m
     { kind: 'static', name: 'Tower', id: 105, spirit: true, reward: { choices: [104] } },
     { kind: 'static', name: 'Tower', id: 442, night: true, needs: 'soul', needN: 108 },
     { kind: 'trade', name: 'Lab', offers: [['helix-fossil', 138]] });
-  g.run('NS = { ...NS, POKEDEX: Object.keys(NS.Game.DEX).map(id => ({ id: +id })) }');
-  assert.deepEqual(JSON.parse(g.run('JSON.stringify(missingDex().map(r => [r.id, r.add, r.zone?.state ?? null, r.spot?.req?.[0]?.item ?? null]))')),
+  g.run('NS = { ...NS, POKEDEX: Object.keys(NS.Game.DEX).map(id => ({ id: +id })) }; dexScope = "current"; dexFilter = "missing"');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(dexEntries().map(r => [r.id, r.add, r.zone?.state ?? null, r.spot?.req?.[0]?.item ?? null]))')),
     [[104, null, null, null], [138, null, null, null], [144, 144, 'locked', null], [172, null, null, null], [442, 442, null, 'soul'], [489, null, null, null]]);
   assert.deepEqual(JSON.parse(g.run('JSON.stringify([104, 138, 172, 489].map(id => howOf(id).map(h => h.k)))')), [['gift'], ['fossil'], ['family'], ['lays']]);
 });
@@ -1006,8 +1099,7 @@ test('server tool warning: reuses the other helper notice deadline rather than c
 
 function previewGame() {
   const g = game();
-  Object.assign(g.ns.Game, { fixedRoll: () => .4, buffMult: () => 1, tierOf: () => ({ key: 'normal' }),
-    caughtHere: () => false, capFor: () => 0, isLegend: () => false, DEX: {}, PREVO: {} });
+  Object.assign(g.ns.Game, { fixedRoll: () => .4, capFor: () => 0, isLegend: () => false, DEX: {}, PREVO: {} });
   Object.assign(g.ns.CONFIG, { STAGE_ODDS: [70, 25, 5], MAX_LEVEL: 100, CONDITIONAL_WILD: { RULES: [] } });
   Object.assign(g.ns.STORY, { regionOf: () => ({ key: 'unova', dex: [1, 649] }), firstChapterOf: () => 0, RARE_WILD: {} });
   Object.assign(g.ns.DAYTIME, { indoorNode: () => false });
@@ -1031,11 +1123,104 @@ test('preview: habitat display sorting is reversed before the deterministic draw
 });
 test('preview: evolution stays probabilistic, weighted by active buffs', () => {
   const g = previewGame(); g.ns.EVOLUTIONS[1] = [{ to: 2, level: 16 }];
-  g.ns.Game.tierOf = id => ({ key: id === 2 ? 'rare' : 'normal' }); g.ns.Game.buffMult = k => k === 'rare' ? 2 : 1;
+  g.ns.Game.tierOf = id => ({ key: id === 2 ? 'rare' : 'normal' });
+  g.ns.CONFIG.BUFF_BERRIES.razz = { family: 'rare', mult: 2 }; g.state.buffs.rare = { key: 'razz', until: Date.now() + 600000 };
   const r = g.run('encounterPreview()[0]');
   assert.deepEqual(Array.from(r.entries, e => e.id), [1, 2]);
   assert.ok(Math.abs(r.entries[0].p - 70 / 120) < 1e-12);
   assert.ok(Math.abs(r.entries[1].p - 50 / 120) < 1e-12);
+});
+test('preview: a habitat draw applies an active berry exactly once', () => {
+  const g = previewGame(); g.adv.nodes[0].habitat = 'test'; g.ns.HABITATS.test = { base: { 1: 1, 20: 1 } };
+  g.ns.Adventure.zonePool = () => [{ id: 20, w: 1, min: 5, max: 5, on: true }, { id: 1, w: 1, min: 5, max: 5, on: true }];
+  g.ns.Game.tierOf = id => ({ key: id === 20 ? 'rare' : 'normal' });
+  g.state.dex[1] = { regs: { unova: true } }; g.state.dex[20] = { regs: { unova: true } };
+  g.ns.CONFIG.BUFF_BERRIES.razz = { family: 'rare', mult: 3 }; g.state.buffs.rare = { key: 'razz', until: Date.now() + 600000 };
+  // Weights 1 and 3 of 4: a roll of .2 stays on 1 (a double boost would reach 20), .3 reaches 20 (no boost would stay on 1)
+  g.ns.Game.fixedRoll = () => .2; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
+  g.ns.Game.fixedRoll = () => .3; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 20);
+  delete g.state.buffs.rare; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
+});
+
+// Encounter shares under the berries the game has active. Species 1 and 3 are ordinary, 2 is rare; the fixture zonePool
+// gives every species of a node the same 10 share, which is what the game reports with no berry active.
+function buffGame() {
+  const g = previewGame();
+  let now = Date.now();
+  g.ns.Game.now = g.ns.Game.time = () => now;
+  g.ns.Game.tierOf = id => ({ key: id === 2 || id === 529 ? 'rare' : 'normal' });
+  Object.assign(g.ns.CONFIG.BUFF_BERRIES, { razz: { family: 'rare', mult: 3 }, nanab: { family: 'dex', mult: 2 } });
+  g.adv.nodes = [{ type: 'wild', name: 'Grass', species: [1, 2], lv: [20, 20] }];
+  for (const id of [1, 2, 3]) g.state.dex[id] = { regs: { unova: true } };
+  const eat = (family, key, ms = 600000, side) => { g.state.buffs[family] = { key, until: now + ms, ...(side ? { side } : {}) }; };
+  const shares = (ch = 0, node = 'ADV().nodes[0]') => Object.fromEntries(Array.from(g.run(`encounterPool(${node}, ${ch})`), e => [e.id, e.pct]));
+  return { ...g, eat, shares, at: t => { now = t; }, now: () => now };
+}
+const near = (actual, expected) => {
+  for (const [id, p] of Object.entries(expected)) assert.ok(Math.abs(actual[id] - p) < 1e-9, `${id}: ${actual[id]} != ${p}`);
+  assert.deepEqual(Object.keys(actual).sort(), Object.keys(expected).sort());
+};
+test('buffs: an active rare berry reweights the encounter shares until it runs out, without touching the save', () => {
+  const g = buffGame(), same = 'JSON.stringify(encounterPool(ADV().nodes[0], 0)) === JSON.stringify(NS.Adventure.zonePool(ADV().nodes[0], 0, true, null, true, true))';
+  near(g.shares(), { 1: 10, 2: 10 }); assert.equal(g.run(same), true);
+  g.eat('rare', 'razz');
+  const before = JSON.stringify(g.state);
+  near(g.shares(), { 1: 5, 2: 15 }); assert.equal(JSON.stringify(g.state), before);
+  // Entries that are off now keep the game's own conditions
+  const base = g.ns.Adventure.zonePool;
+  g.ns.Adventure.zonePool = (...args) => [...base(...args), { id: 7, on: false, pct: 0, when: ['rain'] }];
+  const off = g.run('encounterPool(ADV().nodes[0], 0).find(e => e.id === 7)');
+  assert.equal(off.on, false); assert.deepEqual(Array.from(off.when), ['rain']);
+  near(g.shares(), { 1: 5, 2: 15, 7: 0 });
+  g.ns.Adventure.zonePool = base;
+  g.at(g.now() + 599999); near(g.shares(), { 1: 5, 2: 15 });
+  g.at(g.now() + 2); near(g.shares(), { 1: 10, 2: 10 }); assert.equal(g.run(same), true);
+  // A buff naming no known berry does nothing
+  g.state.buffs.rare = { key: 'mystery', until: g.now() + 600000 }; near(g.shares(), { 1: 10, 2: 10 });
+});
+test('buffs: rare and Pokédex berries stack, and the shares are renormalized rather than multiplied', () => {
+  const g = buffGame(); g.adv.nodes[0].species = [1, 2, 3];
+  delete g.state.dex[2]; delete g.state.dex[3];
+  g.eat('rare', 'razz'); g.eat('dex', 'nanab');
+  // Weights 1, 3 × 2 and 2 of 9, over the same total share of 30
+  near(g.shares(), { 1: 30 / 9, 2: 20, 3: 60 / 9 });
+  // A registration elsewhere does not count; one in the destination's home Pokédex does
+  g.state.dex[3] = { regs: { kanto: true } }; near(g.shares(), { 1: 30 / 9, 2: 20, 3: 60 / 9 });
+  g.ns.Game.homeKey = reg => reg === 'unova' ? 'home' : reg;
+  g.state.dex[1] = { regs: { home: true } }; g.state.dex[3] = { regs: { home: true } };
+  near(g.shares(), { 1: 30 / 8, 2: 22.5, 3: 30 / 8 });
+  g.state.buffs = {}; near(g.shares(), { 1: 10, 2: 10, 3: 10 });
+});
+test('buffs: shares are those of the destination region, its split side and its own registrations', () => {
+  const g = buffGame(); g.adv.nodes[0].species = [1, 3];
+  g.ns.STORY.regionOf = ch => ({ key: ch === 2 ? 'johto' : 'unova', dex: [1, 649] });
+  delete g.state.dex[3]; g.state.dex[1] = { regs: { unova: true, johto: true } };
+  g.eat('dex', 'nanab');
+  near(g.shares(0), { 1: 20 / 3, 3: 40 / 3 });
+  g.state.dex[3] = { regs: { unova: true } };
+  near(g.shares(0), { 1: 10, 3: 10 });
+  near(g.shares(2), { 1: 20 / 3, 3: 40 / 3 });
+  // A berry eaten on the side the link leaves from does not follow you into the linked region
+  g.state.dex[3] = { regs: {} }; g.eat('dex', 'nanab', 600000, 'from'); g.state.link = { to: 'johto', side: 'from' };
+  near(g.shares(0), { 1: 20 / 3, 3: 40 / 3 });
+  near(g.shares(2), { 1: 10, 3: 10 });
+});
+test('buffs: source rates follow a berry within the same minute; phenomena and fixed encounters keep their own odds', () => {
+  const g = buffGame();
+  g.ns.STORY.CHAPTERS[0].steps = [{ kind: 'route', name: 'Grass', wild: 2, species: [1, 2] }, { kind: 'static', name: 'Gate', id: 143 }];
+  const exp = (id, ch = 0) => g.run(`spotIndex("unova").get(${id}).find(s => s.ch === ${ch}).exp`);
+  const all = () => [exp(1), exp(2), exp(143), exp(529, 1)].map(v => Math.round(v * 1e9) / 1e9);
+  const [, , fixed, phenom] = all();
+  assert.deepEqual(all().slice(0, 2), [20, 20]);
+  g.eat('rare', 'razz');
+  assert.deepEqual(all(), [10, 30, fixed, phenom]);
+  g.eat('dex', 'nanab'); assert.deepEqual(all(), [10, 30, fixed, phenom]);   // 143 and 529 are unregistered
+  g.at(g.now() + 600001); assert.deepEqual(all(), [20, 20, fixed, phenom]);
+  // Registering a species changes its Pokédex berry share at once
+  delete g.state.dex[2]; g.eat('dex', 'nanab');
+  assert.ok(Math.abs(exp(1) - 40 / 3) < 1e-9 && Math.abs(exp(2) - 80 / 3) < 1e-9);
+  g.catchMon(2, 'unova'); assert.deepEqual(all(), [20, 20, fixed, phenom]);
+  assert.deepEqual(g.calls, []);
 });
 test('preview: ongoing battle, roamer and static nodes do not consume another wild number', () => {
   const g = previewGame(), numbers = []; g.state.wildN = 9;
@@ -1074,6 +1259,114 @@ test('preview: unsupported adventures and broken inputs do not manufacture a pre
   const g = previewGame(); g.ns.Game.fixedRoll = () => { throw new Error('unavailable'); };
   const r = g.run('encounterPreview()[0]'); assert.equal(r.kind, 'unknown'); assert.deepEqual(Array.from(r.entries), []);
   g.adv.event = {}; assert.deepEqual(Array.from(g.run('encounterPreview()')), []);
+});
+
+// Wild shinies. Battle numbers run from 100; fixedRoll('wild', n) is under the rate only for the numbers in `shiny`.
+// This run (chapter 0) holds two wild nodes of species 1; chapter 2's daytime route gives 333, two wild Pokémon a run.
+// A draw is the node's first species, so where a number lands decides what it meets.
+function shinyGame({ wildN = 100, shiny = [101], stored = {} } = {}) {
+  const g = game({ stored: { 'cc-auto': 'false', 'cc-shinyAuto': 'true', 'cc-shinyPicks': '[333]', ...stored } });
+  const set = new Set(shiny), rolls = { wild: [], catch: [0.1, 0.1, 0.1, 0.1] };
+  g.state.wildN = wildN; g.state.trainer = { since: 1, id: 7 };
+  Object.assign(g.ns.CONFIG, { SHINY_RATE: 0.01, CAPTURE_MAX: 0.6, CAPTURE_BONUS: 0.6, LEGENDARY_CAPTURE_RATE: 3 });
+  Object.assign(g.ns.Game, {
+    shinyRate: () => 0.01, capFor: () => 0, isLegend: () => false, PREVO: {},
+    DEX: { 1: { captureRate: 255, types: ['grass'] }, 333: { captureRate: 45, types: ['normal'] } },
+    fixedRoll: (key, n, slot) => key === 'wild' ? (rolls.wild.push(n), set.has(n) ? 0.001 : 0.9) : key === 'wildcatch' ? rolls.catch[slot] : 0.4,
+  });
+  g.adv.nodes = [1, 1].map(id => ({ type: 'wild', name: 'Cave', bg: 'cave', species: [id] }));
+  g.run('previewWild = (node) => ({ kind: "guess", level: 5, entries: [{ id: node.species?.[0] ?? 1, p: 1 }] })');
+  return { ...g, set, rolls };
+}
+test('shiny: a scan holds until the save passes the shiny it found, and starts over for another trainer', () => {
+  const g = shinyGame({ shiny: [105, 130] }), next = () => g.run('nextShiny(wildNext(), shinyRate("unova"))');
+  assert.equal(next(), 105); assert.deepEqual(g.rolls.wild, [100, 101, 102, 103, 104, 105]);
+  g.state.wildN = 104; assert.equal(next(), 105); assert.equal(g.rolls.wild.length, 6);
+  g.state.wildN = 106; assert.equal(next(), 130); assert.equal(g.rolls.wild.length, 6 + 25);
+  g.state.trainer = { since: 1, id: 8 }; assert.equal(next(), 130); assert.equal(g.rolls.wild.length, 6 + 25 + 25);
+});
+test('shiny: the active shiny berry decides the number, and a wild battle on now hands its number back', () => {
+  const g = shinyGame({ shiny: [] });
+  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? ({ 103: 0.015, 110: 0.005 })[n] ?? 0.9 : 0.4);
+  g.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
+  let f = g.run('shinyForecast()');
+  assert.deepEqual([f.now, f.plain, f.ifBerry, f.active], [110, 110, 103, null]);
+  g.state.buffs.shiny = { key: 'starf', until: Date.now() + 600000 };
+  f = g.run('shinyForecast()');
+  assert.deepEqual([f.now, f.plain, f.ifBerry, f.active], [103, 110, null, 'starf']);
+  g.adv.battle = { kind: 'wild', wk: 99, enemies: [{ id: 1, level: 5 }] };
+  assert.equal(g.run('wildAfterMove()'), 99);
+  g.state.wildN = 101; assert.equal(g.run('wildAfterMove()'), 101);
+});
+test('shiny landing: moves where a fresh run puts the shiny on a target, after a bounded wait', () => {
+  const g = shinyGame();
+  g.run('tick()');
+  assert.equal(g.timers.size, 1); assert.match(g.frames.at(-1), /重开到/);
+  const delay = [...g.timers.values()][0].ms; assert.ok(delay >= 1500 && delay <= 4000);
+  g.fire(); assert.deepEqual(g.calls, [['go', 2]]); assert.equal(g.run('landRun.moves'), 1);
+});
+test('shiny landing: holds a run that already puts the shiny on a target; the chapter replay waits until it passes', () => {
+  const g = shinyGame({ stored: { 'cc-auto': 'true' } });
+  g.adv.nodes[1].species = [333];
+  g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：333/);
+  g.state.wildN = 102; g.adv.node = 2; g.run('tick()');
+  assert.equal(g.timers.size, 1); g.fire(); assert.deepEqual(g.calls, [['restart', 0]]);
+});
+test('shiny landing: a shiny met on another species is met again where a fresh run gives a target; a target is left to the game', () => {
+  const g = shinyGame({ wildN: 101, shiny: [100] });
+  g.adv.battle = { kind: 'wild', wk: 100, enemies: [{ id: 1, level: 5, shiny: true }] };
+  g.run('tick()'); assert.match(g.frames.at(-1), /这只异色是1，不是目标/);
+  g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+  const h = shinyGame({ wildN: 101, shiny: [100] });
+  h.adv.battle = { kind: 'wild', wk: 100, enemies: [{ id: 333, level: 5, shiny: true }] };
+  h.run('tick()'); assert.equal(h.timers.size, 0); assert.match(h.frames.at(-1), /异色333出现了/);
+});
+test('shiny landing: a move is dropped when its shiny passes, the targets go or the destination stops giving one', () => {
+  for (const change of [
+    g => { g.state.wildN = 102; },
+    g => { g.run('shinyPicks.clear()'); },
+    g => { g.phase('night'); },
+  ]) {
+    const g = shinyGame(); g.run('tick()'); change(g); g.fire(); assert.deepEqual(g.calls, []);
+  }
+});
+test("shiny landing: the battle's own shake rolls decide the one ball, so a target it misses is never steered to", () => {
+  const g = shinyGame();
+  g.rolls.catch = [0.2, 0.9, 0.3, 0.1];
+  assert.ok(Math.abs(g.run('catchNeed(101)') - 0.9 ** 4) < 1e-12);
+  g.ns.Game.DEX[333].captureRate = 255;
+  assert.equal(g.run('catchChance(333, 1)'), 0.6); assert.ok(Math.abs(g.run('catchChance(333, 1.5)') - 0.9) < 1e-12);
+  g.ns.CONFIG.BUFF_BERRIES['golden-razz'] = { family: 'capture', mult: 1.5 };
+  const o = g.run('landOdds({ type: "wild", species: [333] }, 2, 101)');
+  assert.deepEqual([o.p, o.hits[0].ok, o.hits[0].berry], [0, false, 'golden-razz']);
+  assert.equal(g.run('landOdds({ type: "wild", species: [333], veil: ["normal"] }, 2, 101).hits.length'), 0);
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /出不了抓得到的目标/);
+  g.state.buffs.capture = { key: 'golden-razz', until: Date.now() + 600000 };
+  g.run('tick()'); assert.equal(g.timers.size, 1);
+});
+test('shiny landing: a shiny too far ahead is only named, capture off holds back, ten misses give a number up', () => {
+  const far = shinyGame({ shiny: [141] }); far.run('tick()');
+  assert.equal(far.timers.size, 0); assert.match(far.frames.at(-1), /第 141 场是异色，还要 41 场/);
+  const off = shinyGame(); off.adv.capture.on = false; off.run('tick()');
+  assert.equal(off.timers.size, 0); assert.match(off.frames.at(-1), /自动捕捉没开/);
+  const g = shinyGame();
+  for (let i = 0; i < 10; i++) { g.run('tick()'); g.fire(); }
+  assert.deepEqual(g.calls.slice(0, 2), [['go', 2], ['restart', 2]]); assert.equal(g.calls.length, 10);
+  g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /已重开 10 次/);
+});
+test('shiny landing: a target caught with the planned shiny leaves the targets, even with no shiny after it', () => {
+  const g = shinyGame(); g.adv.nodes[1].species = [333];
+  g.run('tick()');
+  g.state.mons.push({ id: 333, shiny: true, wk: 101 }); g.state.wildN = 102; g.adv.node = 2;
+  g.run('tick()');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyPicks')), []); assert.match(g.run('notice'), /抓到了异色333/);
+  assert.equal(g.timers.size, 0);
+});
+test('shiny landing: a server tool warning during the wait stops it with the other modes', () => {
+  const g = shinyGame(); g.run('tick()'); assert.equal(g.timers.size, 1);
+  g.values.set('seal-pc-off', new Date().toISOString()); g.fire();
+  assert.deepEqual(g.calls, []); assert.equal(g.values.has('cc-shinyAuto'), false); assert.equal(g.run('shinyAuto'), false);
 });
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -1185,4 +1478,290 @@ test('names: language files are fetched only from the game origin, even when cac
     assert.equal(fetched.length, fetches);
     assert.equal(vm.runInContext('rawName(25)', ctx), fetches ? 'Pikachu' : '#25');
   }
+});
+
+// ---------- Game Corner ----------
+// Reel stops (by reel) for three middle-line outcomes; worked out by hand from the reel strips:
+// lose shows no line or pair on any tier, seven and bar pay their middle line only
+const SLOT_STOPS = { lose: [2, 5, 0], seven: [9, 1, 0], bar: [4, 8, 5], topBerries: [1, 4, 0] };
+function slotGame(plans) {
+  const g = game();
+  g.state.casino = { n: { sq: { '50x3': 7 } } };
+  g.rolls = [];
+  g.ns.Game.fixedRoll = (key, n, slot = 0) => {
+    g.rolls.push([key, n, slot]);
+    const [seq, i] = String(n).split(':');
+    return (SLOT_STOPS[plans[seq]?.[+i] || 'lose'][slot] + 0.5) / 20;
+  };
+  return g;
+}
+test('slots: a bet and line count reads its own count and sequence; jackpots count from the next spin', () => {
+  const g = slotGame({ '50x3': { 9: 'bar', 11: 'seven' } });
+  const before = JSON.stringify(g.state);
+  const f = g.run('slotForecast("50x3")');
+  assert.equal(f.from, 7);
+  assert.deepEqual({ ...f.bar }, { at: 3, pts: 66 });
+  assert.deepEqual({ ...f.seven }, { at: 5, pts: 286 });   // every spin up to the 777 pays: 66 + 220
+  assert.deepEqual(Array.from(f.spins, (s) => s.pts), [0, 0, 66, 0, 220, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(g.rolls.slice(0, 3), [['slot', '50x3:7', 0], ['slot', '50x3:7', 1], ['slot', '50x3:7', 2]]);
+  assert.ok(g.rolls.every(([key, n]) => key === 'slot' && /^50x3:\d+$/.test(n)));
+  // Kept until the count moves; then it starts from the new count
+  const n = g.rolls.length;
+  g.run('slotForecast("50x3")');
+  assert.equal(g.rolls.length, n);
+  g.state.casino.n.sq['50x3'] = 10;
+  const later = g.run('slotForecast("50x3")');
+  assert.deepEqual({ ...later.seven }, { at: 2, pts: 220 });
+  assert.equal(later.bar, null);   // none within the scan bound
+  // Another bet or line count has its own count, from 0 when the save has none
+  assert.equal(g.run('slotForecast("50x2").from'), 0);
+  assert.equal(JSON.stringify(g.state), before.replace('"50x3":7', '"50x3":10'));
+});
+test('slots: a tier plays the first 1, 3 or 5 lines and pays berry pairs on the first two reels', () => {
+  const g = slotGame({ '1x1': { 0: 'topBerries' }, '1x2': { 0: 'topBerries' }, '1x3': { 0: 'topBerries' } });
+  assert.deepEqual(['1x1', '1x2', '1x3'].map((k) => g.run(`slotSpin("${k}", 0).pts`)), [0, 2, 2]);
+  // The game's own average: every stop combination on 1, 3 and 5 lines
+  assert.deepEqual([1, 2, 3].map((k) => +g.run(`slotEV(${k})`).toFixed(4)), [0.4621, 1.3864, 2.3106]);
+});
+test('pachinko: box prizes follow the box count, the shop\'s stones and its largest candy', () => {
+  const g = game();
+  g.state.casino = { shotN: 246, n: { mys: 46 } };
+  g.ns.CONFIG.EXP_CANDIES = { 'exp-candy-s': {}, 'exp-candy-m': {}, 'exp-candy-xl': {}, 'exp-candy-big': {} };
+  let xl = false;
+  g.ns.Game.shopStones = () => ['fire-stone', 'water-stone'];
+  g.ns.Game.shopUnlocked = ({ id }) => id === 'exp-candy-s' || id === 'exp-candy-m' || (xl && id === 'exp-candy-xl');
+  const table = { 46: 0.10, 47: 0.95, 48: 0.80, 49: 0.958, 50: 0.99, 51: 0.97 };
+  const rolls = [];
+  g.ns.Game.fixedRoll = (key, n, slot = 0) => { rolls.push([key, n, slot]); return slot ? 0.6 : table[n] ?? 0.30; };
+  const before = JSON.stringify(g.state);
+  let f = g.run('pachiForecast()');
+  assert.equal(f.shots, 246); assert.equal(f.boxes, 46);
+  assert.deepEqual(Array.from(f.next.slice(0, 6), (b) => ({ ...b })), [
+    { at: 1, id: 'exp-candy-s', stone: false, top: false },
+    { at: 2, id: 'rare-candy', stone: false, top: true },
+    { at: 3, id: 'water-stone', stone: true, top: false },
+    { at: 4, id: 'exp-candy-m', stone: false, top: false },   // an XL candy the shop does not sell yet comes as M
+    { at: 5, id: 'belue-berry', stone: false, top: true },
+    { at: 6, id: 'starf-berry', stone: false, top: true },
+  ]);
+  assert.equal(f.next.length, 30); assert.equal(f.next[6].id, 'berry-oran');
+  assert.deepEqual(Array.from(f.top, (b) => [b.at, b.id]), [[2, 'rare-candy'], [5, 'belue-berry'], [6, 'starf-berry']]);
+  assert.ok(rolls.every(([key, n, slot]) => key === 'mys' && n >= 46 && (slot === 0 || n === 48)));
+  const n = rolls.length;
+  g.run('pachiForecast()');
+  assert.equal(rolls.length, n);
+  xl = true;   // the shop starts selling XL candies
+  assert.deepEqual({ ...g.run('pachiForecast()').next[3] }, { at: 4, id: 'exp-candy-xl', stone: false, top: true });
+  g.state.casino.n.mys = 47;
+  f = g.run('pachiForecast()');
+  assert.equal(f.next[0].id, 'rare-candy');
+  assert.equal(JSON.stringify(g.state), before.replace('"mys":46', '"mys":47'));
+});
+
+// ---------- Eggs ----------
+// The game's fixedRoll(key, n, slot): its cyrb53-style hash of `${since}:${id}|${key}|${n}|${slot}`, in [0, 1)
+function eggHash01(str) {
+  const SEED = [24348, 41597, 15337, 49222];
+  let a = 1779033703 ^ ((SEED[0] << 16) | SEED[1]), b = 3144134277 ^ ((SEED[2] << 16) | SEED[3]);
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)) / 9007199254740992;
+}
+function eggGame(mons, { linked = false, patch = () => {}, stored = {} } = {}) {
+  const g = game({ stored: { ...stored, ...(linked ? { 'pokecatch-cloud-user': 'test' } : {}) } });
+  // baseId lives in the names section, outside the evaluated slice; a global property never shadows a real binding
+  g.run('globalThis.baseId ??= (id) => (id >= 10000 ? Math.floor(id / 100) : id)');
+  Object.assign(g.state, { trainer: { since: 1, id: 2 }, pension: { mons: mons.map((mon) => ({ mon })), laid: 5, bx: 1 } });
+  patch(g.state);
+  g.rolls = [];
+  g.ns.Game.fixedRoll = (key, n, slot = 0) => { g.rolls.push([key, n, slot]); return eggHash01(`${g.state.trainer?.since}:${g.state.trainer?.id}|${key}|${n}|${slot}`); };
+  return g;
+}
+const eggSaveText = (g) => JSON.stringify(g.state);
+test('eggs: rolls come from fixedRoll("egg", k, slot) on the live save', () => {
+  const g = eggGame([{ id: 132 }, { id: 6 }]);
+  g.run('var eggSt = eggRead()');
+  assert.equal(g.run('eggSt.roll(9, 1)'), eggHash01('1:2|egg|9|1'));
+  assert.equal(g.run('eggSt.roll(9)'), eggHash01('1:2|egg|9|0'));
+  assert.deepEqual(g.rolls, [['egg', 9, 1], ['egg', 9, 0]]);
+  g.state.pension.laid = 7;
+  assert.equal(g.run('eggRead().next'), 7);
+});
+test('eggs: only the first saved Ditto is the breeder; a second Ditto can lay Ditto eggs', () => {
+  const g = eggGame([{ id: 132, uid: 'first' }, { id: 132, uid: 'second', shiny: true }]);
+  assert.deepEqual(Array.from(g.run('eggRead().parents'), (m) => m.uid), ['second']);
+  assert.equal(g.run('eggSpeciesOf(eggRead(), eggParentAt(eggRead(), 5).id)'), 132);
+  g.run('var eggSt = eggRead(); eggSt.roll = (k, slot) => slot ? 0 : .1');
+  assert.equal(g.run('eggWillBeShiny(eggSt, 5)'), true);    // shiny parent 1/16, berry x2 on the next egg
+  assert.equal(g.run('eggWillBeShiny(eggSt, 6)'), false);
+});
+test('eggs: saved order changes which Ditto contributes the shiny parent rate', () => {
+  const g = eggGame([{ id: 132, uid: 'shiny', shiny: true }, { id: 132, uid: 'plain' }, { id: 6, uid: 'charizard' }]);
+  assert.deepEqual(Array.from(g.run('eggRead().parents'), (m) => m.uid), ['plain', 'charizard']);
+  g.run('var eggSt = eggRead(); eggSt.roll = (k, slot) => slot ? 0 : .01');
+  assert.equal(g.run('eggWillBeShiny(eggSt, 5)'), false);
+});
+test('eggs: a lone Ditto, noEgg and prohibited species cannot become a parent', () => {
+  const g = eggGame([{ id: 132, uid: 'first' }, { id: 132, uid: 'blocked', noEgg: true }, { id: 137, uid: 'porygon' }]);
+  assert.deepEqual(Array.from(g.run('eggRead().parents')), []);
+  const v = g.run('eggView()');
+  assert.equal(v.noParent, true); assert.equal(v.nextEgg, null); assert.equal(v.nextShiny, null);
+  assert.equal(v.upcoming.length, 0);
+});
+test('eggs: quest parents require the saved quest reward, not dex ownership or shiny status', () => {
+  for (const gifts of [undefined, {}, { spiritomb: 0, 'rotom-tv': 0 }]) {
+    const g = eggGame([{ id: 132 }, { id: 442, shiny: true }, { id: 479, shiny: true }], { patch: (s) => { s.adv.gifts = gifts; s.dex = { 442: 1, 479: 1 }; } });
+    assert.deepEqual(Array.from(g.run('eggRead().parents')), []);
+  }
+  for (const shiny of [false, true]) {
+    const g = eggGame([{ id: 132 }, { id: 442, shiny }, { id: 479, shiny }], { patch: (s) => { s.adv.gifts = { spiritomb: 1, 'rotom-tv': 1 }; } });
+    assert.deepEqual(Array.from(g.run('eggRead().parents'), (m) => m.id), [442, 479]);
+  }
+});
+test('eggs: each Rotom appliance needs its own quest and the base Rotom quest, and keeps its egg form', () => {
+  for (const [i, quest] of ['rotom-heat', 'rotom-wash', 'rotom-frost', 'rotom-fan', 'rotom-mow'].entries()) {
+    const id = 47901 + i;
+    for (const gifts of [{}, { [quest]: 1 }, { 'rotom-tv': 1 }, { 'rotom-tv': 1, [quest]: 1 }]) {
+      const g = eggGame([{ id: 132 }, { id, shiny: true }], { patch: (s) => { s.adv.gifts = gifts; } });
+      assert.equal(g.run('eggRead().parents.length'), gifts[quest] && gifts['rotom-tv'] ? 1 : 0);
+      assert.equal(g.run(`eggSpeciesOf(eggRead(), ${id})`), id);
+    }
+  }
+});
+test('eggs: quest completion never overrides an individual noEgg or unrelated species restrictions', () => {
+  const g = eggGame([{ id: 132 }, { id: 442, noEgg: true }, { id: 47901, noEgg: true }, ...[137, 233, 474, 556, 150].map((id) => ({ id }))],
+    { patch: (s) => { s.adv.gifts = { spiritomb: 1, 'rotom-tv': 1, 'rotom-heat': 1 }; } });
+  assert.deepEqual(Array.from(g.run('eggRead().parents')), []);
+});
+test('eggs: form eggs, LAYS and pre-evolutions follow the regions the trainer has opened', () => {
+  const g = eggGame([{ id: 132 }]);
+  g.run('var eggSt = eggRead()');
+  assert.equal(g.run('eggSpeciesOf(eggSt, 41302)'), 41202);   // Wormadam form lays its Burmy form
+  assert.equal(g.run('eggSpeciesOf(eggSt, 58602)'), 58502);
+  assert.equal(g.run('eggSpeciesOf(eggSt, 490)'), 489);       // Manaphy lays Phione
+  assert.equal(g.run('eggSpeciesOf(eggSt, 26)'), 25);         // Pichu (Johto) is not open yet
+  g.state.travel = { to: ['johto'] };
+  assert.equal(g.run('eggSpeciesOf(eggRead(), 26)'), 172);
+  assert.equal(g.run('eggCanLay({ id: 150 }, null, {})'), false);
+  assert.equal(g.run('eggCanLay({ id: 490 }, null, {})'), true);
+});
+test('eggs: berry charges double the rate only for the next bx eggs', () => {
+  const g = eggGame([{ id: 132 }, { id: 6 }], { patch: (s) => { s.pension.bx = 2; } });
+  g.run('var eggSt = eggRead(); eggSt.roll = (k, slot) => slot ? 0 : 1.5 / 512');
+  assert.deepEqual([5, 6, 7].map((k) => g.run(`eggWillBeShiny(eggSt, ${k})`)), [true, true, false]);
+  assert.equal(g.run('eggRateOf(2, 1)'), 1 / 8);
+  assert.equal(g.run('eggRateOf(1, 0)'), 0.1);
+  assert.equal(g.run('eggRateOf(0, 0)'), 1 / 512);
+});
+test('eggs: new quest parents change future parent slots and rates, not laid eggs or samples, and the save is untouched', () => {
+  const g = eggGame([{ id: 132 }, { id: 6 }, { id: 442, shiny: true }], { linked: true, patch: (s) => {
+    s.adv.gifts = { spiritomb: 1 };
+    s.mons = [{ uid: 'hatched', id: 442, ek: 5, esp: 2, ebx: 1, es: 0, shiny: true }];
+  } });
+  const before = eggSaveText(g);
+  g.run('var eggSt = eggRead(); eggSt.roll = (k, slot) => slot ? .75 : .1');
+  assert.deepEqual(Array.from(g.run('eggSt.parents'), (m) => m.id), [6, 442]);
+  assert.equal(g.run('eggParentAt(eggSt, 5).id'), 442);
+  assert.equal(g.run('eggWillBeShiny(eggSt, 5)'), true);
+  assert.equal(g.run('eggWillBeShiny(eggSt, 6)'), false);
+  assert.equal(g.run('eggFormulaShiny(eggSt, { k: 5 })'), false);
+  assert.equal(g.run('eggResult(eggSt, { k: 5, sp: 2, bx: 1 })'), null);
+  assert.equal(g.run('eggResult(eggSt, { k: 5, sp: 2, bx: 1, so: 0 })'), false);
+  assert.equal(g.run('eggCheckSamples(eggSt).diff.length'), 0);
+  assert.equal(g.run('eggCheckSamples(eggSt).n'), 1);
+  g.run('eggView()');
+  assert.equal(eggSaveText(g), before);
+});
+test('eggs: server results override local predictions and linked unsettled eggs stay unknown', () => {
+  const g = eggGame([{ id: 132 }, { id: 132, shiny: true }], { linked: true });
+  g.run('var eggSt = eggRead(); eggSt.roll = () => 0');
+  assert.equal(g.run('eggResult(eggSt, { k: 5 })'), null);
+  assert.equal(g.run('eggResult(eggSt, { k: 5, so: 0 })'), false);
+  assert.equal(g.run('eggResult(eggSt, { k: 5, so: 1 })'), true);
+  assert.equal(g.run('eggResult(eggSt, { k: 5, shiny: true })'), true);
+  // Unlinked, the formula settles a numbered egg; an unnumbered one rolls on a hash the game does not expose
+  const u = eggGame([{ id: 132 }, { id: 6 }]);
+  u.run('var eggSt = eggRead(); eggSt.roll = () => 0');
+  assert.equal(u.run('eggResult(eggSt, { k: 5 })'), true);
+  assert.equal(u.run('eggResult(eggSt, { uid: "old" })'), null);
+});
+test('eggs: malformed save entries are dropped before they reach the tab or its loops', () => {
+  const g = eggGame([{ id: '6" onerror="x' }, { id: 6, uid: 'ok' }, null], { patch: (s) => {
+    s.pension.eggs = [{ id: '1" onerror="x', k: 1 }, { id: 25, k: '<img src=x onerror=alert(1)>', hatchAt: 'x' }, null];
+    s.pension.laid = 2 ** 60;
+    s.pension.bx = 'lots';
+    s.stats = { hatched: 4 };
+    Object.assign(s, { travel: { to: 5 }, link: { to: '__proto__' }, mons: 'x', under: { slots: {} }, mktOut: 7 });
+  } });
+  g.run('var eggSt = eggRead()');
+  assert.deepEqual(Array.from(g.run('eggSt.eggs'), (e) => e.id), [25]);
+  assert.deepEqual(Array.from(g.run('eggSt.parents'), (m) => m.uid), ['ok']);
+  assert.equal(g.run('eggSt.next'), 7);   // hatched plus every saved egg entry, as the game counts them
+  assert.equal(g.run('eggSt.isOpen(25)'), true);
+  assert.doesNotThrow(() => g.run('eggCheckSamples(eggSt)'));
+  assert.equal(g.run(`eggFindNext(eggSt, () => false, 1, ${Number.MAX_SAFE_INTEGER - 5}, 100).length`), 0);
+  const v = g.run('eggView()');
+  assert.deepEqual(JSON.parse(JSON.stringify(v.incubator)), [{ k: null, id: 25, left: 0, ready: true, pct: 100, shiny: null, guess: null }]);
+  assert.equal(v.charges, 0); assert.equal(v.hatched, 4); assert.equal(v.next, 7);
+});
+test('eggs: no save gives null; the next-shiny search stops at its bound', () => {
+  const g = eggGame([{ id: 132 }, { id: 6 }]);
+  g.ns.Game.fixedRoll = (key, n, slot = 0) => (slot ? 0 : 0.99);
+  const v = g.run('eggView()');
+  assert.equal(v.nextEgg.shiny, false); assert.equal(v.nextShiny, false);
+  assert.equal(v.upcoming.length, 20); assert.ok(v.upcoming.every((e) => e.parent === 6 && e.species === 4 && e.shiny === false));
+  g.ns.Game.S = null;
+  assert.equal(g.run('eggView()'), null);
+});
+test('eggs: the view lists the incubator, the next egg, the next shiny and the next 20', () => {
+  const now = Date.now();
+  const g = eggGame([{ id: 132 }, { id: 6, shiny: true }], { patch: (s) => {
+    s.pension.eggs = [{ id: 4, k: 3, laidAt: now - 1800e3, hatchAt: now + 1800e3 }, { id: 4, k: 4, so: 1, laidAt: now - 7200e3, hatchAt: now - 1 }];
+  } });
+  // A parent roll of 0 picks the only parent, Charizard; egg 8 is the first one under the shiny-parent rate
+  g.ns.Game.fixedRoll = (key, n, slot = 0) => (slot ? 0 : n === 8 ? 0.01 : 0.5);
+  const v = g.run('eggView()');
+  assert.equal(v.linked, false); assert.equal(v.predOff, false); assert.equal(v.charges, 1);
+  const [a, b] = v.incubator;
+  assert.equal(a.ready, false); assert.ok(Math.abs(a.pct - 50) <= 1); assert.equal(a.shiny, false);
+  assert.equal(b.ready, true); assert.equal(b.shiny, true);
+  assert.deepEqual({ ...v.nextEgg }, { k: 5, parent: 6, parentShiny: true, species: 4, shiny: false });
+  assert.deepEqual({ ...v.nextShiny }, { k: 8, parent: 6, parentShiny: true, species: 4, toGo: 4 });
+  assert.deepEqual(Array.from(v.upcoming, (e) => e.k), Array.from({ length: 20 }, (_, i) => 5 + i));
+  assert.deepEqual(Array.from(v.upcoming.filter((e) => e.shiny), (e) => e.k), [8]);
+});
+test('eggs: a linked account guesses until the server disagrees, then turns predictions off', () => {
+  const now = Date.now();
+  const g = eggGame([{ id: 132 }, { id: 6, shiny: true }], { linked: true, patch: (s) => {
+    s.pension.eggs = [{ id: 4, k: 3, sp: 2, laidAt: now, hatchAt: now + 60e3 }];
+  } });
+  g.ns.Game.fixedRoll = (key, n, slot = 0) => (slot ? 0 : 0.01);
+  let v = g.run('eggView()');
+  assert.equal(v.linked, true); assert.equal(v.predOff, false);
+  assert.equal(v.incubator[0].shiny, null); assert.equal(v.incubator[0].guess, true);
+  assert.equal(v.nextEgg.shiny, true); assert.equal(v.nextShiny.k, 6);
+  g.state.mons.push({ uid: 'm1', id: 4, ek: 2, esp: 2, ebx: 0, es: 0, shiny: false });   // formula said shiny, server said no
+  v = g.run('eggView()');
+  assert.equal(v.predOff, true); assert.equal(v.nextShiny, null);
+  assert.equal(v.incubator[0].guess, null); assert.equal(v.nextEgg.shiny, null);
+  assert.ok(v.upcoming.every((e) => e.shiny === null));
+  assert.deepEqual({ ...v.record, mismatches: Array.from(v.record.mismatches, (r) => ({ ...r, at: 0 })) },
+    { n: 1, matches: 0, predShiny: 1, shiny: 0, local: 0, localOk: 0, mismatches: [{ k: 2, id: 4, p: true, s: false, at: 0 }] });
+});
+test('eggs: Egg Stargazing check records carry over; one cap, other trainers go first, malformed rows dropped', () => {
+  const by = { 'other:1': {}, '1:2': { bad: { k: '<img>', id: 25, at: 1 } } };
+  for (let i = 0; i < 4990; i++) by['other:1']['o' + i] = { k: i, id: 25, g: 0, p: 0, s: 0, at: i };
+  for (let i = 0; i < 20; i++) by['1:2']['m' + i] = { k: i, id: 25, g: 0, p: i < 5 ? 1 : 0, s: 0, at: 10000 + i };
+  const g = eggGame([{ id: 6 }], { linked: true, patch: (s) => { s.mons = [{ id: 6, uid: 'new', ek: 9, es: 1, esp: 0 }]; },
+    stored: { 'eggq-check': JSON.stringify({ v: 1, by }) } });
+  const v = g.run('eggView()');
+  assert.equal(v.record.n, 21); assert.equal(v.record.mismatches.length, 5); assert.equal(v.predOff, true);
+  const log = JSON.parse(g.values.get('eggq-check'));
+  assert.equal(log.v, 1);
+  assert.equal(Object.keys(log.by['other:1']).length, 4979);
+  assert.equal(Object.keys(log.by['1:2']).length, 21);
+  assert.equal(log.by['1:2'].bad, undefined);
+  assert.equal(log.by['other:1'].o0, undefined); assert.ok(log.by['other:1'].o11);
+  assert.deepEqual(Object.keys(log.by['1:2'].new), ['k', 'id', 'g', 'p', 's', 'at']);
 });

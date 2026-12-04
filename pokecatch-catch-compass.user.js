@@ -1,10 +1,10 @@
 // ==UserScript==
-// @name         Catch Compass
-// @name:zh-CN   按图索骥
+// @name         PokeCatch Tools
+// @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      2.11.1
-// @description  Poke'Catch: see what each chapter lets you catch right now, keep a priority queue of Pokémon to hunt (fixed encounters and legend zones included), and let it travel between chapters and regions, replay and head back to the newest chapter on its own; or replay a chapter for its item steps.
-// @description:zh-CN  Poke'Catch：显示本章当前能抓的宝可梦；把想抓的宝可梦排成队列（定点和传说区域也行），按顺序自动去能抓的地图（可跨地区）、过了目标就重玩，抓完回最新地图推图；也可拿完本章道具点就重玩。
+// @version      3.0.0
+// @description  Poke'Catch toolbox: what each chapter lets you catch now, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and pachinko box prizes ahead.
+// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台箱子奖品预测。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -40,7 +40,7 @@
   };
   const verified = (url, script) => window.BUILD === BUILD &&
     (url.href === MAIN || (script && url.href === MAIN + '?r=' + BUILD));
-  const warn = () => console.warn('[Catch Compass / 按图索骥] 已停用：游戏构建未验证、加载超时或脚本启动过晚。请更新插件并刷新。Disabled: unverified game build, load timeout or late injection. Update the userscript and reload.');
+  const warn = () => console.warn('[PokeCatch Tools / PokeCatch 工具箱] 已停用：游戏构建未验证、加载超时或脚本启动过晚。请更新插件并刷新。Disabled: unverified game build, load timeout or late injection. Update the userscript and reload.');
   if ([...document.scripts].some(mainURL)) { warn(); return; }
 
   let settled = false;
@@ -93,6 +93,9 @@
   'use strict';
   if (window.__catchCompass) return;
   window.__catchCompass = true;
+  // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
+  window.__pcTools = '3.0.0';
+  window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
 
@@ -122,13 +125,13 @@
   // ---------- Text ----------
   const TEXT = {
     zh: {
-      title: '按图索骥', tabChapter: '本章', tabQueue: '队列', tabDex: '补图鉴',
+      title: 'PokeCatch 工具箱', tabChapter: '本章', tabQueue: '队列', tabDex: '图鉴', tabShiny: '异色', tabEgg: '孵蛋', tabSlots: '游戏城',
       step: (a, b) => `第 ${a}/${b} 步`, indoor: '室内', clear: '无特殊天气',
-      now: '本章现在能抓', other: '换时间或天气才有', route: '本轮路线',
-      clearPicks: '清空', uncaught: '未收录', pickHint: '点宝可梦设为目标，再点一次取消',
+      other: '换时间或天气才有',
+      uncaught: '未收录',
       last: (s, n) => `目标最后在第 ${s} 步，还剩 ${n} 步`, lastHere: '这一步是最后的目标',
-      noneAhead: '后面没有目标了', noneChapter: '这个时间和天气下本章没有目标', noPicks: '点上面的宝可梦设为目标',
-      auto: '过了目标自动重玩本章', extra: '目标之后再打', extraUnit: '步',
+      noneAhead: '后面没有目标了', noneChapter: '这个时间和天气下本章没有目标', noPicks: '点下面的宝可梦设为目标',
+      auto: '过了目标自动重玩本章', extra: '目标或道具点之后再打', extraUnit: '步',
       willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
       special: '活动、联盟、塔和传说区域里不计算',
       loading: '等游戏加载…', noHook: '没接上游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
@@ -142,38 +145,40 @@
       types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆' },
       qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
       qEmpty: '在图鉴里点「加入队列」，或在上面搜索', qClearDone: '清掉已抓到的',
-      qSort: '按地点排序', qSortTip: '当前地区优先，同地区、同章节的目标排在一起；只排这一次，仍可拖动调整',
+      qSort: '按地点排序', qSortTip: '当前地区优先，同一章节排在一起',
       qSorted: '已按捕捉地点分组，已完成的放在末尾；仍可拖动调整',
-      qLower: (n) => `进化型改抓低阶（${n}）`, qLowerTip: '把队列里能由低阶进化得到的形态换成低阶，规则同补图鉴页；已在队列的低阶不重复加入',
+      qLower: (n) => `进化型改抓低阶（${n}）`, qLowerTip: '能由低阶升级进化得到的，改抓低阶',
       qLowered: (n) => `已把 ${n} 个进化型换成低阶；进化由你自己来`,
       qDone: '已抓到', qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
       qNeed: (w, c) => `要 ${w} · ${c}`, qNeedAt: (w, c, at) => `要 ${w} · ${c} · 预计 ${at} 起`, qNotSoon: '24 小时内条件都不满足',
       qNowhere: '已解锁的地图里抓不到', qRegionLocked: (r) => `还没到过${r}，到了以后才会去抓`, tomorrow: '明天',
-      qRate: (n) => `约每 ${n} 场战斗遇到一次`,
+      qRate: (n, b) => `约每 ${n} 场战斗遇到一次${b ? '（含果子加成）' : ''}`,
       qHunting: (n, c) => `正在抓${n} · ${c}`, qWaitFront: (n) => `推图中，这一轮打完再去抓${n}`,
       qIdle: '队列里暂时没有能抓的，推最新章节中', qIdleNext: (n, at) => `队列里暂时没有能抓的，推最新章节中；${n}预计 ${at} 起能抓`, qAllDone: '队列都抓完了，推最新章节中',
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
-      qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`, queueOn: '队列模式开着，本章的自动重玩由队列接管',
+      qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`,
       dexAdd: '＋ 加入队列', dexAddBase: '＋ 加入低阶', dexIn: '✓ 已在队列', drag: '拖动排序',
-      dexScope: '图鉴范围', dexCurrent: '当前地区图鉴', dexOpen: '已开放地区图鉴', dexFilter: '缺失类型',
-      dexMissing: '全部缺失', dexLost: '曾有现缺', dexNever: '从未收录', dexHeld: '当前已拥有',
-      dexSummary: (n, k, e) => `缺 ${n} 种 · ${k} 种可直接抓 · ${e} 种抓低阶进化`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
-      dexNote: '按游戏图鉴的当前持有判定。升级就能进化出的形态改抓低阶，由你自己进化；要道具进化的，只在野外抓不到时才改抓低阶。定点宝可梦和传说区域也能加入队列，条件满足时自动去抓；传说区域由游戏一直重打到抓到为止。赠送、化石、交换、游戏城和孵蛋等途径只列出来。加入后到队列开启自动抓；不会自动进化、孵蛋或修改保留设置。',
+      dexScope: '图鉴范围', dexNational: '全国图鉴', dexCurrent: '当前地区', dexOpen: '已开放地区', dexLocked: '未开放', dexFilter: '收录状态',
+      dexAll: '全部', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录',
+      dexType: '属性', dexAllTypes: '全部属性', dexForms: '形态', dexFormsTip: '也列出其他形态', dexSearch: '搜名字或编号',
+      dexSummary: (own, all, n) => `已拥有 ${own}/${all} · 列出 ${n} 种`, dexHunt: (k, e) => `缺失的里 ${k} 种可直接抓 · ${e} 种抓低阶进化`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
+      dexTip: '缺失的才能加入队列；升级进化的改抓低阶。赠送、化石、交换等途径只列出来',
       dexVia: (n, how, own) => `抓${n}自己进化（${how}）${own ? `；已有${own}可先进化` : ''}`,
-      dexNone: '这个范围内没有符合条件的缺失精灵', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
+      dexNone: '这个范围内没有符合条件的宝可梦', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
       dexEvolve: (n) => `暂无普通捕捉来源；进化来源：${n}（手动）`,
       dexRoamDone: '游荡神兽已捕获，不能再次追捕', dexWait: '等待条件', dexAdded: (n) => `已加入 ${n} 种缺失精灵；在队列页开启自动抓`,
-      dexPrev: '上一页', dexNext: '下一页', dexPage: (n, k) => `第 ${n}/${k} 页`,
+      dexPrev: '上一页', dexNext: '下一页', dexPage: (n, k) => `第 ${n}/${k} 页`, dexCard: '打开游戏图鉴卡片',
+      typeNames: { normal: '一般', fire: '火', water: '水', grass: '草', electric: '电', ice: '冰', fighting: '格斗', poison: '毒', ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫', rock: '岩石', ghost: '幽灵', dragon: '龙', dark: '恶', steel: '钢', fairy: '妖精' },
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
       noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
-      tabRoam: '游荡', roamNone: '还没有解锁游荡神兽：打败对应地区的冠军后才会出现',
+      tabRoam: '游荡', roamNone: '还没有游荡神兽，打败该地区冠军后出现',
       roamAt: (c, m) => `${c} · 约 ${m} 分钟后换地方`, roamMoving: '正在换地方…', roamHere: '游荡',
       qRoamMoving: (n) => `${n}正在换地方，等它落脚`,
       noTargets: '还没有设目标', qNoneHere: '队列里没有这一章现在能抓的', roamNoneHere: '这一章现在没有游荡神兽',
       roamAway: (n, c) => `${n}现在在${c}`, roamNotRun: (n) => `这一轮路线上没有${n}`,
       atName: (n, s, k) => `${n}在第 ${s} 步，还剩 ${k} 步`, hereName: (n) => `${n}就在这一步`, replayAfter: (s) => `第 ${s} 步后重玩`,
       preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewKnown: '已确定', previewGuess: '预计', previewUnknown: '无法推算',
-      previewNote: '按当前时间、天气、加成和遭遇编号推算；进化阶段显示条件概率。条件改变会重算，不用于自动重玩。',
+      previewTip: '按当前时间、天气和加成推算，条件一变就重算',
       previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
       reqItem: (n, a, b) => `需要${n} ${a}/${b}`, reqFirst: (n) => `先抓到${n}`, reqCaught: (a, b) => `先收录指定的 ${b} 种（已有 ${a} 种）`, reqAfter: '先完成前面的剧情事件',
       zoneOpen: '现在能挑战', zoneForm: (n) => `本周是${n}`, zoneSealed: '先在地图上解开石壁上的铭文', zoneWait: '本周的形态已收录，下周一换',
@@ -189,14 +194,54 @@
       howBoss: '世界 Boss · 每周五', howUnique: '特殊个体，只能从活动或赠送获得', howLater: (p) => `${p} · 章节未解锁`,
       howOnce: '仅一次', howChoice: (n) => `${n} 选 1，仅一次`, howRandom: (n) => `随机 ${n} 种之一，仅一次`, howDone: '已领取或使用，不能再从此处获得',
       howStarter: (n) => `初始选择为${n}时`, howBlocked: '不符合当前初始选择', howLocked: '尚未解锁',
+      shNextLabel: '下一只野生异色', shToGo: (k) => `还要 ${k} 场`, shOn: (n) => `第 ${n} 场异色正在进行`, shNone: (k) => `往后 ${k} 场野生都没有异色`,
+      shRate: (r) => `异色概率 1/${r}`, shDexBonus: '本地区图鉴已集齐，概率翻倍', shCount: (n) => `已打 ${n} 场野生`,
+      shEta: (s) => `按最近的速度约 ${s}后`, shPace: (n) => `最近每小时约 ${n} 场野生`, shPaceNone: '再打一会儿才能估算时间',
+      shHM: (h, m) => (h ? `${h} 小时 ${m} 分钟` : `${m} 分钟`),
+      shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`, shBerryOff: (n, k) => `果子失效后则是第 ${n} 场，还要 ${k} 场`,
+      shBerryLate: (b) => `按最近的速度，打到那一场之前${b}就会失效`, shBerryIf: (b, n, k) => `吃${b}会提前到第 ${n} 场，还要 ${k} 场`,
+      shBerryWhen: (m) => `一颗 ${m} 分钟，到那一场时还得生效`,
+      shCatchNeed: (p) => `那一场只投一个球，捕获率要高于 ${p}`, shCatchOk: '抓得到', shCatchNo: '抓不到', shCatchBerry: (b) => `要先吃${b}`,
+      shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色就在这一步`), shNotRun: (n) => `第 ${n} 场异色不在这一轮`, shShiny: '异色',
+      shTip: '野生战斗按顺序编号：编号决定是否异色、遇到哪种和那一个球能否抓到。打到一半重开或换章，编号会还回去。',
+      shTargets: '异色目标', shSearch: '搜宝可梦设为异色目标', shNoTargets: '还没有异色目标，在上面搜索添加', shOwned: '已有异色',
+      shAuto: '自动把异色卡到目标', shWhere: (n) => `第 ${n} 场在这些地方`, shWhereNone: (n) => `第 ${n} 场在已解锁的地图里遇不到目标`,
+      shFresh: (a, b) => (a === b ? `重开后第 ${a} 场野生` : `重开后第 ${a}–${b} 场野生`), shFreshNow: '现在重开正好落在这里',
+      shFar: (n, k, a) => `第 ${n} 场是异色，还要 ${k} 场；剩 ${a} 场以内才开始安排`,
+      shStay: (n, s, who) => `第 ${n} 场在本轮第 ${s} 步：${who}`, shMove: (place, who) => `重开到${place}：${who}`,
+      shReroll: (n, place) => `这只异色是${n}，不是目标；重开到${place}再遇一次`, shHere: (n) => `异色${n}出现了，交给游戏捕捉`,
+      shNoWay: (n) => `第 ${n} 场在已解锁的地图里出不了抓得到的目标，照常进行`, shGaveUp: (n, k) => `第 ${n} 场已重开 ${k} 次仍没对上，这一只不再安排`,
+      shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓',
+      shRisk: '卡异色会在异色附近反复重开或换章；服务器是否分析这类记录无从得知。',
+      slLines: (n) => `${n} 线`, slWallet: (m, c) => `${m} ₽ · ${c} 币`, slMult: '倍率', slCost: '每转', slNext7: '下次 777', slNextBar: '下次 BAR', slAfford: '够转',
+      slSpun: (n) => `已转 ${n} 次`, slNextSpin: '下一转', slAhead: (n) => `接下来 ${n} 转`, slAt: (n) => `第 ${n} 转`, slNone: (n) => `${n} 转内没有`,
+      slPts: (p, m, c) => `${p} 点 × ${m} = ${c} 币`, slLose: '没中',
+      slStop: (sym, at, cost, coins) => `第 ${at} 转出 ${sym} 就停：花 ${cost} ₽，共赢 ${coins} 币`,
+      slNote: (n, ev) => `${n} 线平均每转赢 ${ev} × 倍率 个币。结果是定好的，提前知道不会多赢，只能帮你挑停手的时机。`,
+      slTip: '每个倍率和线数各有一条序列，各地游戏城共用；结果由训练家和这条序列转到第几次决定',
+      csSlots: '老虎机', csPachi: '弹珠台',
+      pcCounts: (s, b) => `已打 ${s} 发 · 已开 ${b} 箱`, pcTop: '值钱的箱子', pcNext: (n) => `接下来 ${n} 个箱子`,
+      pcAt: (n) => `第 ${n} 个箱子`, pcNoTop: (n) => `往后 ${n} 个箱子里没有`, pcStone: '进化石',
+      pcNote: '箱子奖品按开箱次数排好，拿到的是第几个就是第几个；哪一发球进箱由弹球物理决定，算不出来。',
+      eggNoSave: '还没读到存档',
+      eggInc: '孵化器', eggIncEmpty: '孵化器是空的', eggReady: '可以孵了',
+      eggNext: '下一颗', eggNoParent: '培育屋里没有能生蛋的宝可梦', eggFrom: (p) => `${p} 下的蛋`, eggBerry: (n) => `靛莓果加成 ${n} 颗`,
+      eggNextShiny: '下一只异色', eggAfterShiny: '再下一只异色', eggToGo: (n) => `再生 ${n} 颗`, eggNone: '暂时没有',
+      eggUpcoming: (n) => `接下来 ${n} 颗`, eggShinyCount: (n) => `异色 ${n}`,
+      eggShiny: '异色', eggMaybe: '可能异色', eggPending: '待定',
+      eggRecord: '记录', eggRecNone: '还没有记录', eggHatched: '累计孵化', eggServer: '服务器开蛋', eggLocal: '本地开蛋',
+      eggMatchOf: (a, n) => `${a}/${n} 一致`, eggShinyPair: '异色 预测/实际',
+      eggMiss: (p, s) => `预测${p ? '异色' : '普通'}，实际${s ? '异色' : '普通'}`,
+      eggLinked: '已绑定账号：异色由服务器决定，这里的标记只是本地预测',
+      eggPredOff: '服务器结果和本地算法对不上，异色预测已关闭',
     },
     en: {
-      title: 'Catch Compass', tabChapter: 'Chapter', tabQueue: 'Queue', tabDex: 'Dex',
+      title: 'PokeCatch Tools', tabChapter: 'Chapter', tabQueue: 'Queue', tabDex: 'Dex', tabShiny: 'Shiny', tabEgg: 'Eggs', tabSlots: 'Casino',
       step: (a, b) => `Step ${a}/${b}`, indoor: 'Indoors', clear: 'No weather',
-      now: 'Catchable here now', other: 'Needs another time or weather', route: 'This run',
-      clearPicks: 'Clear', uncaught: 'Not caught', pickHint: 'Click a Pokémon to target it, click again to drop it',
+      other: 'Needs another time or weather',
+      uncaught: 'Not caught',
       last: (s, n) => `Last target at step ${s}, ${n} to go`, lastHere: 'This is the last target step',
-      noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon above to target it',
+      noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon below to target it',
       auto: 'Replay the chapter after the targets', extra: 'Keep going for', extraUnit: 'more steps',
       willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
       special: 'Not tracked in events, leagues, the tower or legend zones',
@@ -211,38 +256,40 @@
       types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym' },
       qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
       qEmpty: 'Use "Add to queue" in the Pokédex, or search above', qClearDone: 'Clear caught',
-      qSort: 'Sort by location', qSortTip: 'Current region first, then group by region and chapter; sorts once and keeps manual reordering available',
+      qSort: 'Sort by location', qSortTip: 'Current region first, same chapter together',
       qSorted: 'Grouped by hunting location, with caught entries last; you can still drag to reorder',
-      qLower: (n) => `Use lower forms (${n})`, qLowerTip: 'Replace queued forms you can evolve from a huntable lower form, with the same rule as the Dex tab; a lower form already queued is not added twice',
+      qLower: (n) => `Use lower forms (${n})`, qLowerTip: 'Hunt the lower form of anything reached by levelling up',
       qLowered: (n) => `${n} evolved entries now hunt their lower form; evolving is up to you`,
       qDone: 'Caught', qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
       qNeed: (w, c) => `Needs ${w} · ${c}`, qNeedAt: (w, c, at) => `Needs ${w} · ${c} · from about ${at}`, qNotSoon: 'Not within the next 24 hours',
       qNowhere: 'Not in any unlocked chapter', qRegionLocked: (r) => `${r} is not open yet; hunted once you get there`, tomorrow: 'tomorrow',
-      qRate: (n) => `about once every ${n} battles`,
+      qRate: (n, b) => `about once every ${n} battles${b ? ', berries included' : ''}`,
       qHunting: (n, c) => `Hunting ${n} · ${c}`, qWaitFront: (n) => `Finishing this run first, then ${n}`,
       qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qIdleNext: (n, at) => `Nothing in the queue is catchable now, pushing the newest chapter; ${n} from about ${at}`, qAllDone: 'Queue done, pushing the newest chapter',
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
-      qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`, queueOn: 'Queue mode is on and handles replays',
+      qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`,
       dexAdd: '+ Add to queue', dexAddBase: '+ Queue lower form', dexIn: '✓ In queue', drag: 'Drag to reorder',
-      dexScope: 'Dex scope', dexCurrent: 'Current region dex', dexOpen: 'Opened regions dex', dexFilter: 'Missing status',
-      dexMissing: 'All missing', dexLost: 'No longer owned', dexNever: 'Never registered', dexHeld: 'Owned now',
-      dexSummary: (n, k, e) => `${n} missing · ${k} catchable directly · ${e} via lower forms`, dexBulk: (n) => `Queue ${n} huntable species`,
-      dexNote: 'Uses the game’s current-ownership Pokédex. Forms reached by levelling up are replaced by their lower form for you to evolve; item evolutions only when the form has no wild source. Fixed encounters and legend zones can be queued too and are hunted once their conditions hold; the game repeats a legend zone until the catch. Gifts, fossils, trades, Game Corner prizes and breeding are listed only. Enable hunting on the Queue tab after adding. No automatic evolution, breeding or keep-setting changes.',
+      dexScope: 'Pokédex scope', dexNational: 'National Pokédex', dexCurrent: 'Current region', dexOpen: 'Opened regions', dexLocked: 'not open', dexFilter: 'Status',
+      dexAll: 'All', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered',
+      dexType: 'Type', dexAllTypes: 'All types', dexForms: 'Forms', dexFormsTip: 'List other forms too', dexSearch: 'Search a name or number',
+      dexSummary: (own, all, n) => `Owned ${own}/${all} · ${n} listed`, dexHunt: (k, e) => `Of the missing, ${k} catchable directly · ${e} via lower forms`, dexBulk: (n) => `Queue ${n} huntable species`,
+      dexTip: 'Only missing species can be queued; level-up evolutions hunt the lower form. Gifts, fossils and trades are listed only',
       dexVia: (n, how, own) => `Catch ${n} and evolve it (${how})${own ? `; you already own ${own}` : ''}`,
-      dexNone: 'No matching missing Pokémon in this scope', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
+      dexNone: 'Nothing in this scope matches', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
       dexEvolve: (n) => `No regular source; evolves from ${n} (manual)`,
       dexRoamDone: 'Roamer already caught; cannot hunt it again', dexWait: 'Waiting for conditions', dexAdded: (n) => `${n} missing species queued; enable hunting on the Queue tab`,
-      dexPrev: 'Previous', dexNext: 'Next', dexPage: (n, k) => `Page ${n}/${k}`,
+      dexPrev: 'Previous', dexNext: 'Next', dexPage: (n, k) => `Page ${n}/${k}`, dexCard: 'Open the game’s Pokédex card',
+      typeNames: { normal: 'Normal', fire: 'Fire', water: 'Water', grass: 'Grass', electric: 'Electric', ice: 'Ice', fighting: 'Fighting', poison: 'Poison', ground: 'Ground', flying: 'Flying', psychic: 'Psychic', bug: 'Bug', rock: 'Rock', ghost: 'Ghost', dragon: 'Dragon', dark: 'Dark', steel: 'Steel', fairy: 'Fairy' },
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
-      tabRoam: 'Roamers', roamNone: 'No roaming legendaries yet: they appear after you beat that region’s Champion',
+      tabRoam: 'Roam', roamNone: 'No roaming legendaries yet; beat a region’s Champion first',
       roamAt: (c, m) => `${c} · moves in about ${m} min`, roamMoving: 'Moving…', roamHere: 'Roaming',
       qRoamMoving: (n) => `${n} is moving; waiting for it to land`,
       noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now', roamNoneHere: 'No roaming legendary in this chapter now',
       roamAway: (n, c) => `${n} is in ${c} now`, roamNotRun: (n) => `${n} is not on this run`,
       atName: (n, s, k) => `${n} at step ${s}, ${k} to go`, hereName: (n) => `${n} is at this step`, replayAfter: (s) => `replays after step ${s}`,
       preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewKnown: 'Known', previewGuess: 'Expected', previewUnknown: 'Unavailable',
-      previewNote: 'Uses current time, weather, boosts and encounter numbers. Evolution odds are conditional. Recalculates as conditions change; never drives replays.',
+      previewTip: 'From the current time, weather and boosts; recalculated as they change',
       previewEmpty: 'No wild or static encounters ahead', previewLevel: (n) => `Lv. ${n}`,
       reqItem: (n, a, b) => `Needs ${n} ${a}/${b}`, reqFirst: (n) => `Catch ${n} first`, reqCaught: (a, b) => `Register the ${b} listed species first (${a} so far)`, reqAfter: 'Finish the story event before it first',
       zoneOpen: 'Open now', zoneForm: (n) => `${n} this week`, zoneSealed: 'Solve the wall inscription on the map first', zoneWait: 'This week’s form is registered; the next comes on Monday',
@@ -258,6 +305,46 @@
       howBoss: 'World boss · every Friday', howUnique: 'Unique Pokémon from events or gifts only', howLater: (p) => `${p} · chapter not unlocked yet`,
       howOnce: 'Once only', howChoice: (n) => `Choose one of ${n}, once only`, howRandom: (n) => `One of ${n} at random, once only`, howDone: 'Already claimed or used; no repeat from this source',
       howStarter: (n) => `With ${n} as your starter`, howBlocked: 'Not for your current starter', howLocked: 'Not unlocked yet',
+      shNextLabel: 'Next wild shiny', shToGo: (k) => `${k} to go`, shOn: (n) => `Battle ${n}, a shiny, is on now`, shNone: (k) => `No shiny in the next ${k} wild battles`,
+      shRate: (r) => `Shiny rate 1/${r}`, shDexBonus: 'regional Pokédex complete, rate doubled', shCount: (n) => `${n} wild battles so far`,
+      shEta: (s) => `in about ${s} at your recent pace`, shPace: (n) => `about ${n} wild battles an hour lately`, shPaceNone: 'Play a while longer for a time estimate',
+      shHM: (h, m) => (h ? `${h} h ${m} min` : `${m} min`),
+      shBerryOn: (b, m) => `${b} active, ${m} min left`, shBerryOff: (n, k) => `Once it ends: battle ${n}, ${k} to go`,
+      shBerryLate: (b) => `At your recent pace the ${b} runs out before that battle`, shBerryIf: (b, n, k) => `A ${b} would bring it to battle ${n}, ${k} to go`,
+      shBerryWhen: (m) => `one lasts ${m} min and must still be active then`,
+      shCatchNeed: (p) => `One ball after the win: needs a capture chance above ${p}`, shCatchOk: 'catchable', shCatchNo: 'not catchable', shCatchBerry: (b) => `needs a ${b} first`,
+      shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
+      shTip: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
+      shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shNoTargets: 'No shiny targets yet; search above to add one', shOwned: 'shiny owned',
+      shAuto: 'Steer shinies to the targets', shWhere: (n) => `Where battle ${n} lands`, shWhereNone: (n) => `Battle ${n} gives no target in any unlocked chapter`,
+      shFresh: (a, b) => (a === b ? `wild battle ${a} after a restart` : `wild battles ${a}–${b} after a restart`), shFreshNow: 'a restart now lands it here',
+      shFar: (n, k, a) => `Battle ${n} is shiny, ${k} to go; steering starts within ${a}`,
+      shStay: (n, s, who) => `Battle ${n} lands on step ${s} of this run: ${who}`, shMove: (place, who) => `Restarting at ${place}: ${who}`,
+      shReroll: (n, place) => `This shiny is ${n}, not a target; restarting at ${place} to meet it again`, shHere: (n) => `A shiny ${n} is here; the game's capture takes over`,
+      shNoWay: (n) => `Battle ${n} gives no catchable target in any unlocked chapter; the run carries on`, shGaveUp: (n, k) => `Battle ${n} still missed after ${k} restarts; leaving this one`,
+      shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught",
+      shRisk: 'Steering restarts or switches chapters repeatedly around a shiny; whether the server analyses such records is unknown.',
+      slLines: (n) => `${n} line${n > 1 ? 's' : ''}`, slWallet: (m, c) => `${m} ₽ · ${c} coins`, slMult: 'Bet', slCost: 'Cost', slNext7: 'Next 777', slNextBar: 'Next BAR', slAfford: 'Spins',
+      slSpun: (n) => `spun ${n}`, slNextSpin: 'Next spin', slAhead: (n) => `Next ${n} spins`, slAt: (n) => `spin ${n}`, slNone: (n) => `none in ${n}`,
+      slPts: (p, m, c) => `${p} pts × ${m} = ${c} coins`, slLose: 'no win',
+      slStop: (sym, at, cost, coins) => `Stop at spin ${at} (${sym}): ${cost} ₽ spent, ${coins} coins won`,
+      slNote: (n, ev) => `${n} line${n > 1 ? 's' : ''} win ${ev} × bet coins per spin on average. Results are fixed in advance; knowing them won't win you more, only when to stop.`,
+      slTip: 'Each bet and line count has its own sequence, shared by every Game Corner; your trainer and the spin count fix each result',
+      csSlots: 'Slots', csPachi: 'Pachinko',
+      pcCounts: (s, b) => `shots ${s} · boxes ${b}`, pcTop: 'Valuable boxes', pcNext: (n) => `Next ${n} boxes`,
+      pcAt: (n) => `box ${n}`, pcNoTop: (n) => `none in the next ${n} boxes`, pcStone: 'Evolution stone',
+      pcNote: 'Box prizes follow the box count: the nth box always holds the nth prize. Which ball drops into a box is down to the physics and cannot be predicted.',
+      eggNoSave: 'No save yet',
+      eggInc: 'Incubator', eggIncEmpty: 'Incubator is empty', eggReady: 'Ready',
+      eggNext: 'Next egg', eggNoParent: 'Nothing here can breed', eggFrom: (p) => `from ${p}`, eggBerry: (n) => `Belue ×2: ${n} left`,
+      eggNextShiny: 'Next shiny', eggAfterShiny: 'Shiny after that', eggToGo: (n) => `${n} to go`, eggNone: 'None soon',
+      eggUpcoming: (n) => `Next ${n}`, eggShinyCount: (n) => `${n} shiny`,
+      eggShiny: 'Shiny', eggMaybe: 'Shiny?', eggPending: 'Pending',
+      eggRecord: 'Record', eggRecNone: 'Nothing yet', eggHatched: 'Hatched', eggServer: 'Server hatches', eggLocal: 'Local hatches',
+      eggMatchOf: (a, n) => `${a}/${n} match`, eggShinyPair: 'Shiny guessed/got',
+      eggMiss: (p, s) => `guessed ${p ? 'shiny' : 'normal'}, got ${s ? 'shiny' : 'normal'}`,
+      eggLinked: 'Linked account: the server decides shiny; marks here are local guesses',
+      eggPredOff: "Server results don't match the formula; shiny guesses are off",
     },
   };
 
@@ -277,7 +364,7 @@
   const gameLang = (() => { try { return localStorage.getItem('pokecatch.lang'); } catch { return null; } })();
   const defaultLang = /^zh/.test(gameLang || navigator.language) ? 'zh' : 'en';
   let lang = oneOf(store.get('lang', defaultLang), ['zh', 'en'], defaultLang);
-  let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'roam', 'dex'], 'chapter');
+  let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'dex', 'roam', 'shiny', 'eggs', 'slots'], 'chapter');
   let picks = new Set(idList(store.get('picks', [])));
   let queue = queueList(store.get('queue', []));
   // Target and item replays are exclusive switches; a saved pair keeps the item one
@@ -287,7 +374,15 @@
   let extraMin = clampExtra(store.get('extraMin', 0), 0);
   let extraMax = clampExtra(store.get('extraMax', 2), 2);
   let previewOpen = store.get('previewOpen', true) !== false;
-  let dexScope = 'current', dexFilter = 'all', dexPage = 0;
+  // The Pokédex view lives only in this page: the national Pokédex, every status
+  let dexScope = 'national', dexFilter = 'all', dexQuery = '', dexType = 'all', dexForms = false, dexPage = 0, dexOpen = null;
+  // Species whose wild shiny the landing steers to, and its switch
+  let shinyPicks = new Set(idList(store.get('shinyPicks', [])));
+  let shinyAuto = store.get('shinyAuto', false) === true;
+  // The slot machine the Game Corner tab details: lines tier (1, 2, 3 = 1, 3, 5 lines) and bet multiplier
+  let slotTier = oneOf(store.get('slotTier', 3), [1, 2, 3], 3);
+  let slotMult = oneOf(store.get('slotMult', 1), [1, 5, 10, 50, 100, 250], 1);
+  let casinoView = oneOf(store.get('casinoView', 'slots'), ['slots', 'pachi'], 'slots');
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
   const T = () => TEXT[lang];
@@ -314,6 +409,37 @@
   }
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
   const caughtHere = (id) => inDex(id);
+  // ---------- Berry buffs (game v0.5.21) ----------
+  // The game keeps one buff per family in S.buffs[family] = { key, until, side }, working while `until` is ahead of its
+  // clock. One eaten on the side an unfinished link leaves from (side "from") does nothing in the region the link
+  // opened. A wild draw weighs a species by the rare berry when its tier is rare, and by the Pokédex berry while the
+  // species is not registered in that region's Pokédex. Read only: nothing here eats or changes a buff.
+  function berryMult(family, reg) {
+    try {
+      const G = NS.Game, b = G.S.buffs?.[family], berry = b && NS.CONFIG?.BUFF_BERRIES?.[b.key];
+      if (!berry || !(b.until > G.now())) return 1;
+      if (b.side === 'from' && G.S.link && G.homeKey(reg ?? curRegion()) === G.S.link.to) return 1;
+      return +berry.mult > 1 ? +berry.mult : 1;
+    } catch { return 1; }
+  }
+  const berryLeft = (family, reg) => { try { return berryMult(family, reg) > 1 ? Math.max(0, NS.Game.S.buffs[family].until - NS.Game.now()) : 0; } catch { return 0; } };
+  const homeOf = (reg) => { try { return NS.Game.homeKey(reg) ?? reg; } catch { return reg; } };
+  const berryOn = (reg) => berryMult('rare', reg) > 1 || berryMult('dex', reg) > 1;
+  function boostOf(id, reg) {
+    let rare = false;
+    try { rare = NS.Game.tierOf(id)?.key === 'rare'; } catch {}
+    return (rare ? berryMult('rare', reg) : 1) * (regCaught(id, homeOf(reg)) ? 1 : berryMult('dex', reg));
+  }
+  // zonePool's shares with the berries working in the chapter's region. The game weighs each species it can draw by
+  // that species' boost, so every share that is on scales by its boost and the shares that are on keep their total;
+  // shares that are off stay as the game reports them.
+  function encounterPool(node, ch) {
+    const pool = NS.Adventure.zonePool(node, ch, true, null, true) || [], reg = regionOfCh(ch);
+    if (!berryOn(reg)) return pool;
+    let total = 0, sum = 0;
+    const w = pool.map((e) => { if (!e.on) return 0; const p = +e.pct || 0, x = p * boostOf(e.id, reg); total += p; sum += x; return x; });
+    return sum > 0 ? pool.map((e, i) => (e.on ? { ...e, pct: w[i] / sum * total } : e)) : pool;
+  }
   const chapterName = (ch) => tr(NS.STORY.CHAPTERS[ch]?.name || '');
   // A chapter's name, with its region when that is not the one you are in
   const placeName = (ch) => { const reg = regionOfCh(ch); return reg && reg !== curRegion() ? `${regionName(reg)} · ${chapterName(ch)}` : chapterName(ch); };
@@ -327,7 +453,7 @@
     // A free roamer takes precedence over both the regular and phenomenon encounter pools.
     if (node.roamer && roamFree(node.roamer)) return [{ id: node.roamer, on: true }];
     let pool = [];
-    try { pool = NS.Adventure.zonePool(node, ch, true, null, true) || []; } catch {}
+    try { pool = encounterPool(node, ch); } catch {}
     if (!node.phenom) return pool;
     // A wild phenomenon can also give its own species; which one is only drawn when the battle starts
     const extra = [...phenomSpecies(node.phenom, node.phenomW, weatherAt(node, ch)).keys()]
@@ -354,7 +480,7 @@
   // null when it is off for a reason the clock does not change), for the forecast
   function stepPool(ch, steps, i) {
     try {
-      const pool = NS.Adventure.zonePool({ ...steps[i], lv: NS.STORY.routeBand(ch, i, steps.length) }, ch, true, null, true) || [];
+      const pool = encounterPool({ ...steps[i], lv: steps[i].lv || NS.STORY.routeBand(ch, i, steps.length) }, ch);
       const need = stepNeeds(steps[i]), when = need.filter((k) => !condAt(k));
       return pool.map((e) => {
         const any = e.when?.length ? e.when : e.on ? [] : null;
@@ -478,7 +604,9 @@
     try { phase = NS.DAYTIME.phase().key; } catch {}
     const stamp = [unlocked, adv.chapter, phase, Math.floor(Date.now() / 60000)].join('|');
     if (spotCache.stamp !== stamp) spotCache = { stamp, maps: new Map() };
-    if (spotCache.maps.has(reg)) return spotCache.maps.get(reg);
+    // Berry shares follow a berry starting or running out, and a Pokédex berry species getting registered
+    const boost = berryMult('rare', reg) + ':' + berryMult('dex', reg), home = homeOf(reg), known = spotCache.maps.get(reg);
+    if (known && known.boost === boost && !known.unreg.some((id) => regCaught(id, home))) return known.map;
     const map = new Map();
     const CH = NS.STORY.CHAPTERS;
     for (let ch = 0; ch <= unlocked && ch < CH.length; ch++) {
@@ -533,7 +661,7 @@
         else { st.when.forEach((w) => r.when.add(w)); r.occ.push({ step, need: st.need, any: st.any }); }
       }
     }
-    spotCache.maps.set(reg, map);
+    spotCache.maps.set(reg, { map, boost, unreg: berryMult('dex', reg) > 1 ? [...map.keys()].filter((id) => !regCaught(id, home)) : [] });
     return map;
   }
   function spotIndex(reg) {
@@ -608,18 +736,16 @@
   }
   function previewStages(id, level, ch, boosted = true) {
     const chain = previewChain(id, level, ch), odds = NS.CONFIG.STAGE_ODDS;
-    const entries = chain.map((id, i) => ({ id, p: odds[i] * (boosted ? previewBoost(id) : 1) }));
+    const entries = chain.map((id, i) => ({ id, p: odds[i] * (boosted ? previewBoost(id, ch) : 1) }));
     const total = entries.reduce((n, e) => n + e.p, 0);
     return entries.map((e) => ({ id: e.id, p: e.p / total }));
   }
-  function previewBoost(id) {
-    const game = NS.Game;
-    return (game.tierOf(id).key === 'rare' ? game.buffMult('rare') : 1) * (game.caughtHere(id) ? 1 : game.buffMult('dex'));
-  }
+  // The berry weight a species drawn in the chapter's region gets
+  const previewBoost = (id, ch) => boostOf(id, regionOfCh(ch));
   function previewBoostPool(pool, ch) {
-    if (NS.Game.buffMult('rare') <= 1 && NS.Game.buffMult('dex') <= 1) return pool;
+    if (!berryOn(regionOfCh(ch))) return pool;
     return pool.map((e) => ({ ...e, w: e.w * previewStages(e.id, e.max, ch, false)
-      .reduce((n, s) => n + s.p * previewBoost(s.id), 0) }));
+      .reduce((n, s) => n + s.p * previewBoost(s.id, ch), 0) }));
   }
   function previewAreas(areas, ch, lv) {
     const pool = [], game = NS.Game, story = NS.STORY;
@@ -750,23 +876,34 @@
     const level = cap > 0 ? Math.min(encounter.level, cap) : encounter.level;
     return { kind: 'guess', level, entries: [...merged].map(([id, p]) => ({ id, p })) };
   }
+  // The wild battles this run still numbers, in step order: the next number goes to the first wild node ahead whose
+  // battle has not started; a free roamer's node takes none
+  function numberedAhead(adv = ADV()) {
+    const nodes = Array.isArray(adv?.nodes) ? adv.nodes : [], out = [];
+    let n = wildNext();
+    for (let i = Math.max(0, adv.node | 0); i < nodes.length; i++) {
+      const node = nodes[i];
+      if (node?.type !== 'wild' || (i === adv.node && adv.battle?.enemies?.[0]) || (!node.event && node.roamer && roamFree(node.roamer))) continue;
+      out.push({ i, n: n++ });
+    }
+    return out;
+  }
   function encounterPreview() {
     const adv = ADV();
     if (!adv || special(adv)) return [];
-    const state = NS.Game.S, nodes = adv.nodes || [], rows = [];
-    let number = Number.isFinite(state.wildN) ? state.wildN : Math.max(0, Math.floor(+state.stats?.battles || 0));
+    const nodes = adv.nodes || [], rows = [], numbers = new Map(numberedAhead(adv).map((x) => [x.i, x.n]));
     for (let i = Math.max(0, adv.node | 0); i < nodes.length; i++) {
       const node = nodes[i];
       if (!CATCH_TYPES.has(node.type)) continue;
       let result;
       const enemy = i === adv.node && adv.battle?.enemies?.[0];
-      if (enemy) result = { kind: 'known', level: enemy.level, entries: [{ id: enemy.id, p: 1 }] };
+      if (enemy) result = { kind: 'known', level: enemy.level, entries: [{ id: enemy.id, p: 1 }], shiny: !!enemy.shiny };
       else if (node.type === 'static') result = { kind: 'known', level: node.level, entries: [{ id: node.id, p: 1 }] };
       else if (!node.event && node.roamer && roamFree(node.roamer)) result = { kind: 'known', entries: [{ id: node.roamer, p: 1 }] };
       else {
-        const next = number++;
-        try { result = previewWild(node, adv.chapter, next); }
-        catch { result = { kind: 'unknown', entries: [] }; }
+        const n = numbers.get(i);
+        try { result = { ...previewWild(node, adv.chapter, n), n }; }
+        catch { result = { kind: 'unknown', entries: [], n }; }
       }
       rows.push({ step: i + 1, ...result });
     }
@@ -779,6 +916,15 @@
   function extraFor(nodes) {
     if (!runExtra.has(nodes)) runExtra.set(nodes, randInt(Math.min(extraMin, extraMax), Math.max(extraMin, extraMax)));
     return runExtra.get(nodes);
+  }
+  // A new extra range applies to the run in progress at once: its roll is redone and a pending replay recomputed
+  function setExtra(min, max) {
+    extraMin = clampExtra(min, 0); extraMax = clampExtra(max, 0);
+    store.set('extraMin', extraMin); store.set('extraMax', extraMax);
+    const adv = NS && ADV();
+    if (adv && Array.isArray(adv.nodes)) runExtra.delete(adv.nodes);
+    cancelQueued();
+    tick(true);
   }
 
   // The current run, measured against a set of target species
@@ -798,12 +944,13 @@
   // Runs in a row without a target before giving up for a while. A phenomenon is rare by nature; a fixed encounter that a
   // run holds only by chance gets enough runs that bad luck alone trips this 1% of the time.
   const emptyLimit = (phenomOnly, chance = 1) => (phenomOnly ? PH_EMPTY_RUNS : chance < 1 ? Math.max(5, Math.ceil(Math.log(0.01) / Math.log(1 - chance))) : 5);
-  // Item steps on the current run: route items, town events, one-time finds and item phenomena
+  // Item steps on the current run: route items, town events, one-time finds and item phenomena. Like a target, the last
+  // one is followed by the extra steps before the replay.
   function itemRun() {
     const adv = ADV(), nodes = Array.isArray(adv.nodes) ? adv.nodes : [];
     let last = -1;
     nodes.forEach((n, i) => { if (n?.type === 'item') last = i; });
-    return { ch: adv.chapter, nodes, cur: Math.max(0, adv.node | 0), last };
+    return { ch: adv.chapter, nodes, cur: Math.max(0, adv.node | 0), last, extra: extraFor(nodes) };
   }
 
   // ---------- Queue planning ----------
@@ -903,30 +1050,75 @@
     if (n) saveQueue();
     return n;
   }
-  // National species in the same region ranges as the game's Pokédex. Read its ownership API so daycare,
-  // underground and trading Pokémon count exactly as they do in the game; an evolved descendant is not its parent.
-  function missingDex() {
-    const regions = (NS.STORY.REGIONS || []).filter((r) => r.dex && regionOpen(r.key));
-    const scope = dexScope === 'current' ? curRegion() : dexScope;
-    const ranges = regions.filter((r) => scope === 'open' || r.key === scope).map((r) => r.dex);
-    const rows = [];
+  // ---------- Pokédex ----------
+  // The national species in the game's regional Pokédex ranges, in its order. A form (Unown's letters, regional forms,
+  // event Pokémon) belongs to its base species and is listed only with the forms switch. Ownership comes from the game's
+  // own API, so daycare, underground and trading Pokémon count as they do there; an evolved descendant is not its parent.
+  function dexBase(mon) {
+    const id = mon.id;
+    let base = id;
+    try { base = NS.FORMS?.baseOf?.(id) ?? id; } catch {}
+    return base === id && Number.isInteger(mon.num) && mon.num !== id ? mon.num : base;
+  }
+  function dexRegions() {
+    const all = (NS.STORY.REGIONS || []).filter((r) => Array.isArray(r.dex));
+    if (dexScope === 'national') return all;
+    if (dexScope === 'open') return all.filter((r) => regionOpen(r.key));
+    const key = dexScope === 'current' ? curRegion() : dexScope;
+    return all.filter((r) => r.key === key);
+  }
+  function dexSpecies() {
+    const ranges = dexRegions().map((r) => r.dex), forms = new Map(), out = [];
     for (const mon of NS.POKEDEX || []) {
+      if (!Number.isInteger(mon?.id)) continue;
+      const base = dexBase(mon);
+      if (base !== mon.id) forms.set(base, [...(forms.get(base) || []), mon]);
+    }
+    for (const mon of NS.POKEDEX || []) {
+      if (!Number.isInteger(mon?.id) || dexBase(mon) !== mon.id || !ranges.some(([a, b]) => mon.id >= a && mon.id <= b)) continue;
+      out.push(mon);
+      if (dexForms) out.push(...(forms.get(mon.id) || []));
+    }
+    return out;
+  }
+  // A number finds exactly that Pokédex number; other text searches the name in the panel's language, the game's name
+  // and its key, ignoring case and accents
+  const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function dexMatch(mon) {
+    const q = dexQuery.trim().replace(/^#/, '');
+    if (!q) return true;
+    if (/^\d+$/.test(q)) return +q === mon.id || +q === mon.num;
+    const f = fold(q);
+    let name = '';
+    try { name = rawName(mon.id); } catch {}
+    return [name, mon.name, mon.key].some((s) => s && fold(s).includes(f));
+  }
+  // The rows the scope, type, status and search keep; registered means the species was ever in the game's Pokédex
+  function dexList() {
+    const S = NS.Game.S, rows = [];
+    for (const mon of dexSpecies()) {
       const id = mon.id;
-      if (!Number.isInteger(id) || !ranges.some(([a, b]) => id >= a && id <= b) || inDex(id)) continue;
-      const lost = !!NS.Game.S.dex?.[id];
-      if (dexFilter === 'lost' && !lost || dexFilter === 'never' && lost) continue;
-      const reg = queueReg(id), roam = isRoamer(id), r = roam ? roamInfo(id) : null, zone = roam ? null : zoneInfo(id);
-      const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
-      const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
-      // A legend zone's Pokémon waits in the queue until the game opens its zone
-      const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : zone ? regionOpen(reg) && !zone.spent : spots.length > 0;
-      // The species to queue for this row: its lower form when you evolve it yourself, else itself when it has a source
-      const plan = roam || zone ? null : evolvePlan(id, huntable);
-      const add = plan ? plan.from : huntable ? id : null;
-      rows.push({ id, reg, lost, huntable, plan, add, spot: best, zone, roamerCaught: !!r?.caught, queued: add != null && inQueue(add) });
+      if (dexType !== 'all' && !(mon.types || NS.Game.DEX?.[id]?.types || []).includes(dexType)) continue;
+      const owned = inDex(id), registered = !!S.dex?.[id], lost = registered && !owned;
+      if (dexFilter === 'owned' ? !owned : dexFilter === 'missing' ? owned : dexFilter === 'lost' ? !lost : dexFilter === 'never' ? registered : false) continue;
+      if (dexMatch(mon)) rows.push({ id, mon, owned, registered, lost });
     }
     return rows;
   }
+  // Where a species comes from: its best spot in its hunting region, its roaming or legend zone state, and what to queue
+  // for it (itself, or a lower form you evolve). An owned species is never queued.
+  function dexSource(id, owned) {
+    const reg = queueReg(id), roam = isRoamer(id), r = roam ? roamInfo(id) : null, zone = roam ? null : zoneInfo(id);
+    const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
+    const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
+    // A legend zone's Pokémon waits in the queue until the game opens its zone
+    const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : zone ? regionOpen(reg) && !zone.spent : spots.length > 0;
+    // The species to queue for this row: its lower form when you evolve it yourself, else itself when it has a source
+    const plan = owned || roam || zone ? null : evolvePlan(id, huntable);
+    const add = owned ? null : plan ? plan.from : huntable ? id : null;
+    return { reg, huntable, plan, add, spot: best, zone, roamerCaught: !!r?.caught, queued: add != null && inQueue(add) };
+  }
+  function dexEntries() { return dexList().map((r) => Object.assign(r, dexSource(r.id, r.owned))); }
   // How the game hands out a Pokémon outside the wild, read from the tables its own Pokédex "where to find" list uses:
   // story gifts (a calmed spirit's too), story eggs, revived fossils, eggs found on a route, trades, Game Corner prizes,
   // daycare eggs, honey trees, the weather a form hatches in, Arceus plates and the world boss. Shown, never automated.
@@ -1013,7 +1205,7 @@
   // Battles one run costs when it replays `upto` battles in: the extra steps after the target and the restart itself
   const runCost = (upto) => upto + (extraMin + extraMax) / 2 + 1;
   const spotRate = (s) => (s?.on ? s.exp / runCost(s.upto) : 0);
-  const rateText = (s) => { const r = spotRate(s); return r > 0 ? ' · ' + T().qRate(Math.max(1, Math.round(1 / r))) : ''; };
+  const rateText = (s) => { const r = spotRate(s); return r > 0 ? ' · ' + T().qRate(Math.max(1, Math.round(1 / r)), !s.st && !s.ph && berryOn(regionOfCh(s.ch))) : ''; };
   // Of the chapters where a queued Pokémon can be caught now, go where it comes most often per battle played.
   // Other queued Pokémon the same runs meet count half, as long as the first one keeps at least half its best
   // rate there; the current chapter stays unless another is more than 10% better.
@@ -1263,11 +1455,14 @@
   const itemPaused = (ch) => itemEmpty?.ch === ch && itemEmpty.count >= ITEM_EMPTY_RUNS;
   // The queue takes over from chapter replays, which follow either targets or item steps
   const autoMode = () => (qauto ? 'queue' : itemAuto ? 'items' : auto ? 'chapter' : null);
+  // While shiny landing holds a run or moves for a shiny, every other mode waits
+  const moveMode = () => (landing ? 'shiny' : autoMode());
   function canAutomate() {
     if (off) return false;
     if (isOff() || warned()) { shutDown(); return false; }
-    const adv = ADV(), catchUp = NS?.CatchUp, mode = autoMode();
+    const adv = ADV(), catchUp = NS?.CatchUp, mode = moveMode();
     if (!ownsGameLock() || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused) return false;
+    if (mode === 'shiny') return shinyAuto && !special(adv);
     // Inside an event, League, tower or legend zone nothing moves, except the queue leaving a zone it went into
     if (special(adv)) return mode === 'queue' && ownZone(adv);
     if (mode === 'queue') return adv.capture?.on !== false || !!queuePlan().pick;
@@ -1296,14 +1491,14 @@
   }
   function schedule(kind, ch, stillValid) {
     if (queued || !canAutomate()) return;
-    const source = ADV(), nodes = source.nodes, chapter = source.chapter, mode = autoMode();
+    const source = ADV(), nodes = source.nodes, chapter = source.chapter, mode = moveMode();
     queued = setTimeout(() => {
       queued = null;
       try {
         // Catch registration can change between watcher ticks and this callback.
         checkCatch();
         const adv = ADV();
-        if (!canAutomate() || autoMode() !== mode || adv.nodes !== nodes || adv.chapter !== chapter || !stillValid()) return;
+        if (!canAutomate() || moveMode() !== mode || adv.nodes !== nodes || adv.chapter !== chapter || !stillValid()) return;
         if (!moveTo(kind, ch)) return;
         replays++;
         lastSwitch = Date.now();
@@ -1337,11 +1532,12 @@
     const r = itemRun();
     if (!itemRoutes(r.ch).length) { cancelQueued(); status = T().itemNoRoute; return; }
     if (itemPaused(r.ch)) { status = T().itemPaused(ITEM_EMPTY_RUNS); return; }
-    if (r.cur <= r.last) { status = T().willReplay(r.last + 1); return; }
+    const after = replayAt(r);
+    if (r.cur <= after) { status = T().willReplay(after + 1); return; }
     const { nodes, ch } = r;
     schedule('restart', ch, () => {
       const rr = itemRun();
-      if (rr.nodes !== nodes || rr.ch !== ch || rr.cur <= rr.last) return false;
+      if (rr.nodes !== nodes || rr.ch !== ch || rr.cur <= replayAt(rr)) return false;
       if (itemEmpty?.ch !== ch) itemEmpty = { ch, count: 0 };
       if (rr.last >= 0) itemEmpty.count = 0;
       else if (++itemEmpty.count >= ITEM_EMPTY_RUNS) return false;
@@ -1433,6 +1629,558 @@
       zoneLost.add(run.foe);
       return true;
     });
+  }
+
+  // ---------- Wild shinies (game v0.5.21) ----------
+  // A wild battle of a chapter run takes the save's next number (S.wildN) as it starts; a free roamer, an event and a
+  // legend zone take none. The number fixes the battle: fixedRoll('wild', n) under the region's shiny rate (doubled once
+  // that region's Pokédex is complete) times the shiny berry makes it shiny, fixedRoll('wildsp', n, …) draws the species
+  // from the step's table, and fixedRoll('wildcatch', n, …) shakes the one ball thrown after a won wild battle. Only the
+  // evolution stage is random. Leaving the chapter while its latest wild battle is on hands the number back to the next
+  // wild battle. Read only: nothing here takes a number.
+  const wildNext = () => { const S = NS.Game.S; return Number.isFinite(S.wildN) ? S.wildN : Math.max(0, Math.floor(+S.stats?.battles || 0)); };
+  // The number the first wild battle after a restart or chapter switch made now takes
+  function wildAfterMove() {
+    const b = ADV()?.battle, n = wildNext();
+    return b?.kind === 'wild' && Number.isInteger(b.wk) && n === b.wk + 1 ? b.wk : n;
+  }
+  const shinyBase = (reg) => { try { return Math.min(1, Math.max(0, +NS.Game.shinyRate(reg) || 0)); } catch { return 0; } };
+  const shinyRate = (reg) => Math.min(1, shinyBase(reg) * berryMult('shiny', reg));
+  const shinyAt = (n, reg) => NS.Game.fixedRoll('wild', n) < shinyRate(reg);
+  const shinyOwned = (id) => { try { return NS.Game.dexState(id, true) === 'caught'; } catch { return false; } };
+  const berryKey = (family) => { try { return NS.Game.S.buffs[family].key; } catch { return null; } };
+  // The strongest berry of a family, as [key, berry]
+  const topBerry = (family) => Object.entries(NS.CONFIG?.BUFF_BERRIES || {})
+    .filter(([, b]) => b?.family === family && +b.mult > 1).sort((a, b) => b[1].mult - a[1].mult)[0] || null;
+  // The first shiny number from `from` at a rate. A scan holds until the save passes the shiny it found.
+  const SHINY_SCAN = 200000;
+  let shinyScans = { who: null, map: new Map() };
+  function nextShiny(from, rate) {
+    if (!(rate > 0) || !Number.isInteger(from)) return null;
+    const who = trainerKey();
+    if (shinyScans.who !== who) shinyScans = { who, map: new Map() };
+    const known = shinyScans.map.get(rate);
+    if (known && known.from <= from && (known.n == null ? known.from === from : from <= known.n)) return known.n;
+    let n = null;
+    for (let k = from; k < from + SHINY_SCAN; k++) if (NS.Game.fixedRoll('wild', k) < rate) { n = k; break; }
+    shinyScans.map.set(rate, { from, n });
+    return n;
+  }
+  // The one ball thrown after a won wild battle lands when its capture chance tops the largest of its four shake rolls
+  // to the fourth power. The chance is the game's: the species' capture rate (fixed for a legendary or mythical one),
+  // capped, times the capture berry; the ball makes no difference.
+  const catchNeed = (n) => { let m = 0; for (let s = 0; s < 4; s++) m = Math.max(m, NS.Game.fixedRoll('wildcatch', n, s)); return m ** 4; };
+  function catchChance(id, mult) {
+    const C = NS.CONFIG, mon = NS.Game.DEX?.[id];
+    if (!mon) return 0;
+    const base = mon.legendary || mon.mythical ? C.LEGENDARY_CAPTURE_RATE / 255 : (+mon.captureRate || 0) * C.CAPTURE_BONUS / 255;
+    return Math.min(C.CAPTURE_MAX * mult, base * mult) || 0;
+  }
+  // Wild battles an hour over the last hour this page watched; a jump (time away played at once) starts afresh
+  const paceLog = [];
+  function trackPace() {
+    const n = wildNext(), t = Date.now(), last = paceLog.at(-1);
+    if (last?.n === n) return;
+    if (last && (n < last.n || n - last.n > 20 || t - last.t > 5 * 60000)) paceLog.length = 0;
+    paceLog.push({ t, n });
+    while (paceLog.length > 2 && t - paceLog[0].t > HOUR) paceLog.shift();
+  }
+  function pacePerHour() {
+    const a = paceLog[0], b = paceLog.at(-1);
+    return a && b.t - a.t >= 10 * 60000 && b.n - a.n >= 10 ? (b.n - a.n) / (b.t - a.t) * HOUR : 0;
+  }
+  // The shiny numbers ahead: now, once the shiny berry runs out, and with the strongest shiny berry
+  function shinyForecast() {
+    const adv = ADV(), reg = curRegion(), w = wildNext(), base = shinyBase(reg), mult = berryMult('shiny', reg), b = adv.battle;
+    const live = !special(adv) && b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny ? { n: b.wk, id: b.enemies[0].id } : null;
+    const now = nextShiny(w, Math.min(1, base * mult)), top = topBerry('shiny');
+    return {
+      w, base, live, now, top, active: mult > 1 ? berryKey('shiny') : null, left: berryLeft('shiny', reg),
+      plain: mult > 1 ? nextShiny(w, base) : now,
+      ifBerry: mult > 1 || !top ? null : nextShiny(w, Math.min(1, base * top[1].mult)),
+    };
+  }
+  // The step of this run where the next wild shiny comes (i -1 when it is not on this run), or the shiny battle on now
+  function shinyStep(adv = ADV()) {
+    try {
+      if (!adv || special(adv)) return null;
+      const b = adv.battle;
+      if (b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny) return { i: adv.node | 0, n: b.wk };
+      const n = nextShiny(wildNext(), shinyRate(curRegion()));
+      return n == null ? null : numberedAhead(adv).find((x) => x.n === n) || { i: -1, n };
+    } catch { return null; }
+  }
+
+  // ---------- Shiny landing ----------
+  // A fresh run numbers its wild battles in step order, so restarting or switching chapters at the right moment picks the
+  // step, and so the table, the shiny number draws from. A shiny met on the wrong species can be met again: leaving during
+  // its battle hands the number back. Moves are the map's own buttons, paced like every other move. A phenomenon, roamer
+  // or item step can still shift a fresh run, so every tick plans again from the run the game actually built.
+  const LAND_AHEAD = 40;     // more wild battles than a fresh run of any chapter holds
+  const LAND_TRIES = 10;     // moves for one shiny number before leaving it be
+  const LAND_MARGIN = 0.05;  // the run in progress keeps a shiny unless a move gives a target this much more often
+  let landing = null;        // the plan holding the run or moving for a shiny this tick
+  let landRun = { n: -1, moves: 0 };
+  // A veiled draw (a ghost before the Silph Scope) cannot be caught
+  const veiledOn = (node, id) => { try { return !!node?.veil?.some((k) => NS.Game.DEX[id].types.includes(k)) || !!node?.veilIds?.includes(id); } catch { return false; } };
+  // What battle n gives on a node: its draw, and the targets in it that the one ball catches now (ok) or only after the
+  // strongest capture berry (berry). p adds up the targets caught now.
+  function landOdds(node, ch, n) {
+    let r = null;
+    try { r = previewWild(node, ch, n); } catch {}
+    if (!r?.entries?.length) return { p: 0, hits: [], entries: [] };
+    const need = catchNeed(n), now = berryMult('capture', regionOfCh(ch)), top = topBerry('capture');
+    const hits = r.entries.filter((e) => shinyPicks.has(e.id) && !veiledOn(node, e.id)).map((e) => {
+      const ok = catchChance(e.id, now) > need;
+      return { ...e, ok, berry: !ok && top && catchChance(e.id, top[1].mult) > need ? top[0] : null };
+    });
+    return { p: hits.reduce((s, e) => s + (e.ok ? e.p : 0), 0), hits, entries: r.entries };
+  }
+  // A chapter's wild battles in the order a run built now numbers them: each route step on now, once per wild Pokémon
+  function freshWilds(ch) {
+    const c = NS.STORY.CHAPTERS[ch], out = [];
+    if (!c || c.league) return out;
+    const routes = (c.steps || []).filter((s) => s.kind === 'route');
+    routes.forEach((step, i) => { if (!stepWhen(step).length) for (let k = 0; k < (+step.wild || 0); k++) out.push({ step, i, len: routes.length }); });
+    return out;
+  }
+  // The node such a run puts a route step's wild Pokémon on, field by field as the game builds it
+  function routeNode(ch, { step, i, len }) {
+    const node = { name: step.name, bg: step.bg, fallback: step.fallback, scene: step.scene, indoor: step.indoor, climate: step.climate, habitat: step.habitat, loot: step.loot, ch };
+    if (step.tides || step.tide) node.tides = true;
+    const lv = step.lv || NS.STORY.routeBand(ch, i, len);
+    if (lv) node.lv = lv;
+    if (step.species) node.species = step.species;
+    if (step.veil && !ADV().gifts?.[step.veil.after]) { node.veil = step.veil.types || []; node.veilIds = step.veil.ids; }
+    return { ...node, type: 'wild', areas: step.areas };
+  }
+  let landCache = { key: '', map: new Map() };
+  function landOddsAt(ch, at, n) {
+    let key = '';
+    try { key = [n, Math.floor(Date.now() / 60000), NS.DAYTIME?.phase?.().key, JSON.stringify(NS.Game.S.buffs || {}), [...shinyPicks].join()].join('|'); } catch {}
+    if (landCache.key !== key) landCache = { key, map: new Map() };
+    const k = ch + ':' + at.i;
+    if (!landCache.map.has(k)) landCache.map.set(k, landOdds(routeNode(ch, at), ch, n));
+    return landCache.map.get(k);
+  }
+  // Chapters whose route steps can give a target now, from the minute-cached source index; never a League, nor where a
+  // roamer would take one of the run's wild nodes
+  function landChapters() {
+    const out = new Set(), roamAt = new Set(roamList().filter((r) => !r.caught).map((r) => roamChapter(r.id)));
+    for (const { key } of NS.STORY.REGIONS || []) {
+      if (!key || !regionOpen(key)) continue;
+      const idx = spotIndex(key);
+      for (const id of shinyPicks) for (const s of idx.get(id) || []) if (s.on && !s.st && !s.ph && !roamAt.has(s.ch) && !NS.STORY.CHAPTERS[s.ch]?.league) out.add(s.ch);
+    }
+    return [...out].sort((a, b) => a - b);
+  }
+  // The next shiny number and where it lands: on this run (stay), or on the first fresh run of the chapter that gives a
+  // target most often (move). A shiny battle on now keeps its number when the run is left.
+  function landPlan() {
+    const adv = ADV();
+    if (!shinyPicks.size || !adv || special(adv)) return null;
+    const reg = curRegion(), w = wildNext(), b = adv.battle;
+    const live = b?.kind === 'wild' && Number.isInteger(b.wk) && b.wk === w - 1 && b.enemies?.[0]?.shiny ? b.enemies[0] : null;
+    const n = live ? b.wk : nextShiny(w, shinyRate(reg));
+    if (n == null) return null;
+    const plan = { n, w, live, far: n - w > LAND_AHEAD, stay: null, move: null };
+    if (plan.far) return plan;
+    const at = live ? null : numberedAhead(adv).find((x) => x.n === n);
+    if (at) plan.stay = { i: at.i, ...landOdds(adv.nodes[at.i], adv.chapter, n) };
+    const d = n - wildAfterMove();
+    for (const ch of landChapters()) {
+      const fresh = freshWilds(ch)[d];
+      if (!fresh || !shinyAt(n, regionOfCh(ch))) continue;
+      const o = landOddsAt(ch, fresh, n), best = plan.move;
+      if (o.p > 0 && (!best || o.p > best.p + 1e-9 || (o.p > best.p - 1e-9 && ch === adv.chapter))) plan.move = { ch, step: fresh.step, ...o };
+    }
+    return plan;
+  }
+  const pctText = (p) => `${Math.round(p * 1000) / 10}%`;
+  const whoText = (o) => o.hits.filter((e) => e.ok).map((e) => rawName(e.id) + (e.p < 0.9995 ? ' ' + pctText(e.p) : '')).join(' / ');
+  function liveCatchable(plan) {
+    const adv = ADV();
+    return !veiledOn(adv.nodes?.[adv.node | 0], plan.live.id) && catchChance(plan.live.id, berryMult('capture', curRegion())) > catchNeed(plan.n);
+  }
+  // Hold this run while the shiny lands on a target, or move where it does. Other modes wait meanwhile.
+  function landTick() {
+    const t = T(), adv = ADV(), done = landRun.n;
+    // The shiny planned before is over once the save passes it and its battle has ended:
+    // name it when the game caught a target with it, even if no further shiny is in reach
+    if (done >= 0 && wildNext() > done && !(adv.battle?.kind === 'wild' && adv.battle.wk === done)) {
+      landRun = { n: -1, moves: 0 };
+      const mon = NS.Game.S.mons?.find((m) => m?.wk === done && m.shiny);
+      if (mon && shinyPicks.delete(mon.id)) { store.set('shinyPicks', [...shinyPicks]); announce(t.shGot(rawName(mon.id))); return; }
+    }
+    const plan = landPlan();
+    if (!plan) return;
+    if (landRun.n !== plan.n) landRun = { n: plan.n, moves: 0 };
+    if (plan.far) { status = t.shFar(plan.n, plan.n - plan.w, LAND_AHEAD); return; }
+    if (ADV().capture?.on === false) { status = t.shCapOff; return; }
+    if (landRun.moves >= LAND_TRIES) { status = t.shGaveUp(plan.n, landRun.moves); return; }
+    const { live, stay, move } = plan;
+    if (live) {
+      if (shinyPicks.has(live.id) && (!move || liveCatchable(plan))) { landing = plan; cancelQueued(); status = t.shHere(rawName(live.id)); return; }
+      if (!move) { status = t.shNoWay(plan.n); return; }
+      landing = plan; status = t.shReroll(rawName(live.id), placeName(move.ch)); landMove(plan); return;
+    }
+    if (stay && stay.p > 0 && stay.p >= (move?.p || 0) - LAND_MARGIN) { landing = plan; cancelQueued(); status = t.shStay(plan.n, stay.i + 1, whoText(stay)); return; }
+    if (move) { landing = plan; status = t.shMove(placeName(move.ch), whoText(move)); landMove(plan); return; }
+    status = t.shNoWay(plan.n);
+  }
+  // The move is checked again when it fires: same shiny number, same destination, nothing better on the run by then
+  function landMove(plan) {
+    const { n } = plan, ch = plan.move.ch;
+    schedule(ch === ADV().chapter ? 'restart' : 'go', ch, () => {
+      const p = landPlan();
+      if (!p || p.far || p.n !== n || p.move?.ch !== ch || landRun.n !== n || landRun.moves >= LAND_TRIES) return false;
+      if (p.live ? shinyPicks.has(p.live.id) && (!p.move || liveCatchable(p)) : p.stay && p.stay.p > 0 && p.stay.p >= p.move.p - LAND_MARGIN) return false;
+      landRun.moves++;
+      return true;
+    });
+  }
+  function toggleShinyPick(id) {
+    if (!Number.isInteger(id) || id <= 0) return;
+    if (!shinyPicks.delete(id)) shinyPicks.add(id);
+    store.set('shinyPicks', [...shinyPicks]);
+    landRun = { n: -1, moves: 0 };
+    cancelQueued();
+    tick(true);
+  }
+  // Where battle n lands a target when a fresh run puts it there: one row per route step of the chapters that give one,
+  // with the run's wild battles that step holds. With no target, what each step of this chapter gives.
+  function shinyWhere(n) {
+    const adv = ADV(), out = [];
+    for (const ch of shinyPicks.size ? landChapters() : [adv.chapter]) {
+      if (!shinyAt(n, regionOfCh(ch))) continue;
+      const list = freshWilds(ch);
+      list.forEach((at, k) => {
+        if (k && list[k - 1].step === at.step) return;
+        const o = landOddsAt(ch, at, n);
+        if (shinyPicks.size && !o.hits.length) return;
+        let to = k;
+        while (list[to + 1]?.step === at.step) to++;
+        out.push({ ch, step: at.step, from: k, to, ...o });
+      });
+    }
+    return out.sort((a, b) => b.p - a.p || (b.ch === adv.chapter) - (a.ch === adv.chapter) || a.ch - b.ch || a.from - b.from).slice(0, 12);
+  }
+
+  // ---------- Game Corner slots (game v0.5.21) ----------
+  // A spin's three stops come from fixedRoll('slot', `${bet}x${tier}:${count}`, reel): one count per bet multiplier and
+  // lines tier (1, 2, 3 = 1, 3, 5 lines), shared by every Game Corner and moved on only by a spin of that pair. A reel
+  // shows its stop and the two symbols below it. A spin costs the casino's bet times the multiplier, whatever the lines,
+  // and pays its points times the multiplier in coins. Read only: nothing here spins or touches a count.
+  const SLOT_REELS = [
+    'seven berry psy koki pika bar magneti berry psy koki seven pika magneti berry koki psy bar pika magneti berry',
+    'bar psy seven koki berry magneti pika koki psy bar berry magneti seven pika koki psy berry magneti pika koki',
+    'koki seven psy berry magneti pika bar koki psy berry magneti psy pika koki bar berry magneti psy pika koki',
+  ].map((s) => s.split(' '));
+  const SLOT_LINES = [[1, 1, 1], [0, 0, 0], [2, 2, 2], [0, 1, 2], [2, 1, 0]];   // the row each reel shows on a line
+  const SLOT_TIERS = { 1: 1, 2: 3, 3: 5 };                                       // a tier plays the first 1, 3 or 5 lines
+  const SLOT_PAY = { seven: 220, bar: 66, pika: 15, magneti: 12, psy: 10, koki: 8, berry: 6 };   // three on a line
+  const SLOT_PAIR = { berry: 2, koki: 1 };                                       // the first two reels of a line
+  const SLOT_MULTS = [1, 5, 10, 50, 100, 250];
+  const SLOT_SCAN = 10000, SLOT_AHEAD = 12;
+  const slotKey = (mult, tier) => `${mult}x${tier}`;
+  const slotCount = (key) => { try { return Math.max(0, Math.floor(+NS.Game.S.casino?.n?.sq?.[key] || 0)); } catch { return 0; } };
+  // The bet of the Game Corner where the shop is, as the game takes it
+  function slotBet() {
+    try {
+      const reg = NS.Game.shopRegion().key, list = NS.CONFIG.CASINOS || [];
+      return +(list.find((c) => c.regions?.includes(reg)) || list[0])?.bet || 2500;
+    } catch { return 2500; }
+  }
+  // Points, and any 777 or BAR line, of a grid (by reel, then row) on the first `lines` lines
+  function slotScore(grid, lines) {
+    let pts = 0, seven = false, bar = false;
+    for (const rows of SLOT_LINES.slice(0, lines)) {
+      const [a, b, c] = rows.map((row, r) => grid[r][row]);
+      if (a === b && b === c) { pts += SLOT_PAY[a]; seven ||= a === 'seven'; bar ||= a === 'bar'; }
+      else if (a === b && SLOT_PAIR[a]) pts += SLOT_PAIR[a];
+    }
+    return { pts, seven, bar };
+  }
+  const slotGrid = (stops) => SLOT_REELS.map((reel, r) => [0, 1, 2].map((row) => reel[(stops[r] + row) % reel.length]));
+  // Spin i of a sequence (0 = its first ever): the grid by reel and row, its points, and its 777 and BAR lines
+  function slotSpin(key, i) {
+    const len = SLOT_REELS[0].length;
+    const grid = slotGrid(SLOT_REELS.map((_, r) => Math.min(len - 1, Math.floor(NS.Game.fixedRoll('slot', `${key}:${i}`, r) * len))));
+    return { grid, ...slotScore(grid, SLOT_TIERS[key.split('x')[1]] || 0) };
+  }
+  // Average points per spin on a tier over every stop combination, the figure the game computes for itself
+  const slotEVs = {};
+  function slotEV(tier) {
+    if (slotEVs[tier] == null) {
+      const len = SLOT_REELS[0].length, lines = SLOT_TIERS[tier] || 0;
+      let sum = 0;
+      for (let a = 0; a < len; a++) for (let b = 0; b < len; b++) for (let c = 0; c < len; c++) sum += slotScore(slotGrid([a, b, c]), lines).pts;
+      slotEVs[tier] = sum / len ** 3;
+    }
+    return slotEVs[tier];
+  }
+  // A sequence from its next spin: the next spins, and the next 777 and BAR (at 1 = the next spin) with the points
+  // every spin up to and including it pays. Kept until the trainer or the count changes.
+  const slotScans = new Map();
+  function slotForecast(key) {
+    const who = trainerKey(), from = slotCount(key), known = slotScans.get(key);
+    if (known && known.who === who && known.from === from) return known;
+    const out = { who, from, key, spins: [], seven: null, bar: null };
+    let pts = 0;
+    for (let k = 0; k < SLOT_SCAN && (k < SLOT_AHEAD || !(out.seven && out.bar)); k++) {
+      const s = slotSpin(key, from + k);
+      pts += s.pts;
+      if (k < SLOT_AHEAD) out.spins.push(s);
+      if (s.seven && !out.seven) out.seven = { at: k + 1, pts };
+      if (s.bar && !out.bar) out.bar = { at: k + 1, pts };
+    }
+    slotScans.set(key, out);
+    return out;
+  }
+
+  // ---------- Game Corner pachinko (game v0.5.21) ----------
+  // A ball that drops into a cup opens a box. Its prize is fixedRoll('mys', boxes opened so far) on the game's weighted
+  // table; a stone takes fixedRoll('mys', n, 1) among the shop's stones, and an EXP candy steps down to the largest one
+  // the shop sells. Every box counts, however the ball got there. Which ball finds a cup is the physics (Math.random):
+  // only balls a reload interrupted are settled by their shot number, so shots are not forecast.
+  const PACHI_BOX = [
+    [['exp-candy-s', 19], ['berry-oran', 17], ['berry-pecha', 9], ['razz-berry', 8.5]],
+    [['exp-candy-m', 10], ['pinap-berry', 5], ['lansat-berry', 5], ['berry-sitrus', 5]],
+    [['stone', 4], ['golden-razz-berry', 3], ['nanab-berry', 3], ['enigma-berry', 3], ['rowap-berry', 3]],
+    [['rare-candy', 1], ['exp-candy-xl', 0.5], ['starf-berry', 1.5], ['belue-berry', 2.5]],
+  ];
+  const PACHI_TOP = new Set(PACHI_BOX[3].map(([k]) => k));
+  const PACHI_AHEAD = 30, PACHI_SCAN = 400, PACHI_LIST = 8;
+  function pachiCounts() {
+    try {
+      const c = NS.Game.S.casino || {};
+      return { shots: Math.max(0, Math.floor(+c.shotN || 0)), boxes: Math.max(0, Math.floor(+c.n?.mys || 0)) };
+    } catch { return { shots: 0, boxes: 0 }; }
+  }
+  // The table entry a roll in [0, 1) lands on, walked as the game walks it
+  function pachiPick(u) {
+    let z = u * 100;
+    for (const tier of PACHI_BOX) for (const [k, w] of tier) if ((z -= w) < 0) return k;
+    return 'exp-candy-s';
+  }
+  // The boxes ahead of the box count (at 1 = the next box) and the valuable ones among the next PACHI_SCAN.
+  // Kept until the trainer, the count, the shop's stones or its candies change.
+  let pachiScan = null;
+  function pachiForecast() {
+    const { shots, boxes } = pachiCounts();
+    let stones = [];
+    try { stones = (NS.Game.shopStones() || []).filter((id) => typeof id === 'string'); } catch {}
+    const candies = Object.keys(NS.CONFIG?.EXP_CANDIES || {});
+    const candy = (k) => {
+      let c = candies.indexOf(k);
+      if (c < 0) return k;
+      try { while (c > 0 && !NS.Game.shopUnlocked({ id: candies[c] })) c--; } catch {}
+      return candies[c];
+    };
+    const sig = `${trainerKey()}|${boxes}|${stones.join()}|${candies.map(candy).join()}`;
+    if (pachiScan?.sig !== sig) {
+      const next = [], top = [];
+      for (let i = 0; i < PACHI_SCAN && (i < PACHI_AHEAD || top.length < PACHI_LIST); i++) {
+        const n = boxes + i, k = pachiPick(NS.Game.fixedRoll('mys', n));
+        const id = k === 'stone' ? stones[Math.floor(NS.Game.fixedRoll('mys', n, 1) * stones.length)] ?? null : candy(k);
+        const box = { at: i + 1, id, stone: k === 'stone', top: PACHI_TOP.has(id) };
+        if (i < PACHI_AHEAD) next.push(box);
+        if (box.top && top.length < PACHI_LIST) top.push(box);
+      }
+      pachiScan = { sig, boxes, next, top };
+    }
+    return { ...pachiScan, shots };
+  }
+
+  // ---------- Eggs (game v0.5.21) ----------
+  // Read-only daycare forecast (was Egg Stargazing). Egg #k is shiny when fixedRoll('egg', k) < rate;
+  // fixedRoll('egg', k, 1) picks the laying parent. Tables are the game's PENSION config.
+  const EGG_DITTO = 132;
+  const EGG_BASE = 1 / 512;     // base shiny rate
+  const EGG_PARENT = 1 / 16;    // the laying parent is shiny (including a second Ditto)
+  const EGG_PARENT_OLD = 0.1;   // eggs laid by older game versions
+  const EGG_BERRY = 2;          // Ditto ate a Belue Berry: rate x2
+  const EGG_NO_EGG = new Set([137, 233, 474, 442, 479, 47901, 47902, 47903, 47904, 47905, 556]);
+  // v0.5.21 QUEST_EGG exceptions, keyed by the HABITATS quest recorded in adv.gifts.
+  const EGG_QUEST_EGG = { 442: 'spiritomb', 479: 'rotom-tv', 47901: 'rotom-heat', 47902: 'rotom-wash', 47903: 'rotom-frost', 47904: 'rotom-fan', 47905: 'rotom-mow' };
+  const EGG_LAYS = { 490: 489, 489: 489 };
+  const EGG_FORM_EGG = { 41201: 41201, 41202: 41202, 41301: 41201, 41302: 41202, 47901: 47901, 47902: 47902, 47903: 47903, 47904: 47904, 47905: 47905, 58501: 58501, 58502: 58502, 58503: 58503, 58601: 58501, 58602: 58502, 58603: 58503 };
+  const EGG_REGIONS = { kanto: [1, 151], johto: [152, 251], hoenn: [252, 386], sinnoh: [387, 493], unova: [494, 649] };
+  const eggRange = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const EGG_LEGEND = new Set([...eggRange(144, 146), 150, 151, ...eggRange(243, 245), ...eggRange(249, 251), ...eggRange(377, 386), ...eggRange(480, 494), ...eggRange(638, 649)]);
+  // Pre-evolution map (child:parent, from the game's EVOLUTIONS), used to work out what hatches
+  const EGG_FROM = Object.fromEntries('2:1,3:2,5:4,6:5,8:7,9:8,11:10,12:11,14:13,15:14,17:16,18:17,20:19,22:21,24:23,25:172,26:25,28:27,30:29,31:30,33:32,34:33,35:173,36:35,38:37,39:174,40:39,42:41,44:43,45:44,47:46,49:48,51:50,53:52,55:54,57:56,59:58,61:60,62:61,64:63,65:64,67:66,68:67,70:69,71:70,73:72,75:74,76:75,78:77,80:79,82:81,85:84,87:86,89:88,91:90,93:92,94:93,97:96,99:98,101:100,103:102,105:104,106:236,107:236,110:109,112:111,113:440,117:116,119:118,121:120,122:439,124:238,125:239,126:240,130:129,134:133,135:133,136:133,139:138,141:140,143:446,148:147,149:148,153:152,154:153,156:155,157:156,159:158,160:159,162:161,164:163,166:165,168:167,169:42,171:170,176:175,178:177,180:179,181:180,182:44,183:298,184:183,185:438,186:61,188:187,189:188,192:191,195:194,196:133,197:133,199:79,202:360,205:204,208:95,210:209,212:123,217:216,219:218,221:220,224:223,226:458,229:228,230:117,232:231,233:137,237:236,242:113,247:246,248:247,253:252,254:253,256:255,257:256,259:258,260:259,262:261,264:263,266:265,267:266,268:265,269:268,271:270,272:271,274:273,275:274,277:276,279:278,281:280,282:281,284:283,286:285,288:287,289:288,291:290,292:290,294:293,295:294,297:296,301:300,305:304,306:305,308:307,310:309,315:406,317:316,319:318,321:320,323:322,326:325,329:328,330:329,332:331,334:333,340:339,342:341,344:343,346:345,348:347,350:349,354:353,356:355,358:433,362:361,364:363,365:364,367:366,368:366,372:371,373:372,375:374,376:375,388:387,389:388,391:390,392:391,394:393,395:394,397:396,398:397,400:399,402:401,404:403,405:404,407:315,409:408,411:410,413:412,414:412,416:415,419:418,421:420,423:422,424:190,426:425,428:427,429:200,430:198,432:431,435:434,437:436,444:443,445:444,448:447,450:449,452:451,454:453,457:456,460:459,461:215,462:82,463:108,464:112,465:114,466:125,467:126,468:176,469:193,470:133,471:133,472:207,473:221,475:281,476:299,477:356,478:361,496:495,497:496,499:498,500:499,502:501,503:502,505:504,507:506,508:507,510:509,512:511,514:513,516:515,518:517,520:519,521:520,523:522,525:524,526:525,528:527,530:529,533:532,534:533,536:535,537:536,541:540,542:541,544:543,545:544,547:546,549:548,552:551,553:552,555:554,558:557,560:559,563:562,565:564,567:566,569:568,571:570,573:572,575:574,576:575,578:577,579:578,581:580,583:582,584:583,586:585,589:588,591:590,593:592,596:595,598:597,600:599,601:600,603:602,604:603,606:605,608:607,609:608,611:610,612:611,614:613,617:616,620:619,623:622,625:624,628:627,630:629,634:633,635:634,637:636'
+    .split(',').map((p) => p.split(':').map(Number)));
+  const EGG_GRID = 20;
+  // Save fields are untrusted (imports, other tools): ids and egg numbers end up in markup and loops
+  const eggArr = (v) => (Array.isArray(v) ? v : []);
+  const eggIsId = (v) => Number.isInteger(v) && v > 0;
+  const eggCount = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
+
+  // Egg #k: parent = parents[floor(fixedRoll('egg', k, 1) * parents.length)], shiny when fixedRoll('egg', k) < rate
+  const eggRoot = (id) => { let k = baseId(id); while (EGG_FROM[k]) k = EGG_FROM[k]; return k; };
+  function eggCanLay(m, breeder, gifts) {
+    if (m === breeder || m.noEgg) return false;
+    const blocked = EGG_NO_EGG.has(m.id) || EGG_NO_EGG.has(eggRoot(m.id));
+    // Quest eligibility uses the base-form root, independently of FORM_EGG's laid species.
+    // A Rotom appliance needs both its own quest and the base Rotom quest, not just ownership.
+    const questReady = EGG_QUEST_EGG[m.id] && gifts?.[EGG_QUEST_EGG[m.id]] && gifts?.[EGG_QUEST_EGG[baseId(m.id)]];
+    return (!blocked || !!questReady) && (!EGG_LEGEND.has(eggRoot(m.id)) || EGG_LAYS[m.id] != null);
+  }
+
+  // Since v0.5.192 a game linked to an account asks the server for the shiny result of a numbered egg.
+  // These are the game's own account keys; only their existence is checked.
+  const EGG_CLOUD_KEYS = ['pokecatch-cloud-user', 'sb-qglircqqrtgdvxawisoz-auth-token'];
+  const eggLinked = () => EGG_CLOUD_KEYS.some((k) => { try { return !!localStorage.getItem(k); } catch { return false; } });
+
+  function eggRead() {
+    let s;
+    try { s = NS?.Game?.S; } catch { return null; }
+    if (!s || typeof s !== 'object') return null;
+    const p = s.pension && typeof s.pension === 'object' ? s.pension : {};
+    const laid = eggArr(p.eggs);
+    const eggs = laid.filter((e) => e && typeof e === 'object' && eggIsId(e.id));
+    const me = `${s.trainer?.since ?? ''}:${s.trainer?.id ?? ''}`;
+    const ranges = ['kanto', ...eggArr(s.travel?.to), s.link?.to].filter((k) => typeof k === 'string' && Object.hasOwn(EGG_REGIONS, k)).map((k) => EGG_REGIONS[k]);
+    const mons = eggArr(p.mons).map((x) => x && x.mon).filter((m) => m && typeof m === 'object' && eggIsId(m.id));
+    // v0.5.20 reserves only the first Ditto in saved daycare order for breeding.
+    const breeder = mons.find((m) => m.id === EGG_DITTO);
+    return {
+      save: s,
+      me,
+      server: eggLinked(),
+      eggs,
+      roll: (k, slot = 0) => NS.Game.fixedRoll('egg', k, slot),
+      next: eggCount(p.laid) ?? eggCount((+s.stats?.hatched || 0) + laid.length) ?? 0,
+      parents: mons.filter((m) => eggCanLay(m, breeder, s.adv?.gifts)),
+      charges: +p.bx || 0,
+      isOpen: (id) => { const n = baseId(id); return ranges.some(([a, b]) => n >= a && n <= b); },
+    };
+  }
+
+  const eggParentAt = (st, k) => (st.parents.length ? st.parents[Math.floor(st.roll(k, 1) * st.parents.length)] : null);
+  function eggSpeciesOf(st, pid) {
+    if (EGG_LAYS[pid] != null) return EGG_LAYS[pid];
+    if (EGG_FORM_EGG[pid] != null) return EGG_FORM_EGG[pid];
+    let k = baseId(pid);
+    while (EGG_FROM[k] && st.isOpen(EGG_FROM[k])) k = EGG_FROM[k];
+    return k;
+  }
+  function eggWillBeShiny(st, k) {
+    const p = eggParentAt(st, k);
+    if (!p) return false;
+    return st.roll(k) < (p.shiny ? EGG_PARENT : EGG_BASE) * (k - st.next < st.charges ? EGG_BERRY : 1);
+  }
+  const eggRateOf = (sp, bx) => Math.max(sp ? (+sp === 2 ? EGG_PARENT : EGG_PARENT_OLD) : 0, EGG_BASE) * (bx ? EGG_BERRY : 1);
+  // The local formula for an egg already laid (the game's own fallback when it does not ask the server).
+  // An egg without a number (laid before numbered eggs) rolls on a hash the game does not expose: unknown.
+  const eggFormulaShiny = (st, e) => (Number.isInteger(e.k) ? st.roll(e.k) < eggRateOf(e.sp, e.bx) : null);
+  // Settled result: the server's answer (so), a fixed result, or the formula when the game rolls locally.
+  // null while a linked game still has to ask the server.
+  function eggResult(st, e) {
+    if (Number.isInteger(e.so)) return e.so === 1;
+    if ('shiny' in e) return !!e.shiny;
+    if (st.server && Number.isInteger(e.k)) return null;
+    return eggFormulaShiny(st, e);
+  }
+  // Counts steps instead of comparing k with from + limit, so even a huge egg number terminates
+  function eggFindNext(st, test, n = 1, from = st.next, limit = 30000) {
+    const out = [];
+    for (let i = 0; out.length < n && i < limit; i++) if (test(from + i)) out.push(from + i);
+    return out;
+  }
+
+  // Server check: a hatched Pokémon keeps its egg's number and inputs (ek, esp, ebx); es exists only when the
+  // server decided its shiny result. Samples live under Egg Stargazing's key, because the Pokémon may later be
+  // released or traded away. Duplicates the game turns into candy are never seen.
+  const EGG_CHECK_KEY = 'eggq-check', EGG_CHECK_MAX = 5000;
+  let eggCheckLog = null;
+  window.addEventListener?.('storage', (e) => { if (e.key === EGG_CHECK_KEY || e.key === null) eggCheckLog = null; });
+  const eggValidRow = (r) => !!r && typeof r === 'object' && Number.isInteger(r.k) && Number.isFinite(r.at);
+  function eggLoadCheck() {
+    if (eggCheckLog) return eggCheckLog;
+    try { eggCheckLog = JSON.parse(localStorage.getItem(EGG_CHECK_KEY) || 'null'); } catch {}
+    if (!eggCheckLog || eggCheckLog.v !== 1 || typeof eggCheckLog.by !== 'object' || !eggCheckLog.by) eggCheckLog = { v: 1, by: {} };
+    // Rows are shown in the panel: drop anything another script could have written malformed
+    for (const [who, rows] of Object.entries(eggCheckLog.by)) {
+      if (!rows || typeof rows !== 'object') { delete eggCheckLog.by[who]; continue; }
+      for (const [uid, r] of Object.entries(rows)) if (!eggValidRow(r)) delete rows[uid];
+    }
+    return eggCheckLog;
+  }
+  // Own Pokémon only: ones received from other players are rebuilt by the game without egg fields
+  const eggHatchedMons = (s) => [...new Map([...eggArr(s.mons), ...eggArr(s.pension?.mons).map((x) => x && x.mon),
+    ...eggArr(s.under?.slots).flatMap((x) => eggArr(x && x.mons)), s.tradeOut?.mon, ...eggArr(s.mktOut).map((x) => x && x.mon)]
+    .filter((m) => m && typeof m === 'object' && Number.isInteger(m.ek) && !m.ot).map((m) => [m.uid ?? m, m])).values()];
+  function eggCheckSamples(st) {
+    const log = eggLoadCheck();
+    const mine = log.by[st.me] || (log.by[st.me] = {});
+    let added = 0, local = 0, localOk = 0;
+    for (const m of eggHatchedMons(st.save)) {
+      const pred = st.roll(m.ek) < eggRateOf(m.esp, m.ebx);
+      if (!Number.isInteger(m.es)) { local++; if (pred === !!m.shiny) localOk++; continue; }
+      if (typeof m.uid !== 'string' || mine[m.uid]) continue;
+      mine[m.uid] = { k: m.ek, id: m.id, g: m.es, p: pred ? 1 : 0, s: m.shiny ? 1 : 0, at: Date.now() };
+      added++;
+    }
+    if (added) {
+      // One cap for the whole log, which shares the game's storage quota: other trainers go first,
+      // then the oldest matching samples; mismatches go last
+      const rows = Object.entries(log.by).flatMap(([who, r]) => Object.entries(r).map(([uid, e]) => [who, uid, e]));
+      if (rows.length > EGG_CHECK_MAX) {
+        rows.sort(([wa, , a], [wb, , b]) => (wa === st.me) - (wb === st.me) || (a.p !== a.s) - (b.p !== b.s) || a.at - b.at)
+          .slice(0, rows.length - EGG_CHECK_MAX).forEach(([who, uid]) => delete log.by[who][uid]);
+        for (const who of Object.keys(log.by)) if (!Object.keys(log.by[who]).length) delete log.by[who];
+      }
+      try { localStorage.setItem(EGG_CHECK_KEY, JSON.stringify(log)); } catch {}
+    }
+    const list = Object.values(mine);
+    return {
+      n: list.length, diff: list.filter((r) => r.p !== r.s).sort((a, b) => a.at - b.at),
+      predShiny: list.filter((r) => r.p).length, shiny: list.filter((r) => r.s).length, local, localOk,
+    };
+  }
+
+  // Plain data for the Eggs tab; null without a save. Shiny fields: true/false, or null when unknown
+  // (a linked egg the server has not settled, or predictions off because the server disagreed).
+  function eggView() {
+    const st = eggRead();
+    if (!st) return null;
+    const chk = eggCheckSamples(st);
+    const predOff = st.server && chk.diff.length > 0;
+    const now = gameNow();
+    const view = {
+      linked: st.server, predOff, next: st.next, charges: eggCount(st.charges) ?? 0,
+      hatched: eggCount(+st.save.stats?.hatched), noParent: !st.parents.length,
+      incubator: st.eggs.map((e) => {
+        const hatchAt = +e.hatchAt || 0, span = hatchAt - (+e.laidAt || 0), left = Math.max(0, hatchAt - now);
+        const shiny = eggResult(st, e);
+        return {
+          k: Number.isInteger(e.k) ? e.k : null, id: e.id, left, ready: left <= 0,
+          pct: span > 0 ? Math.max(0, Math.min(100, Math.round((1 - left / span) * 100))) : 100,
+          shiny, guess: shiny === null && !predOff ? eggFormulaShiny(st, e) : null,
+        };
+      }),
+      nextEgg: null, nextShiny: null, upcoming: [],
+      record: {
+        n: chk.n, matches: chk.n - chk.diff.length, predShiny: chk.predShiny, shiny: chk.shiny, local: chk.local, localOk: chk.localOk,
+        mismatches: chk.diff.map((r) => ({ k: r.k, id: eggIsId(r.id) ? r.id : null, p: !!r.p, s: !!r.s, at: r.at })),
+      },
+    };
+    const p0 = eggParentAt(st, st.next);
+    if (!p0) return view;
+    const egg = (k, p) => ({ k, parent: p.id, parentShiny: !!p.shiny, species: eggSpeciesOf(st, p.id) });
+    view.nextEgg = { ...egg(st.next, p0), shiny: predOff ? null : eggWillBeShiny(st, st.next) };
+    for (let i = 0; i < EGG_GRID; i++) {
+      const k = st.next + i;
+      view.upcoming.push({ ...egg(k, eggParentAt(st, k)), shiny: predOff ? null : eggWillBeShiny(st, k) });
+    }
+    // false: no shiny within the search bound
+    if (!predOff) {
+      const ks = eggFindNext(st, (k) => eggWillBeShiny(st, k), 1, st.next + 1)[0];
+      view.nextShiny = ks === undefined ? false : { ...egg(ks, eggParentAt(st, ks)), toGo: ks - st.next + 1 };
+    }
+    return view;
   }
 
   // ---------- Catch watcher ----------
@@ -1580,14 +2328,14 @@
   // ---------- Server tool warning ----------
   // The server can send a warning that names a tool and sets a ban date. The game keeps it in the save
   // (S.toolWarn) and shows a red banner (#tool-warn); what the server bases it on is not visible here. Once any
-  // such warning shows, Catch Compass stops all work immediately, cancels the pending move, restores chapter
+  // such warning shows, PokeCatch Tools stops all work immediately, cancels the pending move, restores chapter
   // loops and records seal-pc-off. Only a static notice remains for two to five minutes before reloading to remove
   // the hook. Egg Stargazing reads the same flag. The random UI grace period never permits continued automation.
   // Function declarations hoist: the startup check calls isOff before this section runs.
   function isOff() { try { return localStorage.getItem('seal-pc-off') != null; } catch { return false; } }
   function offNotice() {
-    console.warn('[Catch Compass] Off for good after a server tool warning. Remove it in your userscript manager. / ' +
-      '收到服务器的违规插件警告后，按图索骥已永久停用，请在脚本管理器里删除它。');
+    console.warn('[PokeCatch Tools] Off for good after a server tool warning. Remove it in your userscript manager. / ' +
+      '收到服务器的违规插件警告后，PokeCatch 工具箱已永久停用，请在脚本管理器里删除它。');
   }
   const warned = () => { try { return !!NS?.Game?.S?.toolWarn || !!document.getElementById('tool-warn'); } catch { return false; } };
   const cleanups = [];   // undo the panel, observers and timers; run newest first
@@ -1596,9 +2344,10 @@
     if (off) return;
     off = true;
     cancelQueued();
-    auto = qauto = itemAuto = false;
+    auto = qauto = itemAuto = shinyAuto = false;
+    landing = null;
     legacyRoamLock = null;
-    for (const key of ['auto', 'qauto', 'itemAuto', 'roamLock']) store.del(key);
+    for (const key of ['auto', 'qauto', 'itemAuto', 'shinyAuto', 'roamLock']) store.del(key);
     try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
     try {
       if (NS && ADV() && ownsGameLock()) {
@@ -1618,12 +2367,12 @@
       notice.dataset.until = String(now + delay);
       notice.setAttribute('role', 'status');
       notice.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:10001;max-width:320px;padding:16px;border:1px solid #9aa3bb;border-radius:12px;background:#1c2030;color:#eef1f8;font:14px/1.5 system-ui';
-      notice.textContent = '收到服务器警告，插件已停用，不再自动操作。请在脚本管理器里卸载。提示将在 2–5 分钟后关闭；若按图索骥正在运行，届时会刷新页面。 / Server warning: helpers disabled, no more automation. Uninstall them in your userscript manager. This notice closes in 2–5 minutes; Catch Compass, if running, will then reload the page.';
+      notice.textContent = '收到服务器警告，插件已停用，不再自动操作。请在脚本管理器里卸载。提示将在 2–5 分钟后关闭；若 PokeCatch 工具箱正在运行，届时会刷新页面。 / Server warning: helpers disabled, no more automation. Uninstall them in your userscript manager. This notice closes in 2–5 minutes; PokeCatch Tools, if running, will then reload the page.';
       root.append(notice);
     }
     if (!isOff()) {
       const failed = '插件在当前页面已停止，但停用标记未能保存，不会自动刷新。请在脚本管理器里卸载；无法保证刷新后仍停用。 / Helpers stopped in this page, but the off flag could not be saved. No automatic reload. Uninstall them in your userscript manager; staying disabled after a reload cannot be guaranteed.';
-      console.warn('[Catch Compass] ' + failed);
+      console.warn('[PokeCatch Tools] ' + failed);
       if (notice) notice.textContent = failed;
     }
     setTimeout(() => {
@@ -1722,136 +2471,229 @@
       else crop(src).then((s) => paint(img, s));
     });
   }
-  const spr = (id, w = 30, h = 26) => (Number.isInteger(+id) && +id > 0 ? `<img data-spr="assets/pokemon/${+id}.png" data-w="${w}" data-h="${h}" alt="">` : '');
+  const spr = (id, w = 30, h = 26, shiny = false) => (Number.isInteger(+id) && +id > 0 ? `<img data-spr="assets/pokemon/${shiny ? 'shiny/' : ''}${+id}.png" data-w="${w}" data-h="${h}" alt="">` : '');
 
   // ---------- UI ----------
-  const ICON = { ball: 'assets/items/poke-ball.png' };
+  const ICON = { ball: 'assets/items/poke-ball.png', berry: 'assets/items/razz-berry.png' };
+  // Tab icons: 24-unit line drawings in the text colour
+  const TAB_ICON = {
+    chapter: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>',
+    queue: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="17.5" r="1.1"/>',
+    dex: '<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><circle cx="9.5" cy="8.5" r="2.2"/><path d="M8.5 14h7M8.5 17h4.5"/>',
+    roam: '<circle cx="12" cy="12" r="8.5"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/>',
+    shiny: '<path d="M11 3.5 12.9 9l5.6 1.9-5.6 1.9L11 18.4l-1.9-5.6-5.6-1.9L9.1 9z"/><path d="M18.5 15.5 19.2 17.3l1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
+    eggs: '<path d="M12 3.2c-3.5 0-6.4 5.1-6.4 9.5a6.4 6.4 0 0 0 12.8 0c0-4.4-2.9-9.5-6.4-9.5z"/><path d="m8.6 13.6 1.7-1.4 1.7 1.4 1.7-1.4 1.7 1.4"/>',
+    slots: '<rect x="3" y="5" width="18" height="14" rx="2.8"/><path d="M9 5v14M15 5v14"/><path d="M10.6 10.2h2.8l-1.9 4.3"/>',
+  };
+  const TABS = [['chapter', 'tabChapter'], ['queue', 'tabQueue'], ['dex', 'tabDex'], ['roam', 'tabRoam'], ['shiny', 'tabShiny'], ['eggs', 'tabEgg'], ['slots', 'tabSlots']];
   const CSS = `
-#cc-btn{position:fixed;right:76px;bottom:18px;z-index:99998;width:48px;height:48px;padding:0;border-radius:10px;border:1px solid #333a52;background:#1c2030;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
-#cc-btn:hover{border-color:#f4c430}
-#cc-btn:focus-visible{outline:2px solid #f4c430;outline-offset:2px}
+#cc-btn{position:fixed;right:76px;bottom:18px;z-index:99998;width:48px;height:48px;padding:0;border-radius:14px;border:1px solid #2c3450;background:linear-gradient(180deg,#1d2335,#131826);cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#cc-btn:hover{border-color:#f6c445}
+#cc-btn:focus-visible{outline:2px solid #f6c445;outline-offset:2px}
 #cc-btn>img{width:30px;height:30px;image-rendering:pixelated}
-#cc-btn.cc-on::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#4cc96a;border:2px solid #141826}
-#cc-panel{position:fixed;right:76px;bottom:76px;z-index:99999;width:356px;height:480px;max-height:calc(100vh - 96px);overflow:hidden;display:none;flex-direction:column;background:#141826;color:#eef1f8;border:1px solid #333a52;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.5);font:13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left}
+#cc-btn.cc-on::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#56d27a;border:2px solid #0f1320;box-shadow:0 0 8px rgba(86,210,122,.6)}
+#cc-panel{--bg:#0f1320;--head:#131827;--card:#171c2b;--card2:#1f2538;--line:#262d44;--line2:#353e5d;--text:#eef1f8;--soft:#c6cce0;--dim:#97a1b9;--faint:#5f6987;--acc:#f6c445;--ink:#1a1405;--good:#56d27a;--shiny:#ffb648;--bad:#ff7b7b;position:fixed;right:76px;bottom:76px;z-index:99999;width:356px;height:520px;max-height:calc(100vh - 96px);overflow:hidden;display:none;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.55);font:13px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left}
 #cc-panel.cc-open{display:flex}
 #cc-panel *{box-sizing:border-box}
 #cc-panel img{image-rendering:pixelated}
 #cc-panel button{font:inherit;color:inherit}
-#cc-panel button:focus-visible{outline:2px solid #f4c430;outline-offset:1px}
-#cc-panel .cc-head{display:flex;align-items:center;gap:3px;height:38px;padding:0 6px;border-bottom:1px solid #333a52;cursor:move;user-select:none}
+#cc-panel button:focus-visible,#cc-panel select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#cc-panel .cc-head,#cc-panel .cc-tabs,#cc-panel .cc-qtop,#cc-panel .cc-dextop,#cc-panel .cc-foot{flex:none}
+#cc-panel .cc-head{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 10px;background:var(--head);cursor:move;user-select:none}
 #cc-panel .cc-head>img{width:20px;height:20px}
+#cc-panel .cc-title{font:700 13px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.2px;white-space:nowrap}
 #cc-panel .cc-gap{flex:1}
-#cc-panel .cc-head button{background:none;border:0;color:#9aa3bb;font:600 12px/1 system-ui;padding:6px 4px;cursor:pointer;white-space:nowrap}
-#cc-panel .cc-head button.cc-sel{color:#eef1f8;box-shadow:inset 0 -2px 0 #f4c430}
-#cc-panel .cc-head .cc-x{font-size:15px;margin-left:2px}
-#cc-panel .cc-sec{padding:8px 10px;border-bottom:1px solid #252a3d}
-#cc-panel .cc-head,#cc-panel .cc-qtop,#cc-panel .cc-dextop,#cc-panel .cc-foot{flex:none}
-#cc-panel .cc-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#333a52 transparent}
-#cc-panel .cc-body>.cc-sec:last-child{border-bottom:0}
+#cc-panel .cc-langs{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+#cc-panel .cc-langs button{border:0;background:none;color:var(--dim);font:600 11px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;padding:4px 8px;border-radius:999px;cursor:pointer}
+#cc-panel .cc-langs button.cc-sel{background:var(--acc);color:var(--ink)}
+#cc-panel .cc-x{border:0;background:none;color:var(--dim);font-size:15px;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer}
+#cc-panel .cc-x:hover{color:var(--text);background:var(--card)}
+#cc-panel .cc-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:0 6px 6px;background:var(--head);border-bottom:1px solid var(--line);user-select:none}
+#cc-panel .cc-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 0 5px;border:0;border-radius:9px;background:none;color:var(--faint);font:600 10.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:color .15s,background .15s}
+#cc-panel .cc-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#cc-panel .cc-tabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cc-panel .cc-tabs button:hover{color:var(--text);background:rgba(255,255,255,.04)}
+#cc-panel .cc-tabs button.cc-sel{color:var(--acc);background:rgba(246,196,69,.12)}
+#cc-panel .cc-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;padding:8px 4px 10px 8px;display:flex;flex-direction:column;gap:8px}
+#cc-panel .cc-body>*{flex:none}
+#cc-panel .cc-sec{padding:10px 11px;background:var(--card);border:1px solid rgba(255,255,255,.035);border-radius:11px}
+#cc-panel .cc-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 11.5px/1.3 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--dim);margin-bottom:7px}
+#cc-panel .cc-label>span:last-child{font-weight:500;color:var(--faint)}
+#cc-panel .cc-sub{margin-top:5px;font-size:12px;color:var(--dim)}
+#cc-panel .cc-note{margin:6px 0 0;font-size:11.5px;color:var(--faint)}
+#cc-panel .cc-body>.cc-note{margin:0;padding:0 4px}
+#cc-panel .cc-empty{font-size:12px;color:var(--dim)}
+#cc-panel .cc-dim{color:var(--dim)}
+#cc-panel .cc-okc{color:var(--good)}
+#cc-panel .cc-warn{color:var(--acc)}
+#cc-panel .cc-big{font:32px/.9 "Jersey 10",system-ui;letter-spacing:.5px;color:var(--text)}
+#cc-panel .cc-big small{font-size:18px;color:var(--dim);margin-left:4px}
+#cc-panel .cc-kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;font-size:12px}
+#cc-panel .cc-kv>span{color:var(--dim)}
+#cc-panel .cc-kv>b{font-weight:600;text-align:right}
+#cc-panel .cc-pill{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--dim);font:600 10.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;vertical-align:middle}
+#cc-panel .cc-pill.cc-good{background:rgba(86,210,122,.14);color:var(--good)}
+#cc-panel .cc-pill.cc-gold{background:rgba(246,196,69,.15);color:var(--acc)}
+#cc-panel .cc-pill.cc-shiny{background:rgba(255,182,72,.16);color:var(--shiny)}
+#cc-panel .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:4px}
+#cc-panel .cc-cell{position:relative;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);border:1px solid transparent}
+#cc-panel .cc-cell img{max-width:none;max-height:none;flex:none}
+#cc-panel .cc-cell.cc-shiny{border-color:rgba(255,182,72,.7);background:rgba(255,182,72,.08)}
+#cc-panel .cc-cell.cc-shiny::after{content:"✦";position:absolute;top:1px;right:3px;font-size:9px;line-height:1;color:var(--shiny)}
+#cc-panel .cc-cell>small{position:absolute;left:3px;bottom:1px;font:11px/1 "Jersey 10",system-ui;color:var(--faint)}
+#cc-panel .cc-cell.cc-top{border-color:rgba(246,196,69,.75);background:rgba(246,196,69,.1)}
+#cc-panel .cc-cell.cc-top>small{color:var(--acc)}
+#cc-panel .cc-cell.cc-stone{border-color:rgba(140,190,255,.5)}
+#cc-panel .cc-kv img{width:22px;height:22px;vertical-align:middle;margin-right:4px}
+#cc-panel .cc-hero{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}
+#cc-panel .cc-hero>span{font-size:12.5px;color:var(--soft)}
+#cc-panel .cc-bar{height:5px;margin-top:5px;border-radius:99px;background:var(--card2);overflow:hidden}
+#cc-panel .cc-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f6c445,#ffd978)}
 #cc-panel .cc-where{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#cc-panel .cc-ch{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-stepn{font:18px/1 "Jersey 10",system-ui;color:#c3c9d8;white-space:nowrap}
-#cc-panel .cc-cond{display:flex;gap:14px;margin-top:4px;font-size:12px;color:#c3c9d8}
-#cc-panel .cc-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#9aa3bb;margin-bottom:4px}
-#cc-panel .cc-acts{display:flex;flex-wrap:wrap;gap:6px 10px}
+#cc-panel .cc-ch{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-stepn{font:22px/1 "Jersey 10",system-ui;color:var(--dim);white-space:nowrap}
+#cc-panel .cc-cond{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:11.5px;color:var(--soft)}
+#cc-panel .cc-cond>span{padding:2px 8px;border-radius:999px;background:var(--card2)}
+#cc-panel .cc-acts{display:flex;flex-wrap:wrap;gap:6px}
 #cc-panel .cc-acts.cc-end{justify-content:flex-end;margin-top:6px}
-#cc-panel .cc-acts button{background:none;border:0;padding:0;font-size:12px;color:#9aa3bb;cursor:pointer;text-decoration:underline;text-decoration-color:#333a52;text-underline-offset:3px}
-#cc-panel .cc-acts button:hover{color:#eef1f8}
-#cc-panel .cc-mons{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
-#cc-panel .cc-mon{position:relative;height:34px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#1c2030;border:1px solid transparent;cursor:pointer;padding:0}
-#cc-panel .cc-mon:hover{border-color:#333a52}
-#cc-panel .cc-mon img,#cc-panel .cc-qi img,#cc-panel .cc-sug img{max-width:none;max-height:none;flex:none}
-#cc-panel .cc-mon.cc-got img{opacity:.45}
-#cc-panel .cc-mon.cc-new::before{content:"";position:absolute;top:3px;left:3px;width:5px;height:5px;border-radius:50%;background:#4cc96a}
-#cc-panel .cc-mon.cc-tgt{border-color:#f4c430;background:rgba(244,196,48,.12)}
+#cc-panel .cc-acts button{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--soft);font-size:12px;cursor:pointer}
+#cc-panel .cc-acts button:hover{color:var(--text);border-color:var(--acc)}
+#cc-panel .cc-mons{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+#cc-panel .cc-mon{position:relative;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);border:1px solid transparent;cursor:pointer;padding:0}
+#cc-panel .cc-mon:hover{border-color:var(--line2)}
+#cc-panel .cc-mon img,#cc-panel .cc-qi img,#cc-panel .cc-sug img,#cc-panel .cc-chip img{max-width:none;max-height:none;flex:none}
+#cc-panel .cc-mon.cc-got img{opacity:.4}
+#cc-panel .cc-mon.cc-new::before{content:"";position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;background:var(--good)}
+#cc-panel .cc-mon.cc-tgt{border-color:var(--acc);background:rgba(246,196,69,.12)}
 #cc-panel .cc-mon.cc-tgt img{opacity:1}
-#cc-panel .cc-mon .cc-w{position:absolute;right:1px;bottom:0;font-size:9px;line-height:1}
-#cc-panel .cc-sub{margin-top:6px;font-size:11px;color:#9aa3bb}
-#cc-panel .cc-off{margin-top:6px;padding-top:6px;border-top:1px dashed #252a3d}
-#cc-panel .cc-off .cc-mon{background:transparent;border-color:#252a3d}
-#cc-panel .cc-route{display:grid;grid-template-columns:repeat(14,1fr);gap:2px}
-#cc-panel .cc-n{position:relative;height:20px;display:grid;place-items:center;border-radius:3px;background:#1c2030;color:#5b6482;font:14px/1 "Jersey 10",system-ui}
-#cc-panel .cc-n.cc-catch{background:#333a52;color:#c3c9d8}
-#cc-panel .cc-n.cc-hit{background:#f4c430;color:#141826}
+#cc-panel .cc-mon .cc-w{position:absolute;right:2px;bottom:1px;font-size:9px;line-height:1}
+#cc-panel .cc-mon .cc-ph{position:absolute;left:2px;bottom:2px;width:11px;height:11px}
+#cc-panel .cc-off{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+#cc-panel .cc-off .cc-mon{background:transparent;border-color:var(--line)}
+#cc-panel .cc-route{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:10px}
+#cc-panel .cc-n{position:relative;height:22px;display:grid;place-items:center;border-radius:5px;background:var(--card2);color:var(--faint);font:15px/1 "Jersey 10",system-ui}
+#cc-panel .cc-n.cc-catch{background:#2a3250;color:var(--soft)}
+#cc-panel .cc-n.cc-hit{background:var(--acc);color:var(--ink)}
 #cc-panel .cc-n.cc-past{opacity:.35}
-#cc-panel .cc-n.cc-cur{outline:1px solid #eef1f8;outline-offset:1px}
-#cc-panel .cc-n.cc-end{box-shadow:inset 0 -2px 0 #4cc96a}
+#cc-panel .cc-n.cc-cur{outline:1.5px solid var(--text);outline-offset:1px}
+#cc-panel .cc-n.cc-end{box-shadow:inset 0 -2px 0 var(--good)}
 #cc-panel .cc-n .cc-phi{position:absolute;top:-5px;right:-4px;width:11px;height:11px;pointer-events:none}
 #cc-panel .cc-n .cc-phi.cc-phx{opacity:.4}
-#cc-panel .cc-mon .cc-ph{position:absolute;left:2px;bottom:2px;width:11px;height:11px}
+#cc-panel .cc-n .cc-shi{position:absolute;top:-6px;left:-3px;font:normal 10px/1 system-ui;color:var(--shiny);pointer-events:none}
 #cc-panel .cc-qn small img.cc-phq{width:11px;height:11px;vertical-align:-1px;margin-right:3px}
-#cc-panel .cc-sum{margin-top:6px;font-size:12px}
-#cc-panel .cc-sum b{color:#f4c430;font-weight:600}
-#cc-panel .cc-run .cc-route{margin-top:8px}
-#cc-panel .cc-preview{margin-top:10px;border-top:1px solid #252a3d;padding-top:7px}
-#cc-panel .cc-preview-toggle{display:flex;justify-content:space-between;width:100%;padding:0;background:none;border:0;cursor:pointer;text-align:left}
-#cc-panel .cc-preview-note{font-size:11px;color:#9aa3bb;margin:5px 0}
-#cc-panel .cc-preview-row{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:5px 0;border-top:1px solid #252a3d}
-#cc-panel .cc-preview-row>span{color:#9aa3bb}
-#cc-panel .cc-preview-meta{font-size:11px;color:#9aa3bb}
-#cc-panel .cc-preview-mons{display:flex;flex-wrap:wrap;gap:4px 10px}
-#cc-panel .cc-preview-mon{display:inline-flex;align-items:center;gap:4px;min-height:26px}
-#cc-panel .cc-empty{font-size:12px;color:#9aa3bb}
-#cc-panel .cc-qtop{position:relative;padding:8px 10px 0}
-#cc-panel .cc-search{width:100%;height:28px;padding:0 8px;background:#1c2030;border:1px solid #333a52;border-radius:6px;color:#eef1f8;font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-#cc-panel .cc-search:focus{outline:none;border-color:#f4c430}
-#cc-panel .cc-sugs{position:absolute;left:10px;right:10px;top:38px;z-index:2;background:#1c2030;border:1px solid #333a52;border-radius:6px;box-shadow:0 8px 20px rgba(0,0,0,.5);overflow:hidden}
-#cc-panel .cc-sug{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;background:none;border:0;cursor:pointer;text-align:left}
-#cc-panel .cc-sug:hover,#cc-panel .cc-sug:focus-visible{background:#252a3d;outline:none}
+#cc-panel .cc-sum{margin-top:9px;font-size:12.5px;color:var(--soft)}
+#cc-panel .cc-sum b{color:var(--acc);font-weight:600}
+#cc-panel .cc-preview{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+#cc-panel .cc-preview-toggle{display:flex;justify-content:space-between;width:100%;padding:0;background:none;border:0;cursor:pointer;text-align:left;font-size:12px;color:var(--dim)}
+#cc-panel .cc-preview-toggle b{font-weight:600}
+#cc-panel .cc-preview-toggle span{color:var(--faint)}
+#cc-panel .cc-preview-note{font-size:11.5px;color:var(--faint);margin:6px 0 0}
+#cc-panel .cc-preview-row{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+#cc-panel .cc-preview-toggle+.cc-preview-row{margin-top:6px}
+#cc-panel .cc-preview-row>span{font:15px/1.3 "Jersey 10",system-ui;color:var(--faint)}
+#cc-panel .cc-preview-meta{font-size:11px;color:var(--faint)}
+#cc-panel .cc-preview-mons{display:flex;flex-wrap:wrap;gap:2px 10px}
+#cc-panel .cc-preview-mon{display:inline-flex;align-items:center;gap:4px;min-height:26px;font-size:12.5px}
+#cc-panel .cc-qtop{position:relative;padding:8px 8px 0}
+#cc-panel .cc-dextop{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0}
+#cc-panel .cc-search{width:100%;height:32px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--text);font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+#cc-panel .cc-search::placeholder{color:var(--faint)}
+#cc-panel .cc-search:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(246,196,69,.14)}
+#cc-panel .cc-sugs{position:absolute;left:8px;right:8px;top:44px;z-index:2;background:var(--card2);border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.5);overflow:hidden}
+#cc-panel .cc-sug{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;background:none;border:0;cursor:pointer;text-align:left}
+#cc-panel .cc-sug:hover,#cc-panel .cc-sug:focus-visible{background:rgba(255,255,255,.05);outline:none}
 #cc-panel .cc-sug .cc-sp{width:28px;display:flex;justify-content:center}
-#cc-panel .cc-sug small{margin-left:auto;font-size:11px;color:#9aa3bb}
-#cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-#cc-panel .cc-qi{display:grid;grid-template-columns:14px 34px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:38px;padding:2px 4px 2px 2px;border-radius:6px;background:#1c2030;border:1px solid transparent}
-#cc-panel .cc-qi.cc-active{border-color:#f4c430}
+#cc-panel .cc-sug small{margin-left:auto;font-size:11px;color:var(--dim)}
+#cc-panel .cc-dexbar{display:flex;align-items:center;gap:6px}
+#cc-panel .cc-dexbar .cc-search{flex:1;min-width:0}
+#cc-panel .cc-dextop select{flex:1 1 0;width:0;min-width:0;height:30px;padding:0 6px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;font:12px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+#cc-panel .cc-dexforms{display:flex;align-items:center;gap:5px;flex:none;font-size:12px;color:var(--soft);cursor:pointer;white-space:nowrap}
+#cc-panel .cc-dexforms input{accent-color:var(--acc);margin:0}
+#cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#cc-panel .cc-qi{display:grid;grid-template-columns:14px 34px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:42px;padding:3px 6px 3px 4px;border-radius:9px;background:var(--card2);border:1px solid transparent}
+#cc-panel .cc-qi.cc-active{border-color:var(--acc);background:rgba(246,196,69,.07)}
 #cc-panel .cc-qi.cc-done{opacity:.5}
 #cc-panel .cc-qi.cc-dragging{opacity:.4}
-#cc-panel .cc-qi.cc-before{box-shadow:inset 0 2px 0 #f4c430}
-#cc-panel .cc-qi.cc-after{box-shadow:inset 0 -2px 0 #f4c430}
-#cc-panel .cc-grip{cursor:grab;color:#5b6482;font-size:12px;line-height:1;text-align:center;user-select:none}
+#cc-panel .cc-qi.cc-before{box-shadow:inset 0 2px 0 var(--acc)}
+#cc-panel .cc-qi.cc-after{box-shadow:inset 0 -2px 0 var(--acc)}
+#cc-panel .cc-grip{cursor:grab;color:var(--faint);font-size:12px;line-height:1;text-align:center;user-select:none}
 #cc-panel .cc-qi .cc-sp{display:flex;justify-content:center}
 #cc-panel .cc-qn{min-width:0}
 #cc-panel .cc-qn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-qn small{display:block;font-size:11px;color:#9aa3bb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-qn small.cc-ok{color:#4cc96a}
-#cc-panel .cc-qn small.cc-hunt{color:#f4c430}
-#cc-panel .cc-qx{background:none;border:0;color:#5b6482;cursor:pointer;padding:4px;font-size:13px}
-#cc-panel .cc-qx:hover{color:#eef1f8}
+#cc-panel .cc-qn small{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-qn small.cc-ok{color:var(--good)}
+#cc-panel .cc-qn small.cc-hunt{color:var(--acc)}
+#cc-panel .cc-qx{background:none;border:0;color:var(--faint);cursor:pointer;padding:4px;font-size:13px}
+#cc-panel .cc-qx:hover{color:var(--text)}
 #cc-panel .cc-qi.cc-ri{grid-template-columns:34px minmax(0,1fr) auto}
-#cc-panel .cc-radd{padding:4px 9px;border:1px solid #333a52;border-radius:6px;background:#141826;color:#eef1f8;font-size:12px;cursor:pointer;white-space:nowrap}
-#cc-panel .cc-radd:hover{border-color:#f4c430}
-#cc-panel .cc-radd.cc-in{border-color:#f4c430;color:#f4c430}
-#cc-panel .cc-dextop{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid #252a3d}
-#cc-panel .cc-dextop[hidden]{display:none}
-#cc-panel .cc-dextop select{min-width:0;flex:1;width:50%;background:#1c2030;color:#eef1f8;border:1px solid #333a52;border-radius:5px;padding:5px;font:12px system-ui}
-#cc-panel .cc-radd:disabled{opacity:.5;cursor:default}
-#cc-panel .cc-dexrow .cc-qn small{white-space:normal;overflow-wrap:anywhere}
-#cc-panel .cc-dexnote{font-size:11px;color:#9aa3bb;margin:6px 0}
-#cc-panel .cc-dexpages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
-#cc-panel .cc-foot{padding:8px 10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #333a52}
-#cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12px;color:#c3c9d8}
+#cc-panel .cc-radd{padding:5px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+#cc-panel .cc-radd:hover{border-color:var(--acc)}
+#cc-panel .cc-radd.cc-in{border-color:var(--acc);color:var(--acc)}
+#cc-panel .cc-radd:disabled{opacity:.45;cursor:default}
+#cc-panel .cc-dexrow{cursor:pointer}
+#cc-panel .cc-dexrow:hover,#cc-panel .cc-dexrow.cc-open{border-color:var(--line2)}
+#cc-panel .cc-dexmore{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:4px 4px 6px;font-size:11.5px;color:var(--soft);overflow-wrap:anywhere;cursor:auto}
+#cc-panel .cc-dexpages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;font-size:12px;color:var(--dim)}
+#cc-panel .cc-chips{display:flex;flex-wrap:wrap;gap:5px}
+#cc-panel .cc-chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px 0 4px;border:1px solid var(--line2);border-radius:999px;background:var(--card2);color:var(--text);font-size:12px;cursor:pointer}
+#cc-panel .cc-chip:hover{border-color:var(--acc)}
+#cc-panel .cc-shrow{padding:6px 0;border-top:1px solid var(--line)}
+#cc-panel .cc-label+.cc-shrow{border-top:0;padding-top:0}
+#cc-panel .cc-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card2)}
+#cc-panel .cc-seg button{border:0;background:none;color:var(--dim);font:600 11.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;padding:5px 10px;border-radius:999px;cursor:pointer}
+#cc-panel .cc-seg button.cc-sel{background:var(--acc);color:var(--ink)}
+#cc-panel .cc-seg.cc-wide{display:flex}
+#cc-panel .cc-seg.cc-wide button{flex:1;padding:7px 10px}
+#cc-panel .cc-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+#cc-panel .cc-table th{padding:0 4px 5px;font:600 10.5px/1.2 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--faint);text-align:right;white-space:nowrap}
+#cc-panel .cc-table td{padding:6px 4px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+#cc-panel .cc-table th:first-child,#cc-panel .cc-table td:first-child{text-align:left}
+#cc-panel .cc-table td:first-child{font:17px/1 "Jersey 10",system-ui;color:var(--soft)}
+#cc-panel .cc-table tr[data-slot]{cursor:pointer}
+#cc-panel .cc-table tr[data-slot]:hover td{background:rgba(255,255,255,.03)}
+#cc-panel .cc-table tr.cc-sel td{background:rgba(246,196,69,.09)}
+#cc-panel .cc-table tr.cc-sel td:first-child{color:var(--acc)}
+#cc-panel .cc-table .cc-dim{font-size:11px}
+#cc-panel .cc-reel{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+#cc-panel .cc-sym{height:34px;display:grid;place-items:center;border-radius:7px;background:var(--card2)}
+#cc-panel .cc-sym img{max-width:none;max-height:none}
+#cc-panel .cc-s7{font:22px/1 "Jersey 10",system-ui;color:#ff5a5a}
+#cc-panel .cc-sbar{padding:2px 4px;border-radius:3px;background:#3a425e;color:#e8ecf8;font:700 9.5px/1 system-ui;letter-spacing:.5px}
+#cc-panel .cc-spins{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#cc-panel .cc-spin{height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:8px;background:var(--card2);border:1px solid transparent}
+#cc-panel .cc-spin small{font-size:9.5px;line-height:1;color:var(--faint)}
+#cc-panel .cc-spin b{font:16px/1 "Jersey 10",system-ui;color:var(--faint)}
+#cc-panel .cc-spin.cc-win b{color:var(--text)}
+#cc-panel .cc-spin.cc-j7{background:rgba(255,90,90,.16);border-color:rgba(255,90,90,.6)}
+#cc-panel .cc-spin.cc-j7 b{color:#ff8a8a}
+#cc-panel .cc-spin.cc-jbar{background:rgba(200,210,240,.1);border-color:rgba(200,210,240,.45)}
+#cc-panel .cc-slotnext{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+#cc-panel .cc-slotnext>div>b{display:block;margin-top:3px;font-weight:600}
+#cc-panel .cc-slotnext+.cc-label{margin-top:2px}
+#cc-panel .cc-foot{padding:8px 10px 9px;display:flex;flex-direction:column;gap:7px;border-top:1px solid var(--line);background:var(--head)}
+#cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}
 #cc-panel .cc-line>span:first-child{flex:1}
-#cc-panel .cc-switch{position:relative;width:30px;height:16px;flex:none}
+#cc-panel .cc-switch{position:relative;width:34px;height:19px;flex:none}
 #cc-panel .cc-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
-#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:#333a52;transition:background .15s}
-#cc-panel .cc-switch i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#9aa3bb;transition:transform .15s}
-#cc-panel .cc-switch input:checked+i{background:#f4c430}
-#cc-panel .cc-switch input:checked+i::after{transform:translateX(14px);background:#141826}
-#cc-panel .cc-switch input:focus-visible+i{outline:2px solid #f4c430;outline-offset:2px}
+#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:var(--line2);transition:background .15s}
+#cc-panel .cc-switch i::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:var(--dim);transition:transform .15s,background .15s}
+#cc-panel .cc-switch input:checked+i{background:var(--acc)}
+#cc-panel .cc-switch input:checked+i::after{transform:translateX(15px);background:var(--ink)}
+#cc-panel .cc-switch input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
 #cc-panel .cc-switch input:disabled{cursor:not-allowed}
 #cc-panel .cc-line.cc-dis{opacity:.45}
-#cc-panel .cc-num{width:34px;height:22px;padding:0 4px;text-align:center;background:#1c2030;border:1px solid #333a52;border-radius:5px;color:#eef1f8;font:16px/1 "Jersey 10",system-ui;-moz-appearance:textfield}
+#cc-panel .cc-num{width:36px;height:24px;padding:0 4px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:7px;color:var(--text);font:17px/1 "Jersey 10",system-ui;-moz-appearance:textfield}
 #cc-panel .cc-num::-webkit-outer-spin-button,#cc-panel .cc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-#cc-panel .cc-num:focus{outline:none;border-color:#f4c430}
-#cc-panel .cc-dim{color:#9aa3bb}
-#cc-panel .cc-stat{font-size:11px;color:#9aa3bb;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-stat.cc-gold{color:#f4c430;font-weight:600}
+#cc-panel .cc-num:focus{outline:none;border-color:var(--acc)}
+#cc-panel .cc-stat{font-size:11.5px;color:var(--dim);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-stat.cc-gold{color:var(--acc);font-weight:600}
 #cc-panel [hidden]{display:none!important}
-#cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:8px 14px;border-radius:10px;background:#1c2030;border:1px solid #f4c430;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
+#cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:9px 16px;border-radius:12px;background:#171c2b;border:1px solid #f6c445;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
 #cc-toast.cc-show{opacity:1;transform:translate(-50%,0)}
-.dexcard .cc-dexadd{margin-right:6px;padding:4px 9px;border:1px solid #333a52;border-radius:6px;background:#1c2030;color:#eef1f8;font:600 12px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap}
-.dexcard .cc-dexadd:hover{border-color:#f4c430}
-.dexcard .cc-dexadd.cc-in{border-color:#f4c430;color:#f4c430}
-@media (prefers-reduced-motion:reduce){#cc-panel .cc-switch i,#cc-panel .cc-switch i::after,#cc-toast{transition:none}}
+.dexcard .cc-dexadd{margin-right:6px;padding:4px 9px;border:1px solid #353e5d;border-radius:8px;background:#1f2538;color:#eef1f8;font:600 12px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap}
+.dexcard .cc-dexadd:hover{border-color:#f6c445}
+.dexcard .cc-dexadd.cc-in{border-color:#f6c445;color:#f6c445}
+@media (prefers-reduced-motion:reduce){#cc-panel .cc-switch i,#cc-panel .cc-switch i::after,#cc-panel .cc-tabs button,#cc-toast{transition:none}}
 `;
 
   let btn, panel, body, statEl, qtop, sugEl, searchEl;
@@ -1866,17 +2708,18 @@
     btn.innerHTML = `<img src="${ICON.ball}" alt="">`;
     panel = document.createElement('div');
     panel.id = 'cc-panel';
-    panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt="">
-<button data-tab="chapter" data-t="tabChapter"></button><button data-tab="queue" data-t="tabQueue"></button><button data-tab="dex" data-t="tabDex"></button><button data-tab="roam" data-t="tabRoam"></button><span class="cc-gap"></span>
-<button data-l="zh">中</button><button data-l="en">EN</button><button class="cc-x" data-x aria-label="close">✕</button></div>
-<div class="cc-qtop" data-for="queue"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
-<div class="cc-dextop" data-for="dex"><select data-dex-scope></select><select data-dex-filter></select></div>
+    panel.innerHTML = `<div class="cc-head"><img src="${ICON.ball}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span>
+<span class="cc-langs"><button data-l="zh">中</button><button data-l="en">EN</button></span><button class="cc-x" data-x aria-label="close">✕</button></div>
+<nav class="cc-tabs">${TABS.map(([k, label]) => `<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[k]}</svg><span data-t="${label}"></span></button>`).join('')}</nav>
+<div class="cc-qtop" data-for="queue shiny"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
+<div class="cc-dextop" data-for="dex"><div class="cc-dexbar"><input class="cc-search" type="search" autocomplete="off" data-dex-q><label class="cc-dexforms"><input type="checkbox" data-dex-forms><span data-t="dexForms"></span></label></div><div class="cc-dexbar"><select data-dex-scope></select><select data-dex-filter></select><select data-dex-type></select></div></div>
 <div class="cc-body"></div>
 <div class="cc-foot">
   <label class="cc-line" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
   <label class="cc-line" data-for="chapter" data-itemrow><span data-t="itemAuto"></span><span class="cc-switch"><input type="checkbox" data-itemauto><i></i></span></label>
   <label class="cc-line" data-for="queue"><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
-  <div class="cc-line" data-extra><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
+  <label class="cc-line" data-for="shiny"><span data-t="shAuto"></span><span class="cc-switch"><input type="checkbox" data-shauto><i></i></span></label>
+  <div class="cc-line" data-extra data-for="chapter queue"><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
   <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
   <div class="cc-stat"></div>
 </div>`;
@@ -1884,6 +2727,7 @@
     cleanups.push(() => { style.remove(); btn.remove(); panel.remove(); toastEl?.remove(); document.querySelectorAll('.dexcard .cc-dexadd').forEach((b) => b.remove()); });
     body = panel.querySelector('.cc-body');
     statEl = panel.querySelector('.cc-stat');
+    els.foot = panel.querySelector('.cc-foot');
     qtop = panel.querySelector('.cc-qtop');
     sugEl = panel.querySelector('.cc-sugs');
     searchEl = panel.querySelector('.cc-search');
@@ -1895,6 +2739,7 @@
     els.min = panel.querySelector('[data-min]');
     els.max = panel.querySelector('[data-max]');
     els.extra = panel.querySelector('[data-extra]');
+    els.shAuto = panel.querySelector('[data-shauto]');
     els.min.value = extraMin;
     els.max.value = extraMax;
     syncControls();
@@ -1917,23 +2762,38 @@
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
     }));
     panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); body.scrollTop = 0; render(true); }));
-    panel.querySelector('[data-dex-scope]').addEventListener('change', (e) => { dexScope = e.target.value; dexPage = 0; body.scrollTop = 0; render(true); });
-    panel.querySelector('[data-dex-filter]').addEventListener('change', (e) => { dexFilter = e.target.value; dexPage = 0; body.scrollTop = 0; render(true); });
+    const dexInput = (sel, type, set) => panel.querySelector(sel).addEventListener(type, (e) => { set(e.target); dexPage = 0; dexOpen = null; body.scrollTop = 0; render(true); });
+    dexInput('[data-dex-scope]', 'change', (el) => { dexScope = el.value; });
+    dexInput('[data-dex-filter]', 'change', (el) => { dexFilter = el.value; });
+    dexInput('[data-dex-type]', 'change', (el) => { dexType = el.value; });
+    dexInput('[data-dex-forms]', 'change', (el) => { dexForms = el.checked; });
+    dexInput('[data-dex-q]', 'input', (el) => { dexQuery = el.value; });
 
     body.addEventListener('click', (e) => {
       const add = e.target.closest('[data-dex-add]');
-      if (add) { const id = +add.dataset.dexAdd; if (missingDex().some((r) => r.add === id)) addToQueue(id); return; }
+      if (add) { const id = +add.dataset.dexAdd; if (dexEntries().some((r) => r.add === id)) addToQueue(id); return; }
       const page = e.target.closest('[data-dex-page]');
-      if (page) { dexPage = Math.max(0, dexPage + +page.dataset.dexPage); body.scrollTop = 0; render(true); return; }
+      if (page) { dexPage = Math.max(0, dexPage + +page.dataset.dexPage); dexOpen = null; body.scrollTop = 0; render(true); return; }
+      const card = e.target.closest('[data-dex-card]');
+      if (card) { openDexCard(+card.dataset.dexCard); return; }
+      const row = e.target.closest('.cc-dexrow[data-dex-id]');
+      if (row && !e.target.closest('button, .cc-dexmore')) { const id = +row.dataset.dexId; dexOpen = dexOpen === id ? null : id; render(true); return; }
+      const shdel = e.target.closest('[data-shdel]');
+      if (shdel) { toggleShinyPick(+shdel.dataset.shdel); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
+      const casino = e.target.closest('[data-casino]');
+      if (casino) { casinoView = oneOf(casino.dataset.casino, ['slots', 'pachi'], 'slots'); store.set('casinoView', casinoView); render(true); return; }
+      const tier = e.target.closest('[data-slot-tier]');
+      if (tier) { slotTier = oneOf(+tier.dataset.slotTier, [1, 2, 3], 3); store.set('slotTier', slotTier); render(true); return; }
+      const mult = e.target.closest('[data-slot]');
+      if (mult) { slotMult = oneOf(+mult.dataset.slot, SLOT_MULTS, 1); store.set('slotMult', slotMult); render(true); return; }
       const act = e.target.closest('[data-act]');
       if (act) {
-        if (act.dataset.act === 'clear') { cancelQueued(); picks.clear(); emptyRuns = 0; pausedByGuard = false; store.set('picks', []); }
         if (act.dataset.act === 'cleardone') { queue = queue.filter((e) => !isDone(e)); saveQueue(); }
         if (act.dataset.act === 'sortqueue') { sortQueue(); notice = T().qSorted; noticeAt = Date.now(); }
         if (act.dataset.act === 'uselower') { const n = useLowerForms(); notice = T().qLowered(n); noticeAt = Date.now(); }
         if (act.dataset.act === 'dexbulk') {
-          const n = enqueue(missingDex().filter((r) => r.add != null && !r.queued).map((r) => r.add));
+          const n = enqueue(dexEntries().filter((r) => r.add != null && !r.queued).map((r) => r.add));
           notice = T().dexAdded(n); noticeAt = Date.now();
         }
         tick(true);
@@ -1967,14 +2827,12 @@
       store.set('itemAuto', itemAuto); syncControls(); tick(true);
     });
     els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; zoneLost.clear(); notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
-    const clampNum = (el) => clampExtra(el.value, 0);
-    const onExtra = () => {
-      extraMin = clampNum(els.min); extraMax = clampNum(els.max);
-      store.set('extraMin', extraMin); store.set('extraMax', extraMax);
-      const adv = NS && ADV();
-      if (adv && Array.isArray(adv.nodes)) runExtra.delete(adv.nodes);   // re-roll the current run with the new range
-      tick(true);
-    };
+    els.shAuto.addEventListener('change', () => {
+      shinyAuto = els.shAuto.checked; cancelQueued(); landRun = { n: -1, moves: 0 }; notice = '';
+      store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
+    });
+    // setExtra clamps; the inputs show what it kept
+    const onExtra = () => { setExtra(els.min.value, els.max.value); els.min.value = extraMin; els.max.value = extraMax; };
     els.min.addEventListener('change', onExtra);
     els.max.addEventListener('change', onExtra);
 
@@ -2009,7 +2867,8 @@
     els.itemAuto.disabled = qauto;
     els.itemRow.classList.toggle('cc-dis', qauto);
     els.qauto.checked = qauto;
-    btn.classList.toggle('cc-on', auto || qauto || itemAuto);
+    els.shAuto.checked = shinyAuto;
+    btn.classList.toggle('cc-on', auto || qauto || itemAuto || shinyAuto);
   }
 
   // ---------- Queue: drag to reorder ----------
@@ -2070,7 +2929,9 @@
         if (String(d[k]).toLowerCase().includes(q) || String(id) === q) hits.push(id);
         if (hits.length >= 8) break;
       }
-      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${inQueue(id) ? T().dexIn : inDex(id) ? T().dexHeld : NS.Game.S.dex?.[id] ? T().dexLost : ''}</small></button>`).join('');
+      const label = (id) => (tab === 'shiny' ? (shinyPicks.has(id) ? '✓' : shinyOwned(id) ? T().shOwned : '')
+        : inQueue(id) ? T().dexIn : inDex(id) ? T().dexHeld : NS.Game.S.dex?.[id] ? T().dexLost : '');
+      sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${label(id)}</small></button>`).join('');
       sugEl.hidden = !hits.length;
       hydrate(sugEl);
     };
@@ -2084,7 +2945,7 @@
     sugEl.addEventListener('click', (e) => {
       const b = e.target.closest('[data-add]');
       if (!b) return;
-      addToQueue(+b.dataset.add);
+      if (tab === 'shiny') toggleShinyPick(+b.dataset.add); else addToQueue(+b.dataset.add);
       searchEl.value = '';
       show();
     });
@@ -2218,6 +3079,7 @@
       const placed = (ADV().nodes || []).map((n) => n.roamer).filter((id) => id && roamFree(id));
       return { kind: 'roam', targets: new Set([...here, ...placed]), active: false };
     }
+    if (!mode && tab === 'shiny') return { kind: 'shiny', targets: shinyPicks, active: false };
     return { kind: 'chapter', targets: picks, active: mode === 'chapter' };
   }
   function roamAwayText(id) {
@@ -2226,14 +3088,16 @@
   }
   function previewHTML() {
     const t = T();
-    const head = `<button class="cc-preview-toggle" data-preview-toggle aria-expanded="${previewOpen}"><b>${t.preview}</b><span>${previewOpen ? t.previewHide : t.previewShow}</span></button>`;
+    const head = `<button class="cc-preview-toggle" data-preview-toggle aria-expanded="${previewOpen}" title="${esc(t.previewTip)}"><b>${t.preview}</b><span>${previewOpen ? t.previewHide : t.previewShow}</span></button>`;
     if (!previewOpen) return `<div class="cc-preview">${head}</div>`;
+    const sh = shinyStep();
     const rows = encounterPreview().map((r) => {
       const label = r.kind === 'known' ? t.previewKnown : r.kind === 'guess' ? t.previewGuess : t.previewUnknown;
+      const shiny = r.shiny || (sh && sh.i >= 0 && r.step === sh.i + 1);
       const entries = r.entries.map((e) => `<span class="cc-preview-mon">${spr(e.id, 24, 22)}${esc(rawName(e.id))}${r.entries.length > 1 ? ` <span class="cc-dim">${(e.p * 100).toFixed(1)}%</span>` : ''}</span>`).join('');
-      return `<div class="cc-preview-row"><span>${r.step}</span><div><div class="cc-preview-meta">${label}${Number.isFinite(r.level) ? ` · ${t.previewLevel(r.level)}` : ''}</div><div class="cc-preview-mons">${entries}</div></div></div>`;
+      return `<div class="cc-preview-row"><span>${r.step}</span><div><div class="cc-preview-meta">${label}${Number.isFinite(r.level) ? ` · ${t.previewLevel(r.level)}` : ''}${shiny ? ` · <span class="cc-warn">✦ ${t.shShiny}</span>` : ''}</div><div class="cc-preview-mons">${entries}</div></div></div>`;
     }).join('');
-    return `<div class="cc-preview">${head}<div class="cc-preview-note">${t.previewNote}</div>${rows || `<div class="cc-preview-note">${t.previewEmpty}</div>`}</div>`;
+    return `<div class="cc-preview">${head}${rows || `<div class="cc-preview-note">${t.previewEmpty}</div>`}</div>`;
   }
 
   // Where you are, this run's route with its targets, and where it replays
@@ -2251,7 +3115,8 @@
     let indoor = false;
     try { indoor = !!NS.DAYTIME.indoorNode(r.nodes[r.cur]); } catch {}
     const weather = wKey ? weatherInfo(wKey) : null;
-    const end = items ? (active && items.last >= 0 ? items.last : -2) : active && targetNow ? replayAt(r) : -2;
+    const end = items ? (active && items.last >= 0 ? replayAt(items) : -2) : active && targetNow ? replayAt(r) : -2;
+    const sh = shinyStep(adv);
     const cells = r.nodes.map((n, i) => {
       const catchable = CATCH_TYPES.has(n.type) && r.pools[i].some((e) => e.on);
       const hit = items ? n.type === 'item' : r.hits[i].length > 0;
@@ -2260,8 +3125,9 @@
       const cls = `cc-n${catchable ? ' cc-catch' : ''}${hit ? ' cc-hit' : ''}${i < r.cur ? ' cc-past' : ''}${i === r.cur ? ' cc-cur' : ''}${i === end ? ' cc-end' : ''}`;
       // A free roamer is the node's only encounter, so its label already names any hit
       const roam = n.roamer && roamFree(n.roamer) ? ` · ${t.roamHere} · ${rawName(n.roamer)}` : '';
-      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam && !items ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${i === end ? ' · ' + t.replayAt : ''}`;
-      return `<span class="${cls}" title="${esc(tip)}">${i + 1}${ph ? phIcon(ph, n.type === 'wild' ? 'cc-phi' : 'cc-phi cc-phx') : ''}</span>`;
+      const shiny = sh?.i === i ? ` · ✦ ${t.shShiny} #${sh.n}` : '';
+      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam && !items ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${shiny}${i === end ? ' · ' + t.replayAt : ''}`;
+      return `<span class="${cls}" title="${esc(tip)}">${i + 1}${ph ? phIcon(ph, n.type === 'wild' ? 'cc-phi' : 'cc-phi cc-phx') : ''}${shiny ? '<i class="cc-shi">✦</i>' : ''}</span>`;
     }).join('');
     // Name the species the hunt is about (the queue's current pick, or the only target), so the line reads
     // "Suicune at step 6" even when other targets share the run
@@ -2272,8 +3138,9 @@
     if (items) {
       const left = items.last - r.cur;
       sum = !itemRoutes(ch).length ? t.itemNoRoute : items.last < 0 ? t.itemNone : left < 0 ? t.itemDone
-        : `<b>${left === 0 ? t.itemHere : t.itemLast(items.last + 1, left)}</b>${end >= r.cur ? `<span class="cc-dim"> · ${t.replayAfter(end + 1)}</span>` : ''}`;
-    } else if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : kind === 'roam' ? t.roamNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
+        : `<b>${left === 0 ? t.itemHere : t.itemLast(items.last + 1, left)}</b>${end >= r.cur ? `<span class="cc-dim"> · ${t.replayAfter(Math.min(end, r.nodes.length - 1) + 1)}</span>` : ''}`;
+    } else if (kind === 'shiny') sum = !sh ? '' : sh.i < 0 ? t.shNotRun(sh.n) : `<b>${t.shStepHere(sh.n, sh.i + 1, sh.i - r.cur)}</b>`;
+    else if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : kind === 'roam' ? t.roamNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
     else if (!targetNow) sum = solo != null && isRoamer(solo) ? esc(roamAwayText(solo)) : t.noneChapter;
     else if (r.last < 0) sum = solo != null && isRoamer(solo) ? t.roamNotRun(nameOf(solo)) : onlyPhenom(species, targets) ? t.noPhenom : t.noneAhead;
     else if (r.last < r.cur) sum = t.noneAhead;
@@ -2372,32 +3239,232 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   }
 
   function dexControls() {
-    const t = T(), scope = panel.querySelector('[data-dex-scope]'), filter = panel.querySelector('[data-dex-filter]');
-    const regions = (NS?.STORY?.REGIONS || []).filter((r) => r.dex && ADV() && regionOpen(r.key));
-    if (!['current', 'open', ...regions.map((r) => r.key)].includes(dexScope)) dexScope = 'current';
-    const options = [['current', t.dexCurrent], ['open', t.dexOpen], ...regions.map((r) => [r.key, regionName(r.key)])];
-    const html = options.map(([v, label]) => `<option value="${esc(v)}">${esc(label)}</option>`).join('');
-    if (scope.innerHTML !== html) scope.innerHTML = html;
-    scope.value = dexScope; scope.setAttribute('aria-label', t.dexScope);
-    const filters = [['all', t.dexMissing], ['lost', t.dexLost], ['never', t.dexNever]].map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
-    if (filter.innerHTML !== filters) filter.innerHTML = filters;
-    filter.value = dexFilter; filter.setAttribute('aria-label', t.dexFilter);
+    const t = T(), regions = (NS?.STORY?.REGIONS || []).filter((r) => Array.isArray(r.dex));
+    if (!['national', 'current', 'open', ...regions.map((r) => r.key)].includes(dexScope)) dexScope = 'national';
+    const types = Object.keys(NS?.TYPES || t.typeNames);
+    if (dexType !== 'all' && !types.includes(dexType)) dexType = 'all';
+    setOptions(panel.querySelector('[data-dex-scope]'), [['national', t.dexNational], ['current', t.dexCurrent], ['open', t.dexOpen],
+      ...regions.map((r) => [r.key, regionName(r.key) + (ADV() && regionOpen(r.key) ? '' : ` · ${t.dexLocked}`)])], dexScope, t.dexScope);
+    setOptions(panel.querySelector('[data-dex-filter]'), [['all', t.dexAll], ['missing', t.dexMissing], ['owned', t.dexHeld], ['lost', t.dexLost], ['never', t.dexNever]], dexFilter, t.dexFilter);
+    setOptions(panel.querySelector('[data-dex-type]'), [['all', t.dexAllTypes], ...types.map((k) => [k, t.typeNames[k] || k])], dexType, t.dexType);
+    const q = panel.querySelector('[data-dex-q]'), forms = panel.querySelector('[data-dex-forms]');
+    q.placeholder = t.dexSearch;
+    if (document.activeElement !== q && q.value !== dexQuery) q.value = dexQuery;
+    forms.checked = dexForms;
+    forms.parentElement.title = t.dexFormsTip;
   }
-  function missingDexHTML() {
-    const t = T(), rows = missingDex(), addable = new Set(rows.filter((r) => r.add != null && !r.queued).map((r) => r.add)).size;
-    const pages = Math.max(1, Math.ceil(rows.length / 30));
+  function setOptions(el, list, value, label) {
+    const html = list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+    if (el.innerHTML !== html) el.innerHTML = html;
+    el.value = value;
+    el.setAttribute('aria-label', label);
+  }
+  // A form shows under its base species' number and name, with the game's label for it
+  function dexName(mon) {
+    const base = dexBase(mon);
+    if (base === mon.id) return rawName(mon.id);
+    let label = '';
+    try { label = NS.FORMS?.label?.(mon.id) || ''; } catch {}
+    return `${rawName(base)} · ${label || mon.form || mon.name || mon.id}`;
+  }
+  const spotText = (s) => spotWhere(s) + (s.on ? rateText(s) : ` · ${s.req ? reqText(s.req) : [...s.when].map((k) => cond(k).name).join(' / ') || T().dexWait}`);
+  // A row's source in one line: the lower form to evolve, its roaming or legend zone state, its best spot or another method
+  function dexSourceText(r) {
+    const t = T();
+    if (r.plan) { const own = ownedLower(r.id); return t.dexVia(rawName(r.plan.from), evolveHow(r.plan.steps), own != null ? rawName(own) : ''); }
+    if (r.roamerCaught) return t.dexRoamDone;
+    if (r.zone) return `${t.dexZone(zoneName(r.zone.zone))} · ${zoneStateText(r.zone, r.id)}`;
+    if (r.spot) return spotText(r.spot);
+    if (r.huntable) return t.roamMoving;
+    return howText(howOf(r.id));
+  }
+  // Every source of an opened row: its lower form, roaming or zone line, each spot of every opened region by rate, then
+  // each other method
+  function dexMore(r) {
+    const lines = [], roam = isRoamer(r.id);
+    if (r.plan || r.roamerCaught || r.zone || roam) lines.push(dexSourceText(r));
+    if (!roam) {
+      const spots = [];
+      for (const { key } of NS.STORY.REGIONS || []) if (key && regionOpen(key)) spots.push(...(spotIndex(key).get(r.id) || []));
+      lines.push(...spots.sort((a, b) => spotRate(b) - spotRate(a)).map(spotText));
+    }
+    lines.push(...howOf(r.id).map((h) => howText([h])));
+    return lines.length ? [...new Set(lines)] : [T().dexNoRoute];
+  }
+  // The game's own Pokédex card, stepping through the rows listed here; it only shows
+  function openDexCard(id) {
+    const list = dexList().map((r) => r.id);
+    Promise.resolve().then(() => NS.Screens?.pokedex?.openCard?.(id, list.includes(id) ? list : [id])).catch(() => {});
+  }
+  const DEX_PAGE = 30;
+  function dexRowHTML(r) {
+    const t = T(), open = dexOpen === r.id;
+    const types = (r.mon.types || NS.Game.DEX?.[r.id]?.types || []).map((k) => t.typeNames[k] || k).join(' / ');
+    const add = r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : '';
+    const more = open ? `<div class="cc-dexmore">${dexMore(r).map((s) => `<span>${esc(s)}</span>`).join('')}<button class="cc-radd" data-dex-card="${r.id}">${t.dexCard}</button></div>` : '';
+    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${dexBase(r.mon)} ${esc(dexName(r.mon))}</b><small${r.owned ? ' class="cc-ok"' : ''}>${r.owned ? t.dexHeld : r.lost ? t.dexLost : t.dexNever}${types ? ' · ' + esc(types) : ''}</small><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
+  }
+  function dexHTML() {
+    const t = T(), rows = dexList(), pages = Math.max(1, Math.ceil(rows.length / DEX_PAGE));
     dexPage = Math.min(dexPage, pages - 1);
-    const list = rows.slice(dexPage * 30, (dexPage + 1) * 30).map((r) => {
-      let source;
-      if (r.plan) { const own = ownedLower(r.id); source = t.dexVia(rawName(r.plan.from), evolveHow(r.plan.steps), own != null ? rawName(own) : ''); }
-      else if (r.roamerCaught) source = t.dexRoamDone;
-      else if (r.zone) source = `${t.dexZone(zoneName(r.zone.zone))} · ${zoneStateText(r.zone, r.id)}`;
-      else if (r.spot) source = spotWhere(r.spot) + (r.spot.on ? rateText(r.spot) : ` · ${r.spot.req ? reqText(r.spot.req) : [...r.spot.when].map((k) => cond(k).name).join(' / ') || t.dexWait}`);
-      else if (r.huntable) source = t.roamMoving;
-      else source = howText(howOf(r.id));
-      return `<li class="cc-qi cc-ri cc-dexrow" data-dex-id="${r.id}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${r.id} ${nameOf(r.id)}</b><small>${r.lost ? t.dexLost : t.dexNever}</small><small>${esc(source)}</small></span>${r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : ''}</li>`;
+    const page = rows.slice(dexPage * DEX_PAGE, (dexPage + 1) * DEX_PAGE);
+    // Sources take a lookup each: the rows on this page, and every missing row for the counts and the bulk button
+    for (const r of rows) if (!r.owned || page.includes(r)) Object.assign(r, dexSource(r.id, r.owned));
+    const scope = dexSpecies(), own = scope.filter((m) => inDex(m.id)).length, missing = rows.filter((r) => !r.owned);
+    const addable = new Set(missing.filter((r) => r.add != null && !r.queued).map((r) => r.add)).size;
+    const hunt = missing.length ? `<div class="cc-sub">${t.dexHunt(missing.filter((r) => !r.plan && r.huntable).length, missing.filter((r) => r.plan).length)}</div>` : '';
+    const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
+    return `<div class="cc-sec"><b title="${esc(t.dexTip)}">${t.dexSummary(own, scope.length, rows.length)}</b>${hunt}<div class="cc-sub"><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div></div><div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;
+  }
+
+  // The next wild shiny: when, where on this run, with and without berries, whether the ball lands, and where a fresh run
+  // would put it on a target
+  function shinyHTML() {
+    const t = T(), adv = ADV(), card = runCard(speciesHere(), huntFocus());
+    if (special(adv)) return card;
+    let f = null;
+    try { f = shinyForecast(); } catch {}
+    if (!f || !(f.base > 0)) return card + `<div class="cc-sec cc-empty">${t.previewUnknown}</div>`;
+    const sub = (s, cls = '') => `<div class="cc-sub${cls}">${s}</div>`;
+    const hm = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return t.shHM(Math.floor(m / 60), m % 60); };
+    const pace = pacePerHour(), n = f.now;
+    let head = `<div class="cc-label" title="${esc(t.shTip)}"><span>${t.shNextLabel}</span><span>${t.shCount(f.w)}</span></div>`;
+    if (f.live) head += sub(`<b class="cc-warn">✦ ${t.shOn(f.live.n)} · ${nameOf(f.live.id)}</b>`);
+    if (n == null) head += sub(`<b>${t.shNone(SHINY_SCAN)}</b>`);
+    else {
+      const k = n - f.w;
+      head += `<div class="cc-hero"><b class="cc-big">#${n}</b><span>${t.shToGo(k)}</span></div>`;
+      head += sub(pace ? `${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}` : t.shPaceNone);
+      if (f.active) {
+        const name = esc(itemName(f.active));
+        head += sub(t.shBerryOn(name, Math.ceil(f.left / 60000)));
+        if (f.plain !== n) {
+          if (f.plain != null) head += sub(t.shBerryOff(f.plain, f.plain - f.w));
+          if (pace && k / pace * HOUR > f.left) head += sub(t.shBerryLate(name), ' cc-warn');
+        }
+      } else if (f.top && f.ifBerry != null && f.ifBerry < n) {
+        head += sub(`${t.shBerryIf(esc(itemName(f.top[0])), f.ifBerry, f.ifBerry - f.w)} · ${t.shBerryWhen(+NS.CONFIG?.BUFF_MIN || 60)}`);
+      }
+      head += sub(t.shCatchNeed(pctText(catchNeed(n))));
+    }
+    head += sub(`${t.shRate(Math.round(1 / f.base))}${f.base > (+NS.CONFIG?.SHINY_RATE || 1) * 1.5 ? ' · ' + t.shDexBonus : ''}`);
+    const chips = [...shinyPicks].map((id) => `<button class="cc-chip" data-shdel="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}"><span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
+    const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}</div>`;
+    let where = '';
+    if (n != null) {
+      let rows = [];
+      try { rows = shinyWhere(n); } catch {}
+      const d = n - wildAfterMove();
+      const list = rows.map((x) => {
+        const mons = (shinyPicks.size ? x.hits : x.entries).map((e) => `<span class="cc-preview-mon">${spr(e.id, 24, 22, true)}${nameOf(e.id)}${e.p < 0.9995 ? ` <span class="cc-dim">${pctText(e.p)}</span>` : ''}${shinyPicks.size ? ` <span class="${e.ok ? 'cc-okc' : 'cc-warn'}">${e.ok ? t.shCatchOk : e.berry ? t.shCatchBerry(esc(itemName(e.berry))) : t.shCatchNo}</span>` : ''}</span>`).join('');
+        const now = d >= x.from && d <= x.to;
+        return `<div class="cc-shrow"><div class="cc-preview-meta">${esc(placeName(x.ch))} · ${esc(tr(x.step.name || ''))} · ${t.shFresh(x.from + 1, x.to + 1)}${now ? ` · <span class="cc-okc">${t.shFreshNow}</span>` : ''}</div><div class="cc-preview-mons">${mons}</div></div>`;
+      }).join('');
+      where = `<div class="cc-sec"><div class="cc-label"><span>${rows.length || !shinyPicks.size ? t.shWhere(n) : t.shWhereNone(n)}</span></div>${list}</div>`;
+    }
+    return card + `<div class="cc-sec">${head}</div>` + targets + where + `<div class="cc-note">${t.shRisk}</div>`;
+  }
+
+  // Game Corner, read only: nothing here spins or launches. Slots: every bet's sequence on the chosen line count, then
+  // the chosen bet's next spins and where its 777 and BAR fall. Pachinko: the box prizes ahead.
+  const num = (n) => Math.round(n).toLocaleString('en-US');
+  const itemSrc = (id) => { try { return NS.UI.itemSrc(id); } catch { return `assets/items/${id}.png`; } };
+  const SLOT_MON = { pika: 25, magneti: 81, psy: 54, koki: 90 };
+  function slotSym(k) {
+    if (k === 'seven') return '<b class="cc-s7">7</b>';
+    if (k === 'bar') return '<b class="cc-sbar">BAR</b>';
+    if (k === 'berry') return `<img src="${ICON.berry}" width="22" height="22" alt="">`;
+    return spr(SLOT_MON[k], 30, 26);
+  }
+  function slotHTML() {
+    const t = T(), bet = slotBet(), lines = SLOT_TIERS[slotTier];
+    let money = 0, coins = 0;
+    try { money = Math.max(0, +NS.Game.S.money || 0); } catch {}
+    try { coins = Math.max(0, +NS.Game.itemCount('coin') || 0); } catch {}
+    const tiers = `<div class="cc-seg">${[1, 2, 3].map((k) => `<button data-slot-tier="${k}"${k === slotTier ? ' class="cc-sel"' : ''}>${t.slLines(SLOT_TIERS[k])}</button>`).join('')}</div>`;
+    const at = (j, afford) => (j ? `<td${j.at <= afford ? ' class="cc-okc"' : ''}>${num(j.at)}</td>` : '<td class="cc-dim">—</td>');
+    const rows = SLOT_MULTS.map((m) => {
+      const f = slotForecast(slotKey(m, slotTier)), afford = Math.floor(money / (bet * m));
+      return `<tr data-slot="${m}"${m === slotMult ? ' class="cc-sel"' : ''}><td>×${m}</td><td>${num(bet * m)}</td>${at(f.seven, afford)}${at(f.bar, afford)}<td class="cc-dim">${num(afford)}</td></tr>`;
     }).join('');
-    return `<div class="cc-sec"><b>${t.dexSummary(rows.length, rows.filter((r) => !r.plan && r.huntable).length, rows.filter((r) => r.plan).length)}</b><p class="cc-dexnote">${t.dexNote}</p><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div><div class="cc-sec"><ol class="cc-q">${list}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : ''}</div>`;
+    const table = `<div class="cc-sec"><div class="cc-label"><span>${tiers}</span><span>${t.slWallet(num(money), num(coins))}</span></div>
+<table class="cc-table"><thead><tr><th>${t.slMult}</th><th>${t.slCost}</th><th>${t.slNext7}</th><th>${t.slNextBar}</th><th>${t.slAfford}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    const f = slotForecast(slotKey(slotMult, slotTier)), cost = bet * slotMult, s0 = f.spins[0];
+    const won = (s) => (s.pts ? t.slPts(s.pts, slotMult, num(s.pts * slotMult)) : t.slLose);
+    const reel = `<div class="cc-reel">${[0, 1, 2].map((row) => [0, 1, 2].map((r) => `<span class="cc-sym">${slotSym(s0.grid[r][row])}</span>`).join('')).join('')}</div>`;
+    const spins = f.spins.map((s, i) => `<span class="cc-spin${s.seven ? ' cc-j7' : s.bar ? ' cc-jbar' : s.pts ? ' cc-win' : ''}" title="${esc(`${t.slAt(i + 1)} · ${won(s)}`)}"><small>${i + 1}</small><b>${s.seven ? '777' : s.bar ? 'BAR' : s.pts ? num(s.pts * slotMult) : '·'}</b></span>`).join('');
+    const stop = (j, sym) => `<div class="cc-sub">${j ? t.slStop(sym, num(j.at), num(j.at * cost), num(j.pts * slotMult)) : `${sym} · ${t.slNone(num(SLOT_SCAN))}`}</div>`;
+    const detail = `<div class="cc-sec"><div class="cc-label" title="${esc(t.slTip)}"><span>×${slotMult} · ${t.slLines(lines)}</span><span>${t.slSpun(num(f.from))}</span></div>
+<div class="cc-slotnext">${reel}<div><span class="cc-dim">${t.slNextSpin}</span><b>${won(s0)}</b></div></div>
+<div class="cc-label"><span>${t.slAhead(f.spins.length)}</span></div><div class="cc-spins">${spins}</div>${stop(f.seven, '777')}${stop(f.bar, 'BAR')}</div>`;
+    return table + detail + `<div class="cc-note">${t.slNote(lines, slotEV(slotTier).toFixed(2))}</div>`;
+  }
+  function pachiHTML() {
+    const t = T(), f = pachiForecast();
+    const name = (b) => (b.id ? itemName(b.id) : t.pcStone);
+    const icon = (b) => (b.id ? `<img src="${esc(itemSrc(b.id))}" width="24" height="24" alt="">` : '');
+    const top = f.top.length ? f.top.map((b) => `<div class="cc-kv"><span>${t.pcAt(b.at)}</span><b>${icon(b)}${esc(name(b))}</b></div>`).join('')
+      : `<div class="cc-empty">${t.pcNoTop(PACHI_SCAN)}</div>`;
+    const cells = f.next.map((b) => `<span class="cc-cell${b.top ? ' cc-top' : b.stone ? ' cc-stone' : ''}" title="${esc(`${t.pcAt(b.at)} · ${name(b)}`)}">${icon(b)}<small>${b.at}</small></span>`).join('');
+    return `<div class="cc-sec"><div class="cc-label"><span>${t.pcTop}</span><span>${t.pcCounts(num(f.shots), num(f.boxes))}</span></div>${top}</div>
+<div class="cc-sec"><div class="cc-label"><span>${t.pcNext(f.next.length)}</span></div><div class="cc-grid">${cells}</div></div>
+<div class="cc-note">${t.pcNote}</div>`;
+  }
+  function casinoHTML() {
+    const t = T();
+    const seg = `<div class="cc-seg cc-wide">${[['slots', t.csSlots], ['pachi', t.csPachi]].map(([k, l]) => `<button data-casino="${k}"${k === casinoView ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>`;
+    let html;
+    try { html = casinoView === 'pachi' ? pachiHTML() : slotHTML(); } catch { html = `<div class="cc-sec cc-empty">${t.previewUnknown}</div>`; }
+    return seg + html;
+  }
+
+  // Eggs: the incubator, the next egg and the next shiny egg, the next 20, and how the server's results compared
+  function eggHTML() {
+    const t = T(), v = eggView();
+    if (!v) return `<div class="cc-sec"><div class="cc-empty">${t.eggNoSave}</div></div>`;
+    const hm = (ms) => { const m = Math.ceil(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
+    const card = (title, meta, body) => `<div class="cc-sec"><div class="cc-label"><span>${title}</span><span>${meta}</span></div>${body}</div>`;
+    const row = (sprite, name, line, tail = '') => `<li class="cc-qi cc-ri"><span class="cc-sp">${sprite}</span><span class="cc-qn"><b>${name}</b><small>${line}</small></span>${tail}</li>`;
+    const kv = (key, value) => `<div class="cc-kv"><span>${key}</span><b>${value}</b></div>`;
+    // Unlinked games settle shiny locally (solid); a linked game's marks are guesses until the server answers
+    const shinyPill = (settled) => `<span class="cc-pill ${settled ? 'cc-shiny' : 'cc-gold'}">${settled ? t.eggShiny : t.eggMaybe}</span>`;
+    const lays = (e) => row(spr(e.species, 30, 26, e.shiny === true), nameOf(e.species), t.eggFrom(nameOf(e.parent)) + (e.toGo ? ` · ${t.eggToGo(e.toGo)}` : ''),
+      e.shiny === true && !e.toGo ? shinyPill(!v.linked) : '');
+    let h = v.predOff ? `<div class="cc-note">${t.eggPredOff}</div>` : v.linked ? `<div class="cc-note">${t.eggLinked}</div>` : '';
+
+    const inc = v.incubator.map((e) => {
+      const tag = e.shiny === true ? shinyPill(true) : e.shiny === false ? '' : e.guess ? shinyPill(false) : `<span class="cc-pill">${t.eggPending}</span>`;
+      const line = `${e.k === null ? '' : `#${e.k} · `}${e.ready ? `<span class="cc-okc">${t.eggReady}</span>` : hm(e.left)}`;
+      return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(e.id, 30, 26, e.shiny === true)}</span><span class="cc-qn"><b>${nameOf(e.id)}</b><small>${line}</small>${
+        e.ready ? '' : `<div class="cc-bar"><i style="width:${e.pct}%"></i></div>`}</span>${tag}</li>`;
+    }).join('');
+    h += card(t.eggInc, v.incubator.length || '', inc ? `<ol class="cc-q">${inc}</ol>` : `<div class="cc-empty">${t.eggIncEmpty}</div>`);
+
+    if (!v.nextEgg) h += card(t.eggNext, '', `<div class="cc-empty">${t.eggNoParent}</div>`);
+    else {
+      h += card(t.eggNext, v.charges ? t.eggBerry(v.charges) : '', `<div class="cc-big">#${v.nextEgg.k}</div><ol class="cc-q">${lays(v.nextEgg)}</ol>`);
+      if (v.nextShiny) h += card(v.nextEgg.shiny ? t.eggAfterShiny : t.eggNextShiny, '',
+        `<div class="cc-big">#${v.nextShiny.k}</div><ol class="cc-q">${lays({ ...v.nextShiny, shiny: true })}</ol>`);
+      else if (v.nextShiny === false) h += card(t.eggNextShiny, '', `<div class="cc-empty">${t.eggNone}</div>`);
+      const cells = v.upcoming.map((e) => {
+        const tip = esc(`#${e.k} · ${rawName(e.parent)} → ${rawName(e.species)}`);
+        return `<span class="cc-cell${e.shiny ? ' cc-shiny' : ''}" title="${tip}">${spr(e.species, 26, 22, !!e.shiny)}</span>`;
+      }).join('');
+      const shinies = v.upcoming.filter((e) => e.shiny).length;
+      h += card(t.eggUpcoming(v.upcoming.length), v.predOff ? '' : t.eggShinyCount(shinies), `<div class="cc-grid">${cells}</div>`);
+    }
+
+    const r = v.record;
+    let rec = v.hatched ? kv(t.eggHatched, v.hatched) : '';
+    if (r.n) {
+      rec += kv(t.eggServer, r.mismatches.length ? `<span class="cc-warn">${t.eggMatchOf(r.matches, r.n)}</span>` : t.eggMatchOf(r.matches, r.n));
+      rec += kv(t.eggShinyPair, `${r.predShiny}/${r.shiny}`);
+    }
+    if (r.local) rec += kv(t.eggLocal, t.eggMatchOf(r.localOk, r.local));
+    if (r.mismatches.length) rec += `<ol class="cc-q">${r.mismatches.slice(-5).reverse().map((m) =>
+      row(spr(m.id, 30, 26, m.s), m.id ? nameOf(m.id) : '?', `#${m.k} · ${t.eggMiss(m.p, m.s)}`)).join('')}</ol>`;
+    h += card(t.eggRecord, '', rec || `<div class="cc-empty">${t.eggRecNone}</div>`);
+    return h;
   }
 
   let lastHtml = '';
@@ -2405,45 +3472,50 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     if (off) return;
     if (!panel) return;
     const t = T();
-    // The name stays in the icon tooltip so the four tabs fit the fixed-width panel.
-    panel.querySelector('.cc-head > img').title = t.title;
     panel.setAttribute('aria-label', t.title);
     panel.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.l === lang));
     panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.tab === tab));
     panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
-    panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== tab; });
+    panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(tab); });
     if (qauto) els.autoRow.hidden = els.itemRow.hidden = true;
     if (tab === 'dex') dexControls();
-    searchEl.placeholder = t.qSearch;
-    els.extra.style.opacity = auto || qauto ? '1' : '.5';
+    searchEl.placeholder = tab === 'shiny' ? t.shSearch : t.qSearch;
+    els.extra.style.opacity = auto || qauto || itemAuto ? '1' : '.5';
     const fresh = notice && Date.now() - noticeAt < 20000;
     const stat = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
     statEl.textContent = stat;
     statEl.title = stat;   // one line in the footer; the full text on hover
     statEl.classList.toggle('cc-gold', !!fresh);
+    statEl.hidden = !stat;
     syncControls();
+    els.foot.hidden = [...els.foot.children].every((c) => c.hidden);
     if (!panel.classList.contains('cc-open') || dragging != null) return;
     if (!nameDict[lang]) loadNames(lang).then(() => { if (nameDict[lang]) render(true); });
 
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
     else if (!ADV() || !NS.STORY?.CHAPTERS) html = `<div class="cc-sec cc-empty">${t.loading}</div>`;
-    else html = tab === 'queue' ? queueHTML() : tab === 'dex' ? missingDexHTML() : tab === 'roam' ? roamHTML() : chapterHTML();
+    else html = tab === 'queue' ? queueHTML() : tab === 'dex' ? dexHTML() : tab === 'roam' ? roamHTML() : tab === 'shiny' ? shinyHTML()
+      : tab === 'eggs' ? eggHTML() : tab === 'slots' ? casinoHTML() : chapterHTML();
     if (force || html !== lastHtml) { body.innerHTML = html; lastHtml = html; hydrate(body); }
   }
 
   function tick(force) {
     if (off) return;
     if (isOff() || warned()) { shutDown(); return; }
+    landing = null;
     if (!ownsGameLock()) { cancelQueued(); render(force === true); return; }
     status = '';
     if (NS && ADV() && NS.STORY?.CHAPTERS) {
       normQueue();
+      try { trackPace(); } catch {}
       if (!document.hidden && !restoring && store.get(LOOP_KEY, null)) restoreLoops();
       if (restoring) { render(force === true); return; }
       if (document.hidden) { render(force === true); return; }   // the game is paused; onHide hands over to its own loop
+      // Shiny landing goes first: while it holds a run or moves for a shiny, the other modes wait
+      if (shinyAuto) { try { landTick(); } catch { landing = null; } }
       try {
-        const mode = autoMode();
+        const mode = landing ? null : autoMode();
         if (mode === 'queue') queueTick();
         else if (mode === 'items') itemTick();
         else if (mode === 'chapter') {
