@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      4.1.3
+// @version      4.1.4
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -21,11 +21,12 @@
 
 (function runOnVerifiedBuild(start) {
   'use strict';
-  // Start only when the verified main script is inserted, before it executes.
+  // Start only when the game's main script is inserted under the verified BUILD, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
   const BUILD = 'eb828bb48d';
-  // Both bundles carry this BUILD; the second only re-obfuscates the game's domain-lock code.
-  const MAINS = ['https://pokecatch-online.app/bundle/app.79501d32e8.js', 'https://pokecatch-online.app/bundle/app.fa3dcbd8be.js'];
+  // Each deploy rebuilds the main script under a new name, even when only boot.js settings change: under this BUILD,
+  // every bundle seen differed only in its re-obfuscated domain-lock code. So any of the game's own bundles passes.
+  const MAIN = /^\/bundle\/app\.[0-9a-f]{10}\.js$/;
   const GAME_ORIGIN = 'https://pokecatch-online.app';
   // Covers slow CSS, vendor and language downloads plus boot.js's bounded waits.
   const MAX_WAIT_MS = 180000;
@@ -39,8 +40,8 @@
       return /^\/bundle\/app(?:[.-][^/]*)?\.js$/.test(url.pathname) ? url : null;
     } catch { return null; }
   };
-  const verified = (url, script) => window.BUILD === BUILD &&
-    MAINS.some((main) => url.href === main || (script && url.href === main + '?r=' + BUILD));
+  const verified = (url, script) => window.BUILD === BUILD && url.origin === GAME_ORIGIN && MAIN.test(url.pathname) &&
+    !url.hash && (!url.search || (script && url.search === '?r=' + BUILD));
   const warn = () => console.warn('[PokeCatch Tools / PokeCatch 工具箱] 已停用：游戏构建未验证、加载超时或脚本启动过晚。请更新插件并刷新。Disabled: unverified game build, load timeout or late injection. Update the userscript and reload.');
   if ([...document.scripts].some(mainURL)) { warn(); return; }
 
@@ -95,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '4.1.3';
+  window.__pcTools = '4.1.4';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -225,7 +226,7 @@
       shGoWait: (place, who) => `去${place}守着这只异色：${who}`, shWait: (n, k, j, who) => `第 ${n} 场还要 ${k} 场，${j ? `到还差 ${j} 场时重开` : '到下一场就是它时重开'}：${who}`, shKeep: '这一轮的野生打完了，重开本章接着守',
       shReroll: (n, place) => `这只异色是${n}，不是目标；重开到${place}再遇一次`, shHere: (n) => `异色${n}出现了，交给游戏捕捉`,
       shNoWay: (n) => `第 ${n} 场在已解锁的地图里出不了抓得到的目标，照常进行`, shGaveUp: (n, k) => `第 ${n} 场已重开 ${k} 次仍没对上，这一只不再安排`,
-      shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓',
+      shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓', shBack: (place) => `卡异色这边结束了，回到${place}接着重玩`,
       shRecSrc: '「攻略推荐」的名次来自 PokeCatch Online 攻略站的「异色推荐」（作者 EEEEEEEEdison）',
       slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slTabCost: (c) => `每转 ${c} ₽ × 倍率`, slSpins: () => '转', slSmall: '小奖', slAfford: (n) => `够转 ${n} 次`, slAffordH: '够转', slReach: '绿色：钱够转到那一次；小奖后面是那一转得的币',
       csSlots: '老虎机', csPachi: '弹珠台',
@@ -343,7 +344,7 @@
       shGoWait: (place, who) => `Moving to ${place} to wait for the shiny: ${who}`, shWait: (n, k, j, who) => `Battle ${n} in ${k}; ${j ? `restarting when ${j} remain` : 'restarting right before it'}: ${who}`, shKeep: "This run's wild battles are done; restarting the chapter to keep waiting",
       shReroll: (n, place) => `This shiny is ${n}, not a target; restarting at ${place} to meet it again`, shHere: (n) => `A shiny ${n} is here; the game's capture takes over`,
       shNoWay: (n) => `Battle ${n} gives no catchable target in any unlocked chapter; the run carries on`, shGaveUp: (n, k) => `Battle ${n} still missed after ${k} restarts; leaving this one`,
-      shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught",
+      shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught", shBack: (place) => `Steering is done; going back to ${place} to replay there`,
       shRecSrc: "Guide ranks come from the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
       slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slTabCost: (c) => `${c} ₽ × bet per spin`, slSpins: (n) => (n === 1 ? 'spin' : 'spins'), slSmall: 'Small', slAfford: (n) => `can afford ${n}`, slAffordH: 'Afford', slReach: 'Green: your money lasts until that spin. Small: the coins that spin pays',
       csSlots: 'Slots', csPachi: 'Pachinko',
@@ -1495,14 +1496,16 @@
   const itemPaused = (ch) => itemEmpty?.ch === ch && itemEmpty.count >= ITEM_EMPTY_RUNS;
   // The queue takes over from chapter replays, which follow targets, item steps or a set step
   const autoMode = () => (qauto ? 'queue' : itemAuto ? 'items' : stepAuto ? 'steps' : auto ? 'chapter' : null);
-  // While shiny landing holds a run or moves for a shiny, every other mode waits
-  const moveMode = () => (landing ? 'shiny' : autoMode());
+  // While shiny landing holds a run or moves for a shiny, every other mode waits; once it lets go, a chapter switch
+  // first goes back to the chapter it was on
+  const moveMode = () => (landing ? 'shiny' : homeDue() ? 'back' : autoMode());
   function canAutomate() {
     if (off) return false;
     if (isOff() || warned()) { shutDown(); return false; }
     const adv = ADV(), catchUp = NS?.CatchUp, mode = moveMode();
     if (!ownsGameLock() || !mode || !adv || document.hidden || restoring || catchUp?.held || catchUp?.pending || catchUp?.busy || adv.paused) return false;
     if (mode === 'shiny') return shinyAuto && !special(adv);
+    if (mode === 'back') return !special(adv);
     // Inside an event, League, tower or legend zone nothing moves, except the queue leaving a zone it went into
     if (special(adv)) return mode === 'queue' && ownZone(adv);
     if (mode === 'queue') return adv.capture?.on !== false || !!queuePlan().pick;
@@ -2018,8 +2021,36 @@
       const b = landAct(p);
       if (b.kind !== kind || b.ch !== ch) return false;
       if (kind === 'move' || kind === 'reroll') landRun.moves++;
+      if (ch !== ADV().chapter && homeMode()) noteHome(ADV().chapter, ch);
       return true;
     });
+  }
+  // ---------- Back from steering ----------
+  // The chapter switches replay the chapter in front of them, so one moved to for a shiny would be replayed from then
+  // on, and its run would never end for the game's ↻ loop to take over. When steering moves elsewhere while one is on,
+  // the chapter it left is kept ({ ch, to, who }), and once steering lets go the switch goes back there. Leaving the
+  // chapter steering moved to any other way, by hand or by the game, drops it.
+  let landHome = store.get('landHome', null);
+  const homeMode = () => { const m = autoMode(); return m === 'chapter' || m === 'items' || m === 'steps'; };
+  const homeDue = () => !!landHome && Number.isInteger(landHome.ch) && landHome.who === trainerKey() && homeMode() && ADV()?.chapter === landHome.to;
+  function setHome(h) {
+    landHome = h;
+    if (h) store.set('landHome', h); else store.del('landHome');
+  }
+  // A chain of moves keeps the first chapter left
+  function noteHome(from, to) {
+    const who = trainerKey(), ch = landHome && landHome.who === who && landHome.to === from ? landHome.ch : from;
+    setHome(ch === to ? null : { ch, to, who });
+  }
+  function normHome() {
+    if (landHome && !special(ADV()) && !homeDue()) setHome(null);
+  }
+  function homeTick() {
+    const adv = ADV(), h = landHome;
+    if (special(adv)) { cancelQueued(); status = T().special; return; }
+    if (adv.paused) { cancelQueued(); status = T().gamePaused; return; }
+    status = T().shBack(placeName(h.ch));
+    schedule('go', h.ch, () => landHome === h && homeDue());
   }
   function toggleShinyPick(id) {
     if (!Number.isInteger(id) || id <= 0) return;
@@ -2703,13 +2734,15 @@
   function huntingChapter() {
     const adv = ADV();
     if (!adv || adv.paused || special(adv)) return null;
+    // A switch steering took elsewhere hands over the chapter it goes back to
+    const at = homeDue() ? landHome.ch : adv.chapter;
     let ch = null;
     if (qauto) {
       const plan = queuePlan(); if (plan.pick && plan.pick.ch === adv.chapter) ch = adv.chapter;
     } else if (itemAuto) {
-      if (itemRoutes(adv.chapter).length && !itemPaused(adv.chapter)) ch = adv.chapter;
-    } else if (stepAuto) ch = adv.chapter;
-    else if (auto && !pausedByGuard && picks.size && chapterSpecies(adv.chapter).some((x) => x.on && picks.has(x.id))) ch = adv.chapter;
+      if (itemRoutes(at).length && !itemPaused(at)) ch = at;
+    } else if (stepAuto) ch = at;
+    else if (auto && !pausedByGuard && picks.size && chapterSpecies(at).some((x) => x.on && picks.has(x.id))) ch = at;
     return ch != null && ch !== (adv.unlocked | 0) ? ch : null;
   }
   // Chapter numbers and the game's canonical League loop keys are both valid saved loops.
@@ -2788,9 +2821,9 @@
     cancelQueued();
     clearTimeout(berryQueued); clearTimeout(catchQueued);
     auto = qauto = itemAuto = stepAuto = shinyAuto = berryAuto = false;
-    landing = null;
+    landing = null; landHome = null;
     legacyRoamLock = null;
-    for (const key of ['auto', 'qauto', 'itemAuto', 'stepAuto', 'shinyAuto', 'berryAuto', 'roamLock']) store.del(key);
+    for (const key of ['auto', 'qauto', 'itemAuto', 'stepAuto', 'shinyAuto', 'berryAuto', 'roamLock', 'landHome']) store.del(key);
     try { if (!isOff()) localStorage.setItem('seal-pc-off', new Date().toISOString()); } catch {}
     try {
       if (NS && ADV() && ownsGameLock()) {
@@ -4178,8 +4211,10 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       if (shinyAuto) { try { landTick(); } catch { landing = null; } }
       try { berryTick(); } catch { berryState = null; }
       try {
-        const mode = landing ? null : autoMode();
-        if (mode === 'queue') queueTick();
+        normHome();
+        const mode = landing ? null : homeDue() ? 'back' : autoMode();
+        if (mode === 'back') homeTick();
+        else if (mode === 'queue') queueTick();
         else if (mode === 'items') itemTick();
         else if (mode === 'steps') stepTick();
         else if (mode === 'chapter') {

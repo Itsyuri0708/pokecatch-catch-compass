@@ -1535,6 +1535,25 @@ test('shiny landing: a server tool warning during the wait stops it with the oth
   g.values.set('seal-pc-off', new Date().toISOString()); g.fire();
   assert.deepEqual(g.calls, []); assert.equal(g.values.has('cc-shinyAuto'), false); assert.equal(g.run('shinyAuto'), false);
 });
+test('shiny landing: a chapter switch it took elsewhere goes back to its chapter once steering lets go, instead of replaying the one steering moved to', () => {
+  const setup = () => {
+    const g = shinyGame({ stored: { 'cc-itemAuto': 'true' } });
+    for (const ch of [0, 2]) g.ns.STORY.CHAPTERS[ch].steps[0].item = true;
+    g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+    assert.deepEqual(JSON.parse(g.values.get('cc-landHome')), { ch: 0, to: 2, who: '1:7' });
+    g.state.wildN = 102;   // the shiny has passed, and no other is in reach
+    return g;
+  };
+  const g = setup();
+  g.run('tick()'); assert.match(g.frames.at(-1), /回到.*接着重玩/);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 0]);
+  g.run('tick()'); assert.equal(g.values.has('cc-landHome'), false);
+  // Hidden before going back, the game's loop is pointed at the chapter it goes back to
+  const bg = setup(); bg.run('onHide()'); assert.deepEqual(bg.adv.loops, [0]);
+  // Moved elsewhere by hand: the switch stays where you are
+  const hand = setup(); hand.adv.chapter = 1; hand.run('tick()');
+  assert.equal(hand.values.has('cc-landHome'), false); assert.equal(hand.timers.size, 0);
+});
 test('shiny landing: with the berry switch on and a berry held, steering plans for a battle only the berry makes shiny when it comes first', () => {
   const make = (have, plan) => {
     const g = shinyGame({ shiny: [], stored: { 'cc-berryAuto': 'true' } });
@@ -2093,4 +2112,19 @@ test('eggs: Egg Stargazing check records carry over; one cap, other trainers go 
   assert.equal(log.by['1:2'].bad, undefined);
   assert.equal(log.by['other:1'].o0, undefined); assert.ok(log.by['other:1'].o11);
   assert.deepEqual(Object.keys(log.by['1:2'].new), ['k', 'id', 'g', 'p', 's', 'at']);
+});
+test("build check: any of the game's own bundles passes under the verified BUILD; another build, origin, path, query or hash does not", () => {
+  const check = source.slice(source.indexOf('  const BUILD ='), source.indexOf('  const warn ='));
+  const window = { BUILD: 'eb828bb48d' };
+  const verified = vm.runInNewContext(`(() => {\n${check}\nreturn verified; })()`, { window, location: { origin: 'https://pokecatch-online.app' }, URL });
+  const ok = (href, script = true) => verified(new URL(href), script);
+  const base = 'https://pokecatch-online.app/bundle/app.';
+  for (const h of ['79501d32e8', 'fa3dcbd8be', '548487a7bf', 'f203bbb4dc']) assert.equal(ok(`${base}${h}.js`), true);
+  assert.equal(ok(`${base}f203bbb4dc.js?r=eb828bb48d`), true);
+  assert.equal(ok(`${base}f203bbb4dc.js?r=eb828bb48d`, false), false);
+  for (const href of [`${base}f203bbb4dc.js?r=x`, `${base}f203bbb4dc.js#x`, `${base}F203BBB4DC.js`, `${base}f203bbb4d.js`,
+    'https://pokecatch-online.app/bundle/app.js', 'https://example.com/bundle/app.f203bbb4dc.js', 'https://pokecatch-online.app/assets/app.f203bbb4dc.js']) {
+    assert.equal(ok(href), false, href);
+  }
+  window.BUILD = 'ffffffffff'; assert.equal(ok(`${base}f203bbb4dc.js`), false);
 });
