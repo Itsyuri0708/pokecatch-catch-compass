@@ -937,26 +937,18 @@ test('queue legend zone: disabling queue automation leaves the zone running even
   assert.equal(g.timers.size, 0); assert.equal(g.adv.zone.foe, 144);
   assert.deepEqual(g.calls, [['zone', 144]]);
 });
-test('back to the chapter: with a chapter switch under the queue, turning the queue off goes back to where the switch was, out of a legend zone too; the queue on its own keeps no chapter', () => {
-  const setup = (stored) => {
-    const g = game({ queueMode: true, stored }); g.adv.chapter = 2;
-    g.run('tick()'); g.fire(); assert.equal(g.calls.at(-1)[0], 'go'); assert.notEqual(g.adv.chapter, 2);
-    return g;
-  };
-  const g = setup({ 'cc-itemAuto': 'true' });
-  assert.deepEqual(JSON.parse(g.values.get('cc-landHome')), { ch: 2, to: g.adv.chapter, runs: 0, sw: 'items', who: '' });
-  g.run('qauto = false; tick()'); assert.match(g.frames.at(-1), /回到原来的/);
-  g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 2]);
-  g.run('tick()'); assert.equal(g.values.has('cc-landHome'), false);
-  // The item switch turned off and on again works where the queue left you
-  const re = setup({ 'cc-itemAuto': 'true' });
-  re.run('itemAuto = false; tick(); itemAuto = true; qauto = false; tick()');
-  assert.equal(re.values.has('cc-landHome'), false); assert.equal(re.timers.size, 0);
-  assert.equal(setup({}).values.has('cc-landHome'), false);
-  const z = zoneGame([144]); z.run('itemAuto = true; tick()'); z.fire();
+test('back to the chapter: the queue keeps no chapter, so a mode picked after it works where the queue left you, in a legend zone too', () => {
+  const g = game({ queueMode: true, stored: { 'cc-itemAuto': 'true' } }); g.adv.chapter = 2;
+  // A queue and item pair saved before the mode bar loads as the queue alone
+  assert.deepEqual(Array.from(g.run('[qauto, itemAuto]')), [true, false]);
+  g.run('tick()'); g.fire(); assert.equal(g.calls.at(-1)[0], 'go');
+  const away = g.adv.chapter; assert.notEqual(away, 2); assert.equal(g.values.has('cc-landHome'), false);
+  g.run('qauto = false; itemAuto = true; tick()');
+  assert.doesNotMatch(g.frames.at(-1), /回到原来的/); assert.equal(g.adv.chapter, away);
+  const z = zoneGame([144]); z.run('tick()'); z.fire();
   assert.deepEqual(z.calls, [['zone', 144]]);
-  z.run('qauto = false; tick()'); z.fire();
-  assert.deepEqual(z.calls.at(-1), ['go', 2]); assert.equal(z.adv.zone, null);
+  z.run('qauto = false; itemAuto = true; tick()');
+  assert.equal(z.timers.size, 0); assert.equal(z.adv.zone.foe, 144); assert.deepEqual(z.calls, [['zone', 144]]);
 });
 test('Pokédex: a historical zone form is spent, but another form and repeatable zones remain huntable', () => {
   const g = zoneGame([386, 144], { foe: 386 });
@@ -1175,24 +1167,26 @@ function previewGame() {
   g.adv.nodes = [{ type: 'wild', species: [1], lv: [20, 20] }];
   return g;
 }
+// What the next numbered wild battle on node i draws, through the numbering steering uses
+const drawAt = (g, i = 0) => g.run(`previewWild(ADV().nodes[${i}], ADV().chapter, numberedAhead().find((x) => x.i === ${i}).n)`);
 test('preview: original encounter order and per-entry levels determine the expected species', () => {
   const g = previewGame();
   g.adv.nodes[0].pool = [{ id: 20, w: 1, min: 5, max: 5 }, { id: 1, w: 3, min: 8, max: 8 }];
   g.ns.Game.fixedRoll = () => .1;
-  const r = g.run('encounterPreview()[0]');
+  const r = drawAt(g);
   assert.equal(r.entries[0].id, 20); assert.equal(r.level, 5); assert.equal(r.kind, 'guess');
 });
 test('preview: habitat display sorting is reversed before the deterministic draw', () => {
   const g = previewGame(); g.adv.nodes[0].habitat = 'test'; g.ns.HABITATS.test = { base: { 1: 1, 20: 9 } };
   g.ns.Adventure.zonePool = () => [{ id: 20, w: 9, min: 8, max: 8, on: true }, { id: 1, w: 1, min: 5, max: 5, on: true }];
   g.ns.Game.fixedRoll = () => .05;
-  const r = g.run('encounterPreview()[0]'); assert.equal(r.entries[0].id, 1); assert.equal(r.level, 5);
+  const r = drawAt(g); assert.equal(r.entries[0].id, 1); assert.equal(r.level, 5);
 });
 test('preview: evolution stays probabilistic, weighted by active buffs', () => {
   const g = previewGame(); g.ns.EVOLUTIONS[1] = [{ to: 2, level: 16 }];
   g.ns.Game.tierOf = id => ({ key: id === 2 ? 'rare' : 'normal' });
   g.ns.CONFIG.BUFF_BERRIES.razz = { family: 'rare', mult: 2 }; g.state.buffs.rare = { key: 'razz', until: Date.now() + 600000 };
-  const r = g.run('encounterPreview()[0]');
+  const r = drawAt(g);
   assert.deepEqual(Array.from(r.entries, e => e.id), [1, 2]);
   assert.ok(Math.abs(r.entries[0].p - 70 / 120) < 1e-12);
   assert.ok(Math.abs(r.entries[1].p - 50 / 120) < 1e-12);
@@ -1204,9 +1198,9 @@ test('preview: a habitat draw applies an active berry exactly once', () => {
   g.state.dex[1] = { regs: { unova: true } }; g.state.dex[20] = { regs: { unova: true } };
   g.ns.CONFIG.BUFF_BERRIES.razz = { family: 'rare', mult: 3 }; g.state.buffs.rare = { key: 'razz', until: Date.now() + 600000 };
   // Weights 1 and 3 of 4: a roll of .2 stays on 1 (a double boost would reach 20), .3 reaches 20 (no boost would stay on 1)
-  g.ns.Game.fixedRoll = () => .2; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
-  g.ns.Game.fixedRoll = () => .3; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 20);
-  delete g.state.buffs.rare; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
+  g.ns.Game.fixedRoll = () => .2; assert.equal(drawAt(g).entries[0].id, 1);
+  g.ns.Game.fixedRoll = () => .3; assert.equal(drawAt(g).entries[0].id, 20);
+  delete g.state.buffs.rare; assert.equal(drawAt(g).entries[0].id, 1);
 });
 
 // Encounter shares under the berries the game has active. Species 1 and 3 are ordinary, 2 is rare; the fixture zonePool
@@ -1289,43 +1283,43 @@ test('buffs: source rates follow a berry within the same minute; phenomena and f
   g.catchMon(2, 'unova'); assert.deepEqual(all(), [20, 20, fixed, phenom]);
   assert.deepEqual(g.calls, []);
 });
-test('preview: ongoing battle, roamer and static nodes do not consume another wild number', () => {
+test('preview: an ongoing battle, a free roamer and static nodes take no wild number', () => {
   const g = previewGame(), numbers = []; g.state.wildN = 9;
   const wild = { type: 'wild', species: [1], lv: [20, 20] };
   g.adv.nodes = [wild, { ...wild, roamer: 641 }, { type: 'static', id: 25, level: 5 }, { ...wild }];
   g.adv.battle = { kind: 'wild', wk: 8, enemies: [{ id: 20, level: 18 }] };
   g.ns.Game.fixedRoll = (key, n) => { numbers.push(n); return .4; };
-  const before = JSON.stringify(g.state), rows = g.run('encounterPreview()');
-  assert.deepEqual(Array.from(rows, r => r.kind), ['known', 'known', 'known', 'guess']);
-  assert.deepEqual(Array.from(rows, r => r.entries[0].id), [20, 641, 25, 1]);
+  const before = JSON.stringify(g.state);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(numberedAhead())')), [{ i: 3, n: 9 }]);
+  assert.equal(drawAt(g, 3).entries[0].id, 1);
   assert.deepEqual(numbers, [9, 9]); assert.equal(JSON.stringify(g.state), before); assert.deepEqual(g.calls, []);
 });
 test('preview: missing wild counter is derived without initializing the game save', () => {
   const g = previewGame(), numbers = []; g.state.stats = { battles: 17 };
   g.ns.Game.fixedRoll = (key, n) => { numbers.push(n); return .4; };
-  g.run('encounterPreview()'); assert.deepEqual(numbers, [17, 17]); assert.equal('wildN' in g.state, false);
+  drawAt(g); assert.deepEqual(numbers, [17, 17]); assert.equal('wildN' in g.state, false);
 });
 test('preview: phenomenon draw accounts for the initial level roll and local branch', () => {
   const g = previewGame(); g.adv.nodes[0].phenom = 'dust';
   const slots = [];
   g.ns.Game.fixedRoll = (key, n, slot) => { slots.push(slot); return slot === 2 ? .2 : .4; };
-  assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
+  assert.equal(drawAt(g).entries[0].id, 1);
   assert.deepEqual(slots, [0, 1, 2, 3, 4]);
   g.ns.Game.fixedRoll = (key, n, slot) => slot === 2 ? .01 : .4;
-  assert.equal(g.run('encounterPreview()[0].entries[0].id'), 529);
+  assert.equal(drawAt(g).entries[0].id, 529);
 });
 test('preview: environmental changes recompute predictions and leave automation targets untouched', () => {
   const g = previewGame(); g.adv.nodes[0] = { type: 'wild', special: true, pool: [
     { id: 1, w: 1, min: 5, max: 5, when: ['sun'] }, { id: 20, w: 1, min: 5, max: 5, when: ['rain'] },
   ] };
-  assert.equal(g.run('encounterPreview()[0].entries[0].id'), 1);
-  g.ns.WEATHER.current = () => 'rain'; assert.equal(g.run('encounterPreview()[0].entries[0].id'), 20);
+  assert.equal(drawAt(g).entries[0].id, 1);
+  g.ns.WEATHER.current = () => 'rain'; assert.equal(drawAt(g).entries[0].id, 20);
   assert.deepEqual(Array.from(g.run('picks')), [529]);
 });
-test('preview: unsupported adventures and broken inputs do not manufacture a prediction', () => {
+test('preview: a draw that cannot be made gives steering no chance on that node instead of a guess', () => {
   const g = previewGame(); g.ns.Game.fixedRoll = () => { throw new Error('unavailable'); };
-  const r = g.run('encounterPreview()[0]'); assert.equal(r.kind, 'unknown'); assert.deepEqual(Array.from(r.entries), []);
-  g.adv.event = {}; assert.deepEqual(Array.from(g.run('encounterPreview()')), []);
+  const r = g.run('landOdds(ADV().nodes[0], ADV().chapter, 9)');
+  assert.equal(r.p, 0); assert.deepEqual(Array.from(r.entries), []); assert.deepEqual(Array.from(r.hits), []);
 });
 
 // Wild shinies. Battle numbers run from 100; fixedRoll('wild', n) is under the rate only for the numbers in `shiny`.
@@ -1762,6 +1756,14 @@ test('shiny pick: with the automatic pick on, a near shiny with no pick and no t
   g.run('chooseShiny(1, 101)');
   assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 0, who: '1:7' }]);
   g.run('tick()'); assert.equal(g.run('choiceFor(101)'), null); assert.equal(g.timers.size, 0);
+  // A battle only the shiny berry makes shiny gets one too, with the berry switch on and a berry held
+  const berry = make({ 'cc-berryAuto': 'true' }, []);
+  berry.ns.Game.fixedRoll = (key, n, slot) => (key === 'wild' ? ({ 101: 0.015 })[n] ?? 0.9 : key === 'wildcatch' ? berry.rolls.catch[slot] : 0.4);
+  berry.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
+  berry.ns.Game.itemCount = (key) => (key === 'starf' ? 2 : 0);
+  berry.document.querySelector = () => ({ click() {} });
+  berry.run('tick()');
+  assert.deepEqual(JSON.parse(berry.values.get('cc-shinyChoice')), [{ n: 101, id: 1, who: '1:7', auto: true }]);
   // A target in reach steers as before; a shiny still far gets nothing yet; the switch off drops what it picked
   const t = make({ 'cc-shinyPicks': '[333]' }); t.run('tick()');
   assert.equal(t.values.has('cc-shinyChoice'), false); t.fire(); assert.deepEqual(t.calls, [['go', 2]]);
@@ -1838,10 +1840,14 @@ test('server tool warning: a displaced tab stops without changing loops or consu
 test('stored settings: malformed values fall back instead of driving replays or markup', () => {
   const g = game({ stored: {
     'cc-extraMin': '"x"', 'cc-extraMax': '{}', 'cc-picks': '5', 'cc-queue': '{"id":1}', 'cc-lang': '"constructor"',
-    'cc-tab': '"__proto__"', 'cc-previewOpen': '"\\" onfocus=\\"x"', 'cc-auto': '"false"',
+    'cc-tab': '"__proto__"', 'cc-shinyView': '"\\" onfocus=\\"x"', 'cc-auto': '"false"',
   } });
-  assert.deepEqual(Array.from(g.run('[extraMin, extraMax, lang, tab, previewOpen, auto, picks.size, queue.length]')),
-    [0, 2, 'zh', 'chapter', true, false, 0, 0]);
+  assert.deepEqual(Array.from(g.run('[extraMin, extraMax, lang, tab, shinyView, auto, picks.size, queue.length]')),
+    [0, 2, 'zh', 'chapter', 'wild', false, 0, 0]);
+  // Tabs merged away open where their content went
+  for (const [saved, want] of [['roam', ['queue', 'wild']], ['eggs', ['shiny', 'eggs']]]) {
+    assert.deepEqual(Array.from(game({ stored: { 'cc-tab': JSON.stringify(saved) } }).run('[tab, shinyView]')), want);
+  }
   const h = game({ queueMode: true, stored: { 'cc-queue': '[529,"x",{"id":"25","reg":"unova"},{"id":3},null]' } });
   assert.deepEqual(JSON.parse(h.run('JSON.stringify(queue.map((e) => typeof e === "object" ? e.id : e))')), [529, 25]);
 });
@@ -2123,8 +2129,8 @@ test('eggs: new quest parents change future parent slots and rates, not laid egg
   assert.equal(g.run('eggFormulaShiny(eggSt, { k: 5 })'), false);
   assert.equal(g.run('eggResult(eggSt, { k: 5, sp: 2, bx: 1 })'), null);
   assert.equal(g.run('eggResult(eggSt, { k: 5, sp: 2, bx: 1, so: 0 })'), false);
-  assert.equal(g.run('eggCheckSamples(eggSt).diff.length'), 0);
-  assert.equal(g.run('eggCheckSamples(eggSt).n'), 1);
+  assert.equal(g.run('eggCheckSamples(eggSt)'), 0);
+  assert.equal(g.run('Object.keys(eggLoadCheck().by[eggSt.me]).length'), 1);
   g.run('eggView()');
   assert.equal(eggSaveText(g), before);
 });
@@ -2201,8 +2207,8 @@ test('eggs: a linked account guesses until the server disagrees, then turns pred
   assert.equal(v.predOff, true); assert.equal(v.nextShiny, null);
   assert.equal(v.incubator[0].guess, null); assert.equal(v.nextEgg.shiny, null);
   assert.ok(v.upcoming.every((e) => e.shiny === null));
-  assert.deepEqual({ ...v.record, mismatches: Array.from(v.record.mismatches, (r) => ({ ...r, at: 0 })) },
-    { n: 1, matches: 0, predShiny: 1, shiny: 0, local: 0, localOk: 0, mismatches: [{ k: 2, id: 4, p: true, s: false, at: 0 }] });
+  const row = JSON.parse(g.values.get('eggq-check')).by[g.run('eggRead().me')].m1;
+  assert.deepEqual({ ...row, at: 0 }, { k: 2, id: 4, g: 0, p: 1, s: 0, at: 0 });
 });
 test('eggs: Egg Stargazing check records carry over; one cap, other trainers go first, malformed rows dropped', () => {
   const by = { 'other:1': {}, '1:2': { bad: { k: '<img>', id: 25, at: 1 } } };
@@ -2211,7 +2217,7 @@ test('eggs: Egg Stargazing check records carry over; one cap, other trainers go 
   const g = eggGame([{ id: 6 }], { linked: true, patch: (s) => { s.mons = [{ id: 6, uid: 'new', ek: 9, es: 1, esp: 0 }]; },
     stored: { 'eggq-check': JSON.stringify({ v: 1, by }) } });
   const v = g.run('eggView()');
-  assert.equal(v.record.n, 21); assert.equal(v.record.mismatches.length, 5); assert.equal(v.predOff, true);
+  assert.equal(v.predOff, true); assert.equal(g.run('eggCheckSamples(eggRead())'), 5);
   const log = JSON.parse(g.values.get('eggq-check'));
   assert.equal(log.v, 1);
   assert.equal(Object.keys(log.by['other:1']).length, 4979);
@@ -2222,13 +2228,14 @@ test('eggs: Egg Stargazing check records carry over; one cap, other trainers go 
 });
 test("build check: any of the game's own bundles passes under the verified BUILD; another build, origin, path, query or hash does not", () => {
   const check = source.slice(source.indexOf('  const BUILD ='), source.indexOf('  const warn ='));
-  const window = { BUILD: 'eb828bb48d' };
+  const window = { BUILD: 'ad27572ea1' };
   const verified = vm.runInNewContext(`(() => {\n${check}\nreturn verified; })()`, { window, location: { origin: 'https://pokecatch-online.app' }, URL });
   const ok = (href, script = true) => verified(new URL(href), script);
   const base = 'https://pokecatch-online.app/bundle/app.';
-  for (const h of ['79501d32e8', 'fa3dcbd8be', '548487a7bf', 'f203bbb4dc']) assert.equal(ok(`${base}${h}.js`), true);
-  assert.equal(ok(`${base}f203bbb4dc.js?r=eb828bb48d`), true);
-  assert.equal(ok(`${base}f203bbb4dc.js?r=eb828bb48d`, false), false);
+  for (const h of ['55e31666b6', '79501d32e8', 'fa3dcbd8be', 'f203bbb4dc']) assert.equal(ok(`${base}${h}.js`), true);
+  assert.equal(ok(`${base}55e31666b6.js?r=ad27572ea1`), true);
+  assert.equal(ok(`${base}55e31666b6.js?r=ad27572ea1`, false), false);
+  assert.equal(ok(`${base}55e31666b6.js?r=eb828bb48d`), false);
   for (const href of [`${base}f203bbb4dc.js?r=x`, `${base}f203bbb4dc.js#x`, `${base}F203BBB4DC.js`, `${base}f203bbb4d.js`,
     'https://pokecatch-online.app/bundle/app.js', 'https://example.com/bundle/app.f203bbb4dc.js', 'https://pokecatch-online.app/assets/app.f203bbb4dc.js']) {
     assert.equal(ok(href), false, href);

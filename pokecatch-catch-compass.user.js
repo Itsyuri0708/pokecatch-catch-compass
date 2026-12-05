@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      4.3.0
+// @version      5.0.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -23,7 +23,7 @@
   'use strict';
   // Start only when the game's main script is inserted under the verified BUILD, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
-  const BUILD = 'eb828bb48d';
+  const BUILD = 'ad27572ea1';
   // Each deploy rebuilds the main script under a new name, even when only boot.js settings change: under this BUILD,
   // every bundle seen differed only in its re-obfuscated domain-lock code. So any of the game's own bundles passes.
   const MAIN = /^\/bundle\/app\.[0-9a-f]{10}\.js$/;
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '4.3.0';
+  window.__pcTools = '5.0.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -128,136 +128,147 @@
   const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
   const TEXT = {
     zh: {
-      title: 'PokeCatch 工具箱', tabChapter: '本章', tabQueue: '队列', tabDex: '图鉴', tabShiny: '异色', tabEgg: '孵蛋', tabSlots: '游戏城',
-      step: (a, b) => `第 ${a}/${b} 步`, indoor: '室内', clear: '无特殊天气',
-      other: '换时间或天气才有',
-      uncaught: '未收录',
-      last: (s, n) => `目标最后在第 ${s} 步，还剩 ${n} 步`, lastHere: '这一步是最后的目标',
-      noneAhead: '后面没有目标了', noneChapter: '这个时间和天气下本章没有目标', noPicks: '点下面的宝可梦设为目标',
-      auto: '过了目标自动重玩本章', extra: '结束本轮前再多打', extraUnit: '步', stepAutoA: '打到第', stepAutoB: '步自动重玩本章',
+      title: 'PokeCatch 工具箱', tabChapter: '本章', tabHunt: '追捕', tabDex: '图鉴', tabShiny: '异色', tabSlots: '游戏城',
+      indoor: '室内', other: '其他时段或天气', uncaught: '未收录', unknown: '无法推算',
+      last: (s, n) => `最后目标在第 ${s} 步，还剩 ${n} 步`, lastHere: '本步即最后目标',
+      noneAhead: '后续没有目标', noneChapter: '当前时段与天气下本章没有目标', noPicks: '点击宝可梦设为目标',
+      autoLabel: '自动', modes: { off: '关', chapter: '目标', items: '道具', queue: '队列' }, modeSteps: (n) => `第${n}步`, modeShiny: '异色定位',
+      modeTips: { off: '不自动操作', chapter: '越过本章最后一个目标后重玩', items: '取完本轮道具点后重玩', steps: (n) => `第 ${n} 步后重玩`, queue: '按追捕页的队列跨章节捕捉' },
+      stepAutoA: '第', stepAutoB: '步后重玩', setTitle: '设置', setLang: '语言', extra: '重玩前追加', extraUnit: '步',
       willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
       special: '活动、联盟、塔和传说区域里不计算',
-      loading: '等游戏加载…', noHook: '没接上游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
+      loading: '等待游戏加载…', noHook: '未能连接游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
       gamePaused: '游戏已暂停，自动操作等待恢复',
       backTo: (place) => `回到原来的${place}`,
       caught: '已收录', target: '目标', replayAt: '重玩点',
       got: (n) => `抓到了${n}！已关闭自动重玩，游戏会接着往下打`,
       gotPick: (n) => `抓到了${n}！`,
-      itemAuto: '拿完道具点自动重玩本章', itemLast: (s, n) => `最后一个道具点在第 ${s} 步，还剩 ${n} 步`, itemHere: '这一步是最后一个道具点',
-      itemNone: '这一轮没有道具点', itemDone: '这一轮的道具点都拿完了', itemNoRoute: '本章路线没有道具点，不会自动重玩',
+      itemLast: (s, n) => `最后道具点在第 ${s} 步，还剩 ${n} 步`, itemHere: '本步即最后道具点',
+      itemNone: '本轮没有道具点', itemDone: '本轮道具点已取完', itemNoRoute: '本章路线没有道具点，不会自动重玩',
       itemPaused: (n) => `连续 ${n} 轮都没有道具点，已暂停自动重玩`,
-      types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆' },
-      qAuto: '按队列自动抓', qSearch: '搜宝可梦加入队列',
-      qEmpty: '在图鉴里点「加入队列」，或在上面搜索',
-      qNow: (c) => `现在能抓 · ${c}`, qActive: (c) => `正在抓 · ${c}`,
-      qNeed: (w, c) => `要 ${w} · ${c}`, qNeedAt: (w, c, at) => `要 ${w} · ${c} · 预计 ${at} 起`, qNotSoon: '24 小时内条件都不满足',
-      qNowhere: '已解锁的地图里抓不到', qRegionLocked: (r) => `还没到过${r}，到了以后才会去抓`, tomorrow: '明天',
-      qRate: (n, b) => `约每 ${n} 场战斗遇到一次${b ? '（含果子加成）' : ''}`,
+      types: { wild: '野生', static: '定点', trainer: '训练家', item: '道具', heal: '回复', gym: '道馆', berry: '树果', gift: '礼物', riddle: '碑文' },
+      qSearch: '搜索宝可梦加入队列', secQueue: '队列', qEmpty: '队列为空', qCaught: '已全部捕获', qToDex: '去图鉴添加',
+      qNow: (c) => `可捕获 · ${c}`, qActive: (c) => `捕捉中 · ${c}`,
+      qNeed: (w, c) => `需 ${w} · ${c}`, qNeedAt: (w, c, at) => `需 ${w} · ${c} · 约 ${at} 起`, qNotSoon: '24 小时内条件不满足',
+      qNowhere: '已解锁地图中无法捕获', qRegionLocked: (r) => `尚未到达${r}`, tomorrow: '明天',
+      qRate: (n, b) => `约 ${n} 场一遇${b ? '（含果子加成）' : ''}`,
       qHunting: (n, c) => `正在抓${n} · ${c}`, qWaitFront: (n) => `推图中，这一轮打完再去抓${n}`,
       qIdle: '队列里暂时没有能抓的，推最新章节中', qIdleNext: (n, at) => `队列里暂时没有能抓的，推最新章节中；${n}预计 ${at} 起能抓`, qAllDone: '队列都抓完了，推最新章节中',
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`,
-      dexAdd: '＋ 加入队列', dexAddBase: '＋ 加入低阶', dexIn: '✓ 已在队列', drag: '按住 ⋮⋮ 拖动排序',
+      dexAdd: '加入', dexAddBase: '加低阶', dexIn: '已加入', cardAdd: '加入队列', cardIn: '已在队列',
       dexScope: '图鉴范围', dexNational: '全国图鉴', dexCurrent: '当前地区', dexOpen: '已开放地区', dexLocked: '未开放', dexFilter: '收录状态',
-      dexAll: '全部', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录', dexApart: '在另一台电脑',
-      dexType: '属性', dexAllTypes: '全部属性', dexForms: '形态', dexFormsTip: '也列出其他形态', dexSearch: '搜名字或编号',
-      dexSummary: (own, all, n) => `已拥有 ${own}/${all} · 列出 ${n} 种`, dexBulk: (n) => `加入可追捕的 ${n} 种`,
-      dexTip: '缺失的才能加入队列；升级进化的改抓低阶。赠送、化石、交换等途径只列出来',
-      dexVia: (n, how, own) => `抓${n}自己进化（${how}）${own ? `；已有${own}可先进化` : ''}`,
-      dexNone: '这个范围内没有符合条件的宝可梦', dexNoRoute: '已开放章节无普通捕捉来源；查看游戏图鉴的特殊途径',
-      dexEvolve: (n) => `暂无普通捕捉来源；进化来源：${n}（手动）`,
-      dexRoamDone: '游荡神兽已捕获，不能再次追捕', dexWait: '等待条件', dexAdded: (n) => `已加入 ${n} 种缺失精灵；在队列页开启自动抓`,
+      dexAll: '全部状态', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录', dexApart: '在另一台电脑',
+      dexType: '属性', dexAllTypes: '全部属性', dexForms: '形态', dexFormsTip: '包含其他形态', dexSearch: '搜索名称或编号',
+      dexOwned: '已拥有', dexListed: (n) => `共 ${n} 种`,
+      dexVia: (n, how, own) => `由${n}进化（${how}）${own ? ` · 已有${own}` : ''}`,
+      dexNone: '没有符合条件的宝可梦', dexNoRoute: '暂无捕捉来源，特殊途径见游戏图鉴',
+      dexEvolve: (n) => `由${n}进化（手动）`,
+      dexRoamDone: '已捕获，无法再次追捕', dexWait: '等待条件',
       dexPrev: '上一页', dexNext: '下一页', dexPage: (n, k) => `第 ${n}/${k} 页`, dexCard: '打开游戏图鉴卡片',
       typeNames: { normal: '一般', fire: '火', water: '水', grass: '草', electric: '电', ice: '冰', fighting: '格斗', poison: '毒', ground: '地面', flying: '飞行', psychic: '超能力', bug: '虫', rock: '岩石', ghost: '幽灵', dragon: '龙', dark: '恶', steel: '钢', fairy: '妖精' },
       phenom: '现象', rare: '稀有', phKinds: { grass: '摇晃的草丛', dust: '尘土飞扬', shadow: '掠过的影子', ripple: '水面涟漪' },
-      noPhenom: '这一轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
-      tabRoam: '游荡', roamNone: '还没有游荡神兽，打败该地区冠军后出现', roamAllCaught: '游荡神兽都抓到了',
-      roamAt: (c, m) => `${c} · 约 ${m} 分钟后换地方`, roamMoving: '正在换地方…', roamHere: '游荡',
+      noPhenom: '本轮没有能出目标的野生现象', qPhenom: (k, c) => `现象 · ${k} · ${c}`,
+      secRoam: '游荡神兽', roamNone: '击败地区冠军后出现', roamAllCaught: '已全部捕获',
+      roamAt: (c, m) => `${c} · 约 ${m} 分钟后移动`, roamMoving: '正在换地方…', roamHere: '游荡',
       qRoamMoving: (n) => `${n}正在换地方，等它落脚`,
-      noTargets: '还没有设目标', qNoneHere: '队列里没有这一章现在能抓的', roamNoneHere: '这一章现在没有游荡神兽',
-      roamAway: (n, c) => `${n}现在在${c}`, roamNotRun: (n) => `这一轮路线上没有${n}`,
-      atName: (n, s, k) => `${n}在第 ${s} 步，还剩 ${k} 步`, hereName: (n) => `${n}就在这一步`, replayAfter: (s) => `第 ${s} 步后重玩`,
-      preview: '遇敌预览', previewHide: '收起', previewShow: '展开', previewUnknown: '无法推算',
-      previewTip: '按当前时间、天气和加成推算，条件一变就重算',
-      previewEmpty: '后面没有野生或定点遭遇', previewLevel: (n) => `等级 ${n}`,
-      drops: '掉落统计', dropsTip: '从开始挂这一章（或清零）起，游戏自己的计数涨了多少；道具包括买的', dropsReset: '清零', dropsNone: '还没有',
+      noTargets: '未设目标', qNoneHere: '本章暂无可捕获的队列目标',
+      roamAway: (n, c) => `${n}在${c}`, roamNotRun: (n) => `本轮路线没有${n}`,
+      atName: (n, s, k) => `${n}在第 ${s} 步，还剩 ${k} 步`, hereName: (n) => `${n}在本步`, replayAfter: (s) => `第 ${s} 步后重玩`,
+      secMons: '本章宝可梦', nTargets: (n) => `目标 ${n}`,
+      drops: '掉落统计', dropsReset: '清零', dropsNone: '暂无',
       dropsTime: '时长', dropsBattles: '战斗', dropsCaught: '抓到', dropsHatched: '孵化', dropsXp: '经验', dropsMoney: '金钱', dropsItems: '道具',
-      dropsRate: (n) => `每小时 ${n}`, dropsShiny: (n) => `异色 ${n}`,
-      reqItem: (n, a, b) => `需要${n} ${a}/${b}`, reqFirst: (n) => `先抓到${n}`, reqCaught: (a, b) => `先收录指定的 ${b} 种（已有 ${a} 种）`, reqAfter: '先完成前面的剧情事件',
-      zoneOpen: '现在能挑战', zoneForm: (n) => `本周是${n}`, zoneSealed: '先在地图上解开石壁上的铭文', zoneWait: '本周的形态已收录，下周一换',
+      dropsRate: (n) => `${n}/时`, dropsShiny: (n) => `异色 ${n}`,
+      reqItem: (n, a, b) => `需要${n} ${a}/${b}`, reqFirst: (n) => `需先捕获${n}`, reqCaught: (a, b) => `需先收录指定的 ${b} 种（已有 ${a} 种）`, reqAfter: '需先完成前置剧情',
+      zoneOpen: '可挑战', zoneForm: (n) => `本周形态：${n}`, zoneSealed: '需先解开地图上的石壁铭文', zoneWait: '本周形态已收录，下周一更换',
       zoneLost: '连输 5 轮已退出；调整队伍后重新开关队列模式再试', dexZone: (z) => `传说区域 · ${z}`,
       qZoneGo: (n, z) => `去传说区域抓${n} · ${z}`, qZoneIn: (n, z) => `传说区域 · ${z} · 游戏会一直重打到抓到${n}`,
       qZoneOut: (n) => `传说区域连输 5 轮，一次都没能对${n}投球，退出`,
-      qZoneRemoved: (n) => `${n}已移出队列，退出传说区域`, zoneSpent: '此形态已收录过，区域不会再次开放捕捉',
+      qZoneRemoved: (n) => `${n}已移出队列，退出传说区域`, zoneSpent: '此形态已收录，区域不再开放捕捉',
       howGift: (p) => `剧情赠送 · ${p}`, howEgg: (p) => `剧情赠蛋 · ${p}`, howFossil: (i, p) => `复活${i} · ${p}`,
-      howDrop: (p, c) => `路线上找到的蛋 · ${p}${c ? ` · ${c}` : ''}`, howAfter: (b) => `获得${b}后`, howEggs: (n) => `在培育屋孵化 ${n} 个蛋`,
-      howTrade: (p, n) => `交换 · ${p} · 用你的${n}换`, howCasino: (c, n) => `${c} · ${n} 代币`,
-      howLays: (n) => `培育屋：${n}生的蛋`, howFamily: (n) => `培育屋：${n}一家生的蛋`, howHatch: (n, w) => `培育屋孵化${n}的蛋 · 孵化时${w}`,
-      howHoney: '甜甜蜜树 · 每天换一个地方', howDaily: '每天换一个地方出现', howPlate: (p) => `在阿尔宙斯的详情页交给它${p}`,
-      howBoss: '世界 Boss · 每周五', howUnique: '特殊个体，只能从活动或赠送获得', howLater: (p) => `${p} · 章节未解锁`,
-      howOnce: '仅一次', howChoice: (n) => `${n} 选 1，仅一次`, howRandom: (n) => `随机 ${n} 种之一，仅一次`, howDone: '已领取或使用，不能再从此处获得',
+      howDrop: (p, c) => `路线拾获的蛋 · ${p}${c ? ` · ${c}` : ''}`, howAfter: (b) => `获得${b}后`, howEggs: (n) => `培育屋孵化 ${n} 个蛋`,
+      howTrade: (p, n) => `交换 · ${p} · 以${n}交换`, howCasino: (c, n) => `${c} · ${n} 代币`,
+      howLays: (n) => `培育屋：${n}产的蛋`, howFamily: (n) => `培育屋：${n}一族产的蛋`, howHatch: (n, w) => `培育屋孵化${n}的蛋 · 孵化时${w}`,
+      howHoney: '甜甜蜜树 · 每日更换地点', howDaily: '每日在不同地点出现', howPlate: (p) => `在阿尔宙斯详情页交予${p}`,
+      howBoss: '世界 Boss · 每周五', howUnique: '特殊个体，仅限活动或赠送', howLater: (p) => `${p} · 章节未解锁`,
+      howOnce: '仅一次', howChoice: (n) => `${n} 选 1，仅一次`, howRandom: (n) => `随机 ${n} 种之一，仅一次`, howDone: '已领取或使用，无法再次获得',
       howStarter: (n) => `初始选择为${n}时`, howBlocked: '不符合当前初始选择', howLocked: '尚未解锁',
-      shNextLabel: '下一只野生异色', shToGo: (k) => `还要 ${k} 场`, shOn: (n) => `第 ${n} 场异色正在进行`, shNone: (k) => `往后 ${k} 场野生都没有异色`,
-      shEta: (s) => `预计约 ${s}后到`, shPace: (n) => `每小时 ${n} 场`,
+      shNextLabel: '下一只野生异色', shToGo: (k) => `还要 ${k} 场`, shOn: (n) => `第 ${n} 场异色正在进行`, shNone: (k) => `之后 ${k} 场野生内没有异色`,
+      shEta: (s) => `约 ${s}后`, shPace: (n) => `每小时 ${n} 场`,
       shHM: (h, m) => (h ? `${h} 小时 ${m} 分钟` : `${m} 分钟`),
-      shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`,
-      shBerryNow: '现在吃一颗就赶得上', shBerryAt: (n) => `打到第 ${n} 场后吃一颗`, shBerryLasts: '现在这颗撑得到',
-      shOnlyBerry: (b) => `${b}生效时才是异色`, shBerryHave: (b, n) => `${b} ×${n}`,
-      shOnlyIn: (regs) => `只在${regs.join('、')}是异色`, shOnlyRun: (n, regs) => `第 ${n} 场只在${regs.join('、')}是异色`, shWhenAway: (regs) => `（只在${regs.join('、')}是异色）`,
-      shAwayFirst: (n, k, regs) => `更早的第 ${n} 场只在${regs.join('、')}是异色，还要 ${k} 场`, shPickEat: (b) => `到时会为这一场吃一颗${b}`,
-      shEat: (b) => `到时自动吃${b}`, shEatTip: (b, k) => `只有${b}生效时才是异色的那一场，到上面说的时候，点游戏「消耗品」里的${b}吃一颗；还不知道速度时，离那场 ${k} 场以内才吃。现在这颗撑得到就不吃`,
-      shEatAt: (b, n) => `打到第 ${n} 场后自动吃${b}`, shEatLasts: (b, n) => `现在的${b}撑得到第 ${n} 场`, shEatSoon: (b, n) => `马上为第 ${n} 场吃${b}`,
-      shEatNone: (b) => `没有${b}了`, shEatNoBag: () => '回到冒险页面才能吃', shEatFailed: (b, n) => `为第 ${n} 场吃${b}没成功，这一只不再吃`,
-      shAhead: (n) => `场之后就是异色 · 第 ${n} 场`, shNextUp: (n) => `下一场就是异色 · 第 ${n} 场`,
-      shSeqLabel: '接下来的野生异色', shGap: (k) => `⋯ ${k} 场普通 ⋯`, shAbout: (s) => `约 ${s}后`,
-      shCatchBerry: (b) => `要先吃${b}`, shCatchEat: (b) => `到时自动吃${b}`,
-      shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色就在这一步`), shNotRun: (n) => `第 ${n} 场异色不在这一轮`, shShiny: '异色',
-      shTip: '野生战斗按顺序编号：编号决定是否异色、遇到哪种和那一个球能否抓到。打到一半重开或换章，编号会还回去。',
-      shTargets: '异色目标', shSearch: '搜宝可梦设为异色目标', shNoTargets: '还没有异色目标，在上面搜索添加', shOwned: '已有异色',
-      shAuto: '异色快到了自动去抓', shAutoTip: (a, b) => `离下一只异色 ${a} 场以内时，先换到能让它落在目标上的那一章守着，算准时机再重开，排在前面的目标优先；那一个球要${b}才抓得住时，到时点游戏「消耗品」里的${b}吃一颗；由游戏的自动捕捉去抓`,
-      shCanBe: (n) => `第 ${n} 场能抓到这些`, shCanBeNone: (n) => `第 ${n} 场在还来得及安排的地方抓不到宝可梦`, shWhenBerry: (b) => `（吃${b}后是异色）`,
-      shOptWorth: (k) => `值得抓 ${k}`, shOptAll: (k) => `全部 ${k}`, shOptNoWorth: (k) => `这一场抓不到异色目标或攻略推荐的宝可梦，「全部」里还有 ${k} 种`,
-      shOptRec: (k, to) => `攻略推荐 #${k}${to ? `，进化成${to}` : ''}`,
-      shMissDraw: (n, names) => `第 ${n} 场在${names.join('、')}出没的地方都是别的宝可梦`, shMissRate: (n, names) => `第 ${n} 场在${names.join('、')}所在的地区不是异色`,
-      shMissRoam: (n, names) => `${names.join('、')}出没的章节里现在有游荡的宝可梦，第 ${n} 场没法安排过去`, shMissNone: (n, names) => `现在没有道路能遇到${names.join('、')}`,
-      shMissBall: (n, names) => `第 ${n} 场能遇到${names.join('、')}，但那一个球抓不住`, shMissLate: (n, names) => `第 ${n} 场已经来不及安排到${names.join('、')}出没的地方`,
-      shFresh: (a, b) => (a === b ? `重开后第 ${a} 场野生` : `重开后第 ${a}–${b} 场野生`), shFreshNow: '现在重开正好落在这里',
+      shBerryOn: (b, m) => `${b}生效中 · 剩 ${m} 分钟`,
+      shBerryNow: '现在使用即可', shBerryAt: (n) => `第 ${n} 场后使用`, shBerryLasts: '当前效果可持续到此',
+      shOnlyBerry: (b) => `需${b}生效`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shOnlyIn: (regs) => `仅在${regs.join('、')}为异色`, shOnlyRun: (n, regs) => `第 ${n} 场仅在${regs.join('、')}为异色`, shWhenAway: (regs) => `（仅在${regs.join('、')}为异色）`,
+      shAwayFirst: (n, k, regs) => `更早的第 ${n} 场仅在${regs.join('、')}为异色，还要 ${k} 场`,
+      shEat: (b) => `自动使用${b}`, shEatTip: (b, k) => `需${b}生效才是异色的那一场，到上述时间从游戏「消耗品」使用一颗；速度未知时，在该场前 ${k} 场内使用。当前效果能持续到那一场则不使用`,
+      shEatAt: (b, n) => `第 ${n} 场后使用${b}`, shEatLasts: (b, n) => `当前${b}可持续到第 ${n} 场`, shEatSoon: (b, n) => `即将为第 ${n} 场使用${b}`,
+      shEatNone: (b) => `${b}已用完`, shEatNoBag: () => '需在冒险页面使用', shEatFailed: (b, n) => `第 ${n} 场使用${b}失败，本场不再尝试`,
+      shAhead: (n) => `场后为异色 · 第 ${n} 场`, shNextUp: (n) => `下一场即为异色 · 第 ${n} 场`,
+      shAheadBerry: (n, b) => `场后为异色（需${b}生效）· 第 ${n} 场`, shNextUpBerry: (n, b) => `下一场即为异色（需${b}生效）· 第 ${n} 场`, shPlainNext: (n, k, b) => `不使用${b}的下一只：第 ${n} 场，还要 ${k} 场`,
+      shSeqLabel: '后续野生异色', shGap: (k) => `间隔 ${k} 场`, shAbout: (s) => `约 ${s}后`,
+      shCatchBerry: (b) => `需先使用${b}`, shCatchEat: (b) => `届时自动使用${b}`,
+      shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色在本步`), shNotRun: (n) => `第 ${n} 场异色不在本轮`, shShiny: '异色',
+      shTargets: '异色目标', shSearch: '搜索宝可梦，设为异色目标', shOwned: '已有异色', shAdd: '添加',
+      shAuto: '异色定位', shAutoTip: (a, b) => `下一只异色进入 ${a} 场内时，前往能让它落在目标上的章节等待，并在合适时机重开，排在前面的目标优先；需要${b}才能捕获时，届时从游戏「消耗品」使用。捕获由游戏的自动捕捉完成`,
+      shAutoPick: '自动选定', shAutoPickTip: (a) => `自动选定：下一只异色进入 ${a} 场内、未选定且异色目标都落不到时，选定「推荐」中攻略名次最高、一球可捕获的宝可梦。可改选；取消后该场不再自动选定`,
+      shCanBe: (n) => `第 ${n} 场可捕获`, shCanBeNone: (n) => `第 ${n} 场在可安排的范围内无可捕获的宝可梦`, shWhenBerry: (b) => `（需${b}）`,
+      shOptWorth: (k) => `推荐 ${k}`, shOptAll: (k) => `全部 ${k}`, shOptNoWorth: (k) => `本场没有目标或推荐的宝可梦；「全部」中有 ${k} 种`,
+      shOptRec: (k, to) => `攻略推荐第 ${k} 名${to ? `，进化为${to}` : ''}`,
+      shMissDraw: (n, names) => `${names.join('、')}：第 ${n} 场在其出没处都是别的宝可梦`, shMissRate: (n, names) => `${names.join('、')}：第 ${n} 场在其地区不是异色`,
+      shMissRoam: (n, names) => `${names.join('、')}：所在章节有游荡宝可梦，无法安排`, shMissNone: (n, names) => `${names.join('、')}：当前没有道路能遇到`,
+      shMissBall: (n, names) => `${names.join('、')}：第 ${n} 场投球无法捕获`, shMissLate: (n, names) => `${names.join('、')}：第 ${n} 场已来不及安排`,
+      shFresh: (a, b) => (a === b ? `重开后第 ${a} 场` : `重开后第 ${a}–${b} 场`), shFreshNow: '立即重开即可',
       shFar: (n, k, a, to) => `第 ${n} 场是异色，还要 ${k} 场；${to != null ? `剩 ${a} 场时去${to}守着` : `剩 ${a} 场以内才开始安排`}`, shFarBerry: (n, k, a, b, to) => `第 ${n} 场吃了${b}是异色，还要 ${k} 场；${to != null ? `剩 ${a} 场时去${to}守着` : `剩 ${a} 场以内才开始安排`}`,
-      shChoose: '要这只', shUnchoose: '取消', shChoiceOn: (n) => `这一只异色只为${n}安排，过了这场恢复按目标`, shChoiceOff: '打开上面的「异色快到了自动去抓」才会去安排',
-      shChoiceAuto: (n) => `自动选了${n}：这一只异色只为它安排，可以改选或取消`, shPicked: (n) => `选了${n}`, shPickedAuto: (n) => `自动选了${n}`,
-      shAutoPick: '没选时自动选一只', shAutoPickTip: (a) => `开着卡异色时，下一只异色在 ${a} 场以内、你没为它选、异色目标也落不到时，在「值得抓」里选攻略推荐名次最高、那一个球抓得住的那只。可以改选；取消后这一只不再自动选`,
-      shThisRun: (s) => `本轮第 ${s} 步`, shMorePlaces: (k) => `另有 ${k} 处`, shGotPick: (n) => `抓到了异色${n}！`,
+      shChoose: '选定', shUnchoose: '取消', shChoiceOff: '开启「异色定位」后生效',
+      shPicked: (n) => `已选定${n}`, shPickedAuto: (n) => `已自动选定${n}`,
+      shThisRun: (s) => `本轮第 ${s} 步`, shMorePlaces: (k) => `另 ${k} 处`, shGotPick: (n) => `抓到了异色${n}！`,
       shStay: (n, s, who) => `第 ${n} 场在本轮第 ${s} 步：${who}`, shMove: (place, who) => `重开到${place}：${who}`,
       shGoWait: (place, who) => `去${place}守着这只异色：${who}`, shWait: (n, k, j, who) => `第 ${n} 场还要 ${k} 场，${j ? `到还差 ${j} 场时重开` : '到下一场就是它时重开'}：${who}`, shKeep: '这一轮的野生打完了，重开本章接着守',
       shReroll: (n, place) => `这只异色是${n}，不是目标；重开到${place}再遇一次`, shHere: (n) => `异色${n}出现了，交给游戏捕捉`,
       shNoWay: (n) => `第 ${n} 场在已解锁的地图里出不了抓得到的目标，照常进行`, shGaveUp: (n, k) => `第 ${n} 场已重开 ${k} 次仍没对上，这一只不再安排`,
       shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓',
       shRecSrc: '「攻略推荐」的名次来自 PokeCatch Online 攻略站的「异色推荐」（作者 EEEEEEEEdison）',
-      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slTabCost: (c) => `每转 ${c} ₽ × 倍率`, slSpins: () => '转', slSmall: '小奖', slAfford: (n) => `够转 ${n} 次`, slAffordH: '够转', slReach: '绿色：钱够转到那一次；小奖后面是那一转得的币',
+      shinyWild: '野生', shinyEggs: '孵蛋',
+      slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slTabCost: (c) => `每转 ${c} ₽ × 倍率`, slSpins: () => '转', slSmall: '小奖', slAfford: (n) => `可转 ${n} 次`, slAffordH: '可转',
       csSlots: '老虎机', csPachi: '弹珠台',
-      pcCounts: (s, b) => `已打 ${s} 发 · 进洞 ${b} 次`, pcTop: '往后进洞的好奖品', pcNext: (n) => `往后 ${n} 次进洞的奖品`,
-      pcAt: (n) => `第 ${n} 次进洞`, pcNoTop: (n) => `往后 ${n} 次进洞都没有`, pcStone: '进化石',
-      pcTip: '中间的洞有时会留住弹珠，给一件道具；第几次进洞给什么是定好的',
-      eggNoSave: '还没读到存档',
-      eggInc: '孵化器', eggIncEmpty: '孵化器是空的', eggReady: '可以孵了',
-      eggNext: '下一颗', eggNoParent: '培育屋里没有能生蛋的宝可梦', eggFrom: (p) => `${p} 下的蛋`, eggBerry: (n) => `靛莓果加成 ${n} 颗`,
-      eggNextShiny: '下一只异色', eggAfterShiny: '再下一只异色', eggToGo: (n) => `再生 ${n} 颗`, eggNone: '暂时没有',
+      pcCounts: (s, b) => `已发射 ${s} · 进洞 ${b}`, pcTop: '后续好奖品', pcNext: (n) => `后续 ${n} 次进洞`,
+      pcAt: (n) => `第 ${n} 次进洞`, pcNoTop: (n) => `后续 ${n} 次进洞内没有`, pcStone: '进化石',
+      eggNoSave: '尚未读取存档',
+      eggInc: '孵化器', eggIncEmpty: '孵化器为空', eggReady: '可孵化',
+      eggNext: '下一颗', eggNoParent: '培育屋中没有可生蛋的宝可梦', eggFrom: (p) => `亲代 ${p}`, eggBerry: (n) => `靛莓果加成 ${n} 颗`,
+      eggNextShiny: '下一只异色', eggAfterShiny: '再下一只异色', eggToGo: (n) => `还差 ${n} 颗`, eggNone: '暂无',
       eggUpcoming: (n) => `接下来 ${n} 颗`, eggShinyCount: (n) => `异色 ${n}`,
       eggShiny: '异色', eggMaybe: '可能异色', eggPending: '待定',
-      eggRecord: '记录', eggRecNone: '还没有记录', eggHatched: '累计孵化', eggServer: '服务器开蛋', eggLocal: '本地开蛋',
-      eggMatchOf: (a, n) => `${a}/${n} 一致`, eggShinyPair: '异色 预测/实际',
-      eggMiss: (p, s) => `预测${p ? '异色' : '普通'}，实际${s ? '异色' : '普通'}`,
-      eggLinked: '已绑定账号：异色由服务器决定，这里的标记只是本地预测',
-      eggPredOff: '服务器结果和本地算法对不上，异色预测已关闭',
+      eggHatched: (n) => `累计孵化 ${n}`,
+      eggLinked: '已绑定账号：异色由服务器判定，此处仅为本地预测',
+      eggPredOff: '服务器结果与本地算法不符，已关闭异色预测',
+      eggLinkedTag: '本地预测', eggPredOffTag: '预测已关',
+      help: {
+        route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
+        mons: '点击设为目标，再次点击取消；绿点表示未收录。自动模式选「目标」后，越过最后一个目标即重玩本章。',
+        drops: '自开始本章（或清零）起，游戏自身计数的增量；道具含购买所得。',
+        auto: '目标：越过本章最后一个目标后重玩。道具：取完本轮道具点后重玩。第 N 步：到达该步后重玩。队列：按追捕页的队列跨章节捕捉。重玩前追加的步数在右上角设置中调整。',
+        queue: '自上而下捕捉，拖动左侧把手排序；只前往已解锁且当前可捕获的地点。自动模式选「队列」开始。',
+        roam: '击败地区冠军后出现，定时移动；加入队列即可追捕。',
+        dex: '仅缺失的种类可加入队列；可升级进化的改为捕捉低阶。赠送、化石、交换等途径仅列出。点击一行查看全部来源。',
+        shNext: '野生战斗按顺序编号：编号决定是否异色、遇到哪只，以及投球能否捕获。战斗中途重开或换章，编号会退回。',
+        shList: '亮星为异色；暗星需果子生效才是异色。右侧为该场选定的宝可梦。',
+        shTargets: '异色临近时，排在前面的目标优先；下方还可为单场另选一只。',
+        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序。「推荐」只含异色目标与攻略推荐，奖牌数字为攻略名次。果子图标表示需要捕获果子，灰色表示届时不会自动使用。',
+        eggs: '根据存档推算孵化器、下一颗蛋与异色蛋。',
+        slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
+        pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
+      },
     },
     en: {
-      title: 'PokeCatch Tools', tabChapter: 'Chapter', tabQueue: 'Queue', tabDex: 'Dex', tabShiny: 'Shiny', tabEgg: 'Eggs', tabSlots: 'Casino',
-      step: (a, b) => `Step ${a}/${b}`, indoor: 'Indoors', clear: 'No weather',
-      other: 'Needs another time or weather',
-      uncaught: 'Not caught',
+      title: 'PokeCatch Tools', tabChapter: 'Chapter', tabHunt: 'Hunt', tabDex: 'Dex', tabShiny: 'Shiny', tabSlots: 'Casino',
+      indoor: 'Indoors', other: 'Needs another time or weather', uncaught: 'Not caught', unknown: 'Unavailable',
       last: (s, n) => `Last target at step ${s}, ${n} to go`, lastHere: 'This is the last target step',
-      noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon below to target it',
-      auto: 'Replay the chapter after the targets', extra: 'Keep going for', extraUnit: 'more steps', stepAutoA: 'Replay the chapter after step', stepAutoB: '',
+      noneAhead: 'No targets ahead', noneChapter: 'No targets here at this time and weather', noPicks: 'Click a Pokémon to target it',
+      autoLabel: 'Auto', modes: { off: 'Off', chapter: 'Targets', items: 'Items', queue: 'Queue' }, modeSteps: (n) => `Step ${n}`, modeShiny: 'Shiny',
+      modeTips: { off: 'No automatic moves', chapter: 'Replay the chapter after its last target', items: 'Replay the chapter after this run’s item steps', steps: (n) => `Replay the chapter after step ${n}`, queue: 'Hunt the Hunt tab’s queue across chapters' },
+      stepAutoA: 'Replay after step', stepAutoB: '', setTitle: 'Settings', setLang: 'Language', extra: 'Extra steps before a replay', extraUnit: '',
       willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
       special: 'Not tracked in events, leagues, the tower or legend zones',
       loading: 'Waiting for the game…', noHook: 'Could not attach to the game. Reload the page.', paused: 'Several runs in a row had no targets, so auto replay is paused',
@@ -266,12 +277,11 @@
       caught: 'Caught', target: 'Target', replayAt: 'Replay point',
       got: (n) => `Caught ${n}! Auto replay is off, the run carries on`,
       gotPick: (n) => `Caught ${n}!`,
-      itemAuto: 'Replay the chapter after its item steps', itemLast: (s, n) => `Last item step at step ${s}, ${n} to go`, itemHere: 'This is the last item step',
+      itemLast: (s, n) => `Last item step at step ${s}, ${n} to go`, itemHere: 'This is the last item step',
       itemNone: 'No item step on this run', itemDone: 'This run’s item steps are done', itemNoRoute: 'No route here has item steps, so it does not replay',
       itemPaused: (n) => `${n} runs in a row had no item step, so auto replay is paused`,
-      types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym' },
-      qAuto: 'Hunt the queue automatically', qSearch: 'Search a Pokémon to queue',
-      qEmpty: 'Use "Add to queue" in the Pokédex, or search above',
+      types: { wild: 'Wild', static: 'Static', trainer: 'Trainer', item: 'Item', heal: 'Heal', gym: 'Gym', berry: 'Berry tree', gift: 'Gift', riddle: 'Inscription' },
+      qSearch: 'Search a Pokémon to queue', secQueue: 'Queue', qEmpty: 'The queue is empty', qCaught: 'All caught', qToDex: 'Add from the Pokédex',
       qNow: (c) => `Catchable now · ${c}`, qActive: (c) => `Hunting · ${c}`,
       qNeed: (w, c) => `Needs ${w} · ${c}`, qNeedAt: (w, c, at) => `Needs ${w} · ${c} · from about ${at}`, qNotSoon: 'Not within the next 24 hours',
       qNowhere: 'Not in any unlocked chapter', qRegionLocked: (r) => `${r} is not open yet; hunted once you get there`, tomorrow: 'tomorrow',
@@ -280,32 +290,29 @@
       qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qIdleNext: (n, at) => `Nothing in the queue is catchable now, pushing the newest chapter; ${n} from about ${at}`, qAllDone: 'Queue done, pushing the newest chapter',
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`,
-      dexAdd: '+ Add to queue', dexAddBase: '+ Queue lower form', dexIn: '✓ In queue', drag: 'Drag ⋮⋮ to reorder',
-      dexScope: 'Pokédex scope', dexNational: 'National Pokédex', dexCurrent: 'Current region', dexOpen: 'Opened regions', dexLocked: 'not open', dexFilter: 'Status',
-      dexAll: 'All', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered', dexApart: 'In your other PC',
+      dexAdd: 'Queue', dexAddBase: 'Queue base', dexIn: 'Queued', cardAdd: 'Add to queue', cardIn: 'In queue',
+      dexScope: 'Pokédex scope', dexNational: 'National', dexCurrent: 'Current region', dexOpen: 'Opened regions', dexLocked: 'not open', dexFilter: 'Status',
+      dexAll: 'All statuses', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered', dexApart: 'In your other PC',
       dexType: 'Type', dexAllTypes: 'All types', dexForms: 'Forms', dexFormsTip: 'List other forms too', dexSearch: 'Search a name or number',
-      dexSummary: (own, all, n) => `Owned ${own}/${all} · ${n} listed`, dexBulk: (n) => `Queue ${n} huntable species`,
-      dexTip: 'Only missing species can be queued; level-up evolutions hunt the lower form. Gifts, fossils and trades are listed only',
-      dexVia: (n, how, own) => `Catch ${n} and evolve it (${how})${own ? `; you already own ${own}` : ''}`,
+      dexOwned: 'Owned', dexListed: (n) => `${n} listed`,
+      dexVia: (n, how, own) => `Evolves from ${n} (${how})${own ? ` · own ${own}` : ''}`,
       dexNone: 'Nothing in this scope matches', dexNoRoute: 'No regular source in opened chapters; check the game Pokédex for special methods',
-      dexEvolve: (n) => `No regular source; evolves from ${n} (manual)`,
-      dexRoamDone: 'Roamer already caught; cannot hunt it again', dexWait: 'Waiting for conditions', dexAdded: (n) => `${n} missing species queued; enable hunting on the Queue tab`,
+      dexEvolve: (n) => `Evolves from ${n} (by hand)`,
+      dexRoamDone: 'Roamer already caught; cannot hunt it again', dexWait: 'Waiting for conditions',
       dexPrev: 'Previous', dexNext: 'Next', dexPage: (n, k) => `Page ${n}/${k}`, dexCard: 'Open the game’s Pokédex card',
       typeNames: { normal: 'Normal', fire: 'Fire', water: 'Water', grass: 'Grass', electric: 'Electric', ice: 'Ice', fighting: 'Fighting', poison: 'Poison', ground: 'Ground', flying: 'Flying', psychic: 'Psychic', bug: 'Bug', rock: 'Rock', ghost: 'Ghost', dragon: 'Dragon', dark: 'Dark', steel: 'Steel', fairy: 'Fairy' },
       phenom: 'Phenomenon', rare: 'Rare', phKinds: { grass: 'Rustling grass', dust: 'Dust cloud', shadow: 'Passing shadow', ripple: 'Rippling water' },
       noPhenom: 'No wild phenomenon in this run can give a target', qPhenom: (k, c) => `Phenomenon · ${k} · ${c}`,
-      tabRoam: 'Roam', roamNone: 'No roaming legendaries yet; beat a region’s Champion first', roamAllCaught: 'Every roaming legendary is caught',
+      secRoam: 'Roaming legendaries', roamNone: 'They appear after a region’s Champion', roamAllCaught: 'All caught',
       roamAt: (c, m) => `${c} · moves in about ${m} min`, roamMoving: 'Moving…', roamHere: 'Roaming',
       qRoamMoving: (n) => `${n} is moving; waiting for it to land`,
-      noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now', roamNoneHere: 'No roaming legendary in this chapter now',
+      noTargets: 'No targets yet', qNoneHere: 'Nothing in the queue is catchable in this chapter now',
       roamAway: (n, c) => `${n} is in ${c} now`, roamNotRun: (n) => `${n} is not on this run`,
       atName: (n, s, k) => `${n} at step ${s}, ${k} to go`, hereName: (n) => `${n} is at this step`, replayAfter: (s) => `replays after step ${s}`,
-      preview: 'Encounter preview', previewHide: 'Hide', previewShow: 'Show', previewUnknown: 'Unavailable',
-      previewTip: 'From the current time, weather and boosts; recalculated as they change',
-      previewEmpty: 'No wild or static encounters ahead', previewLevel: (n) => `Lv. ${n}`,
-      drops: 'Drops', dropsTip: "What the game's own counters gained since this chapter started here (or a reset); items include bought ones", dropsReset: 'Reset', dropsNone: 'None yet',
+      secMons: 'Pokémon here', nTargets: (n) => `${n} targeted`,
+      drops: 'Drops', dropsReset: 'Reset', dropsNone: 'None yet',
       dropsTime: 'Time', dropsBattles: 'Battles', dropsCaught: 'Caught', dropsHatched: 'Hatched', dropsXp: 'EXP', dropsMoney: 'Money', dropsItems: 'Items',
-      dropsRate: (n) => `${n} an hour`, dropsShiny: (n) => `${n} shiny`,
+      dropsRate: (n) => `${n}/h`, dropsShiny: (n) => `${n} shiny`,
       reqItem: (n, a, b) => `Needs ${n} ${a}/${b}`, reqFirst: (n) => `Catch ${n} first`, reqCaught: (a, b) => `Register the ${b} listed species first (${a} so far)`, reqAfter: 'Finish the story event before it first',
       zoneOpen: 'Open now', zoneForm: (n) => `${n} this week`, zoneSealed: 'Solve the wall inscription on the map first', zoneWait: 'This week’s form is registered; the next comes on Monday',
       zoneLost: 'Left after losing five runs in a row; adjust your team, then switch queue hunting off and on', dexZone: (z) => `Legend zone · ${z}`,
@@ -327,51 +334,66 @@
       shBerryNow: 'eating one now covers it', shBerryAt: (n) => `eat one after battle ${n}`, shBerryLasts: 'the active one lasts',
       shOnlyBerry: (b) => `shiny only while a ${b} is active`, shBerryHave: (b, n) => `${b} ×${n}`,
       shOnlyIn: (regs) => `shiny only in ${regs.join(', ')}`, shOnlyRun: (n, regs) => `Battle ${n} is shiny only in ${regs.join(', ')}`, shWhenAway: (regs) => ` (shiny only in ${regs.join(', ')})`,
-      shAwayFirst: (n, k, regs) => `Battle ${n} comes first, shiny only in ${regs.join(', ')}; ${k} to go`, shPickEat: (b) => `A ${b} is eaten for this battle in time`,
+      shAwayFirst: (n, k, regs) => `Battle ${n} comes first, shiny only in ${regs.join(', ')}; ${k} to go`,
       shEat: (b) => `Eat a ${b} when it's time`, shEatTip: (b, k) => `For a battle only the ${b} makes shiny, taps the ${b} in the game's Consumables box at the time shown above; before your pace is known, within ${k} battles of it. Not while the active one lasts`,
       shEatAt: (b, n) => `eats a ${b} after battle ${n}`, shEatLasts: (b, n) => `the active ${b} lasts until battle ${n}`, shEatSoon: (b, n) => `eating a ${b} for battle ${n}`,
       shEatNone: (b) => `no ${b} left`, shEatNoBag: () => 'eats on the Adventure screen', shEatFailed: (b, n) => `eating a ${b} for battle ${n} did not work; not trying again for it`,
       shAhead: (n) => `wild battles to go · shiny battle ${n}`, shNextUp: (n) => `The next wild battle is shiny · battle ${n}`,
-      shSeqLabel: 'Wild shinies ahead', shGap: (k) => `⋯ ${k} ordinary ⋯`, shAbout: (s) => `in about ${s}`,
+      shAheadBerry: (n, b) => `wild battles to go · shiny battle ${n} while a ${b} is active`, shNextUpBerry: (n, b) => `The next wild battle is shiny while a ${b} is active · battle ${n}`, shPlainNext: (n, k, b) => `Without a ${b}: battle ${n}, ${k} to go`,
+      shSeqLabel: 'Wild shinies ahead', shGap: (k) => `${k} ordinary`, shAbout: (s) => `in about ${s}`,
       shCatchBerry: (b) => `needs a ${b} first`, shCatchEat: (b) => `eats a ${b} in time`,
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
-      shTip: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
-      shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shNoTargets: 'No shiny targets yet; search above to add one', shOwned: 'shiny owned',
-      shAuto: 'Go catch it when a shiny is near', shAutoTip: (a, b) => `Within ${a} wild battles of the next shiny, moves to the chapter where it can land on a target and waits there, then restarts at the right moment, earlier targets first; when the one ball needs a ${b}, taps the ${b} in the game's Consumables box in time; the game's auto capture catches it`,
-      shCanBe: (n) => `What battle ${n} can catch`, shCanBeNone: (n) => `Battle ${n} catches nothing anywhere still in reach`, shWhenBerry: (b) => ` (shiny once a ${b} is eaten)`,
-      shOptWorth: (k) => `Worth it ${k}`, shOptAll: (k) => `All ${k}`, shOptNoWorth: (k) => `No shiny target or guide pick can be caught at this battle; All has ${k}`,
-      shOptRec: (k, to) => `Guide #${k}${to ? `, evolves into ${to}` : ''}`,
-      shMissDraw: (n, names) => `Where ${names.join(', ')} can be met, battle ${n} is another Pokémon`, shMissRate: (n, names) => `Battle ${n} is no shiny in the region of ${names.join(', ')}`,
-      shMissRoam: (n, names) => `A roaming Pokémon is in the chapters with ${names.join(', ')} now, so battle ${n} cannot be steered there`, shMissNone: (n, names) => `No route gives ${names.join(', ')} right now`,
-      shMissBall: (n, names) => `Battle ${n} can meet ${names.join(', ')}, but its one ball does not hold`, shMissLate: (n, names) => `Battle ${n} is too close to steer to where ${names.join(', ')} can be met`,
-      shFresh: (a, b) => (a === b ? `wild battle ${a} after a restart` : `wild battles ${a}–${b} after a restart`), shFreshNow: 'a restart now lands it here',
+      shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shOwned: 'shiny owned', shAdd: 'Add',
+      shAuto: 'Steer to shinies', shAutoTip: (a, b) => `Within ${a} wild battles of the next shiny, moves to the chapter where it can land on a target and waits there, then restarts at the right moment, earlier targets first; when the one ball needs a ${b}, taps the ${b} in the game's Consumables box in time; the game's auto capture catches it`,
+      shAutoPick: 'Pick for me', shAutoPickTip: (a) => `Pick for me: when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the best-ranked guide pick in Worth it whose one ball holds. Change it, or cancel it and that shiny gets no automatic pick`,
+      shCanBe: (n) => `What battle ${n} can catch`, shCanBeNone: (n) => `Battle ${n} catches nothing anywhere still in reach`, shWhenBerry: (b) => ` (with a ${b})`,
+      shOptWorth: (k) => `Worth it ${k}`, shOptAll: (k) => `All ${k}`, shOptNoWorth: (k) => `No target or guide pick at this battle; All has ${k}`,
+      shOptRec: (k, to) => `Guide rank ${k}${to ? `, evolves into ${to}` : ''}`,
+      shMissDraw: (n, names) => `${names.join(', ')}: battle ${n} is another Pokémon wherever it appears`, shMissRate: (n, names) => `${names.join(', ')}: battle ${n} is no shiny in its region`,
+      shMissRoam: (n, names) => `${names.join(', ')}: a roamer holds its chapters, so it cannot be steered there`, shMissNone: (n, names) => `${names.join(', ')}: no route gives it now`,
+      shMissBall: (n, names) => `${names.join(', ')}: the one ball does not hold at battle ${n}`, shMissLate: (n, names) => `${names.join(', ')}: battle ${n} is too close to steer`,
+      shFresh: (a, b) => (a === b ? `battle ${a} after a restart` : `battles ${a}–${b} after a restart`), shFreshNow: 'restart now',
       shFar: (n, k, a, to) => `Battle ${n} is shiny, ${k} to go; ${to != null ? `moving to ${to} within ${a}` : `steering starts within ${a}`}`, shFarBerry: (n, k, a, b, to) => `Battle ${n} is shiny with a ${b}, ${k} to go; ${to != null ? `moving to ${to} within ${a}` : `steering starts within ${a}`}`,
-      shChoose: 'This one', shUnchoose: 'Cancel', shChoiceOn: (n) => `This shiny is steered for ${n} alone; your targets take over after it`, shChoiceOff: 'Turn on Go catch it when a shiny is near above to steer for it',
-      shChoiceAuto: (n) => `Picked ${n} for you: this shiny is steered for it alone; change or cancel it`, shPicked: (n) => `Picked: ${n}`, shPickedAuto: (n) => `Picked for you: ${n}`,
-      shAutoPick: 'Pick one when I have not', shAutoPickTip: (a) => `With steering on, when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the best-ranked guide recommendation in Worth it whose one ball holds. Change it, or cancel it and that shiny gets no automatic pick`,
-      shThisRun: (s) => `step ${s} of this run`, shMorePlaces: (k) => `${k} more place${k > 1 ? 's' : ''}`, shGotPick: (n) => `Caught a shiny ${n}!`,
+      shChoose: 'Pick', shUnchoose: 'Cancel', shChoiceOff: 'Takes effect with Steer to shinies on',
+      shPicked: (n) => `Picked: ${n}`, shPickedAuto: (n) => `Picked for you: ${n}`,
+      shThisRun: (s) => `step ${s} of this run`, shMorePlaces: (k) => `+${k} more`, shGotPick: (n) => `Caught a shiny ${n}!`,
       shStay: (n, s, who) => `Battle ${n} lands on step ${s} of this run: ${who}`, shMove: (place, who) => `Restarting at ${place}: ${who}`,
       shGoWait: (place, who) => `Moving to ${place} to wait for the shiny: ${who}`, shWait: (n, k, j, who) => `Battle ${n} in ${k}; ${j ? `restarting when ${j} remain` : 'restarting right before it'}: ${who}`, shKeep: "This run's wild battles are done; restarting the chapter to keep waiting",
       shReroll: (n, place) => `This shiny is ${n}, not a target; restarting at ${place} to meet it again`, shHere: (n) => `A shiny ${n} is here; the game's capture takes over`,
       shNoWay: (n) => `Battle ${n} gives no catchable target in any unlocked chapter; the run carries on`, shGaveUp: (n, k) => `Battle ${n} still missed after ${k} restarts; leaving this one`,
       shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught",
       shRecSrc: "Guide ranks come from the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
-      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slTabCost: (c) => `${c} ₽ × bet per spin`, slSpins: (n) => (n === 1 ? 'spin' : 'spins'), slSmall: 'Small', slAfford: (n) => `can afford ${n}`, slAffordH: 'Afford', slReach: 'Green: your money lasts until that spin. Small: the coins that spin pays',
+      shinyWild: 'Wild', shinyEggs: 'Eggs',
+      slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slTabCost: (c) => `${c} ₽ × bet per spin`, slSpins: (n) => (n === 1 ? 'spin' : 'spins'), slSmall: 'Small', slAfford: (n) => `can afford ${n}`, slAffordH: 'Afford',
       csSlots: 'Slots', csPachi: 'Pachinko',
       pcCounts: (s, b) => `${s} shots · ${b} kept`, pcTop: 'Good items from the middle hole', pcNext: (n) => `The hole's next ${n} items`,
       pcAt: (n) => `${ordinal(n)} ball it keeps`, pcNoTop: (n) => `none in the next ${n} balls it keeps`, pcStone: 'Evolution stone',
-      pcTip: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance',
       eggNoSave: 'No save yet',
       eggInc: 'Incubator', eggIncEmpty: 'Incubator is empty', eggReady: 'Ready',
       eggNext: 'Next egg', eggNoParent: 'Nothing here can breed', eggFrom: (p) => `from ${p}`, eggBerry: (n) => `Belue ×2: ${n} left`,
       eggNextShiny: 'Next shiny', eggAfterShiny: 'Shiny after that', eggToGo: (n) => `${n} to go`, eggNone: 'None soon',
       eggUpcoming: (n) => `Next ${n}`, eggShinyCount: (n) => `${n} shiny`,
       eggShiny: 'Shiny', eggMaybe: 'Shiny?', eggPending: 'Pending',
-      eggRecord: 'Record', eggRecNone: 'Nothing yet', eggHatched: 'Hatched', eggServer: 'Server hatches', eggLocal: 'Local hatches',
-      eggMatchOf: (a, n) => `${a}/${n} match`, eggShinyPair: 'Shiny guessed/got',
-      eggMiss: (p, s) => `guessed ${p ? 'shiny' : 'normal'}, got ${s ? 'shiny' : 'normal'}`,
+      eggHatched: (n) => `${n} hatched`,
       eggLinked: 'Linked account: the server decides shiny; marks here are local guesses',
       eggPredOff: "Server results don't match the formula; shiny guesses are off",
+      eggLinkedTag: 'Local guess', eggPredOffTag: 'Guesses off',
+      help: {
+        route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
+        mons: 'Click a Pokémon to target it, again to drop it; a green dot means not caught yet. With Auto on Targets, the chapter replays after the last one.',
+        drops: "What the game's own counters gained since this chapter started here (or a reset); items include bought ones.",
+        auto: 'Targets: replay the chapter after its last target. Items: after this run’s item steps. Step N: after that step. Queue: hunt the Hunt tab’s queue across chapters. Extra steps before a replay are under Settings, top right.',
+        queue: 'Hunted top down; drag a row by its handle to reorder. Only unlocked places where it can be caught now. Set Auto to Queue to start.',
+        roam: 'They appear after a region’s Champion and move from time to time; queue one to chase it.',
+        dex: 'Only missing species can be queued; level-up evolutions hunt the lower form. Gifts, fossils and trades are listed only. Click a row for every source.',
+        shNext: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
+        shList: 'A bright star is a shiny; a dim one is shiny only while a berry is active. On the right, the Pokémon picked for that battle.',
+        shTargets: 'When a shiny is near, earlier targets go first; below you can also pick one for a single battle.',
+        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. Worth it lists shiny targets and guide picks; the medal number is the guide rank. A berry icon means it needs a capture berry; greyed, it will not be eaten for you.',
+        eggs: 'The incubator, the next egg and the next shiny egg, worked out from your save.',
+        slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
+        pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
+      },
     },
   };
 
@@ -392,19 +414,22 @@
   const gameLang = (() => { try { return localStorage.getItem('pokecatch.lang'); } catch { return null; } })();
   const defaultLang = /^zh/.test(gameLang || navigator.language) ? 'zh' : 'en';
   let lang = oneOf(store.get('lang', defaultLang), ['zh', 'en'], defaultLang);
-  let tab = oneOf(store.get('tab', 'chapter'), ['chapter', 'queue', 'dex', 'roam', 'shiny', 'eggs', 'slots'], 'chapter');
+  // Up to v4.3 roaming legendaries and eggs had tabs of their own; they live under the hunt and shiny tabs now
+  const savedTab = store.get('tab', 'chapter');
+  let tab = oneOf({ roam: 'queue', eggs: 'shiny' }[savedTab] || savedTab, ['chapter', 'queue', 'dex', 'shiny', 'slots'], 'chapter');
   let picks = new Set(idList(store.get('picks', [])));
   let queue = queueList(store.get('queue', []));
-  // Target, item and step replays are exclusive switches; a saved pair keeps the item one, then the step one
-  let itemAuto = store.get('itemAuto', false) === true;
-  let stepAuto = store.get('stepAuto', false) === true && !itemAuto;
-  let auto = store.get('auto', false) === true && !itemAuto && !stepAuto;
+  // One automatic mode at a time (the mode bar). A saved pair from before it keeps the queue, then the item, then the
+  // step switch
   let qauto = store.get('qauto', false) === true;
+  let itemAuto = store.get('itemAuto', false) === true && !qauto;
+  let stepAuto = store.get('stepAuto', false) === true && !qauto && !itemAuto;
+  let auto = store.get('auto', false) === true && !qauto && !itemAuto && !stepAuto;
   // The step a step replay restarts after, before the extra steps
   let stepAt = clampStep(store.get('stepAt', 5), 5);
   let extraMin = clampExtra(store.get('extraMin', 0), 0);
   let extraMax = clampExtra(store.get('extraMax', 2), 2);
-  let previewOpen = store.get('previewOpen', true) !== false;
+  store.del('previewOpen');   // the encounter preview is gone
   let dropsOpen = store.get('dropsOpen', true) !== false;
   // The Pokédex view lives only in this page: the national Pokédex, every status
   let dexScope = 'national', dexFilter = 'all', dexQuery = '', dexType = 'all', dexForms = false, dexPage = 0, dexOpen = null;
@@ -421,6 +446,7 @@
   let berryAuto = store.get('berryAuto', false) === true, berryQueued = null, berryRun = { n: -1, tries: 0 }, berryState = null;
   let catchQueued = null, catchRun = { n: -1, tries: 0 }, catchState = null;   // the capture berry steering eats
   let casinoView = oneOf(store.get('casinoView', 'slots'), ['slots', 'pachi'], 'slots');
+  let shinyView = savedTab === 'eggs' ? 'eggs' : oneOf(store.get('shinyView', 'wild'), ['wild', 'eggs'], 'wild');
   // Up to v2.5.2 a roaming legendary had its own lock; normQueue turns a saved one into a queue entry
   let legacyRoamLock = store.get('roamLock', null);
   const T = () => TEXT[lang];
@@ -464,7 +490,7 @@
   }
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
   const caughtHere = (id) => ownedIn(id);
-  // ---------- Berry buffs (game v0.5.212) ----------
+  // ---------- Berry buffs (game v0.5.22) ----------
   // The game keeps one buff per family in S.buffs[family] = { key, until, side }, working while `until` is ahead of its
   // clock. One eaten on the side an unfinished link leaves from (side "from") does nothing in the region the link
   // opened. A wild draw weighs a species by the rare berry when its tier is rare, and by the Pokédex berry while the
@@ -774,7 +800,7 @@
   // A run holds the targets catchable here now only by chance when all of them are such fixed encounters: the best chance
   const pickChance = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length && hit.every((s) => s.chance < 1) ? Math.max(...hit.map((s) => s.chance)) : 1; };
 
-  // ---------- Read-only encounter forecast (game v0.5.212) ----------
+  // ---------- Read-only encounter forecast (game v0.5.22) ----------
   // zonePool sorts and merges entries for display. A roll needs the original order and level ranges.
   // Never call nextWild, random, simulate, step or a save-mutating initialization method here.
   const previewInRegion = (id, ch) => (NS.FORMS?.baseOf(id) ?? id) <= (NS.STORY.regionOf(ch)?.dex?.[1] ?? 151);
@@ -943,27 +969,6 @@
     }
     return out;
   }
-  function encounterPreview() {
-    const adv = ADV();
-    if (!adv || special(adv)) return [];
-    const nodes = adv.nodes || [], rows = [], numbers = new Map(numberedAhead(adv).map((x) => [x.i, x.n]));
-    for (let i = Math.max(0, adv.node | 0); i < nodes.length; i++) {
-      const node = nodes[i];
-      if (!CATCH_TYPES.has(node.type)) continue;
-      let result;
-      const enemy = i === adv.node && adv.battle?.enemies?.[0];
-      if (enemy) result = { kind: 'known', level: enemy.level, entries: [{ id: enemy.id, p: 1 }], shiny: !!enemy.shiny };
-      else if (node.type === 'static') result = { kind: 'known', level: node.level, entries: [{ id: node.id, p: 1 }] };
-      else if (!node.event && node.roamer && roamFree(node.roamer)) result = { kind: 'known', entries: [{ id: node.roamer, p: 1 }] };
-      else {
-        const n = numbers.get(i);
-        try { result = { ...previewWild(node, adv.chapter, n), n }; }
-        catch { result = { kind: 'unknown', entries: [], n }; }
-      }
-      rows.push({ step: i + 1, ...result });
-    }
-    return rows;
-  }
 
   // Extra steps to play after the last target, picked once per run
   const runExtra = new WeakMap();
@@ -1024,7 +1029,8 @@
       for (const k of ['roamLock', 'roamFrom', 'roamReturn']) store.del(k);
       if (reg) {
         queue = [{ id, reg }, ...queue.filter((e) => !(typeof e === 'object' && e.id === id && e.reg === reg))];
-        qauto = true; store.set('qauto', true);
+        qauto = true; auto = itemAuto = stepAuto = false;
+        for (const k of ['qauto', 'auto', 'itemAuto', 'stepAuto']) store.set(k, k === 'qauto');
         saveQueue();
       }
     }
@@ -1565,13 +1571,12 @@
   const cancelQueued = () => { clearTimeout(queued); queued = null; };
 
   // ---------- Back to the chapter you were on ----------
-  // A chapter switch replays the chapter in front of it, and steering and the queue move elsewhere for their own ends.
-  // Left there, the switch would replay that chapter from then on, its run never ending for the game's ↻ loop to take
-  // you back. So the chapter they left is kept: { ch, to, runs, sw, who }, to being where you are while away. It follows
-  // their moves and the game moving on at the end of a run (adv.runs counts those, a move by hand does not). Once
-  // steering lets go and the queue is off, the move back comes first, out of a legend zone the queue went into too.
-  // Steering on its own also goes back; the queue on its own picks its chapters and keeps none. A move by hand, or a
-  // chapter switch turned on or off, drops it: the switches work where you are.
+  // A chapter mode replays the chapter in front of it, and steering moves elsewhere for its own ends. Left there, the
+  // mode would replay that chapter from then on, its run never ending for the game's ↻ loop to take you back. So the
+  // chapter steering left is kept: { ch, to, runs, sw, who }, to being where you are while away. It follows steering's
+  // moves and the game moving on at the end of a run (adv.runs counts those, a move by hand does not). Once steering
+  // lets go, the move back comes first; steering on its own also goes back. The queue picks its chapters and keeps
+  // none. A move by hand, or another mode, drops it: the modes work where you are.
   let landHome = store.get('landHome', null);
   const chapterSwitch = () => (itemAuto ? 'items' : stepAuto ? 'steps' : auto ? 'chapter' : null);
   const homeWho = () => !!landHome && Number.isInteger(landHome.ch) && landHome.who === trainerKey();
@@ -1581,14 +1586,14 @@
     landHome = h;
     if (h) store.set('landHome', h); else store.del('landHome');
   }
-  // After a move steering or the queue made from chapter `from`: to another chapter, or into a legend zone, which
-  // keeps its chapter. A chain of moves keeps the first chapter left.
+  // After a move steering made from chapter `from`: to another chapter, or into a legend zone, which keeps its chapter.
+  // A chain of moves keeps the first chapter left; a queue move drops it.
   function noteHome(from, mode) {
-    const adv = ADV(), zone = !!adv.zone, sw = chapterSwitch();
+    const adv = ADV(), zone = !!adv.zone;
     if (adv.chapter === from && !zone) return;
-    if (mode === 'queue' && !sw) { setHome(null); return; }
+    if (mode === 'queue') { setHome(null); return; }
     const ch = homeWho() && landHome.to === from ? landHome.ch : from;
-    setHome(ch === adv.chapter && !zone ? null : { ch, to: adv.chapter, runs: adv.runs | 0, sw, who: trainerKey() });
+    setHome(ch === adv.chapter && !zone ? null : { ch, to: adv.chapter, runs: adv.runs | 0, sw: chapterSwitch(), who: trainerKey() });
   }
   function normHome() {
     const h = landHome, adv = ADV();
@@ -1740,7 +1745,7 @@
     });
   }
 
-  // ---------- Wild shinies (game v0.5.212) ----------
+  // ---------- Wild shinies (game v0.5.22) ----------
   // A wild battle of a chapter run takes the save's next number (S.wildN) as it starts; a free roamer, an event and a
   // legend zone take none. The number fixes the battle: fixedRoll('wild', n) under the region's shiny rate (doubled once
   // that region's Pokédex is complete) times the shiny berry makes it shiny, fixedRoll('wildsp', n, …) draws the species
@@ -2300,7 +2305,7 @@
   // docs/.vitepress/data/marginal-axis.json at 7c6b083, in the order its shiny page ranks them), as national number and
   // combined score, best first. Its page lists at most the first SHINY_GUIDE_TOP.
   const SHINY_GUIDE = '289:100 445:87 589:69 609:68 530:65 464:64 409:64 635:62 526:60 373:60 248:59 598:58 103:55 475:54 637:53 214:52 473:52 534:52 628:51 376:51 623:49 130:48 31:46 471:44 68:44 80:44 212:43 561:43 462:42 149:41 59:41 465:40 45:38 620:36 348:36 169:35 389:35 286:34 62:34 503:34 321:34 579:34 134:34 606:33 297:33 196:32 539:32 282:32 521:31 625:29 549:29 518:29 369:28 567:27 442:27 395:26 3:26 461:26 448:25 626:25 47903:25 556:24 6:24 430:24 476:23 365:23 332:23 106:23 450:23 500:23 42301:22 435:22 398:22 470:22 181:22 76:21 423:21 272:21 142:21 555:20 584:20 192:20 85:20 18:20 560:20 65:20 359:20 254:19 210:19 407:19 553:19 354:19 227:19 185:19 477:19 136:19 615:19 131:18 257:18 47904:18 614:17 47905:17 368:17 124:17 565:17 208:17 334:16 537:16 139:16 630:16 135:16 472:16 601:16 49:16 260:16 230:16 632:16 545:16 107:15 89:15 143:15 631:15 581:15 279:15 612:15 26:15 122:15 460:15 469:15 154:15 302:15 468:15 306:14 336:14 199:14 182:14 127:14 160:14 275:14 232:14 358:14 538:14 467:14 101:14 203:14 319:14 337:14 219:14 416:14 91:14 323:14 454:14 9:14 36:14 229:14 303:14 593:13 514:13 22:13 621:13 310:13 591:13 28:13 452:13 330:13 455:13 497:13 604:13 437:13 340:13 224:13 189:13 73:13 178:13 171:13 576:13 226:12 618:12 99:12 405:12 528:12 350:12 508:12 392:12 478:12 141:12 78:12 338:12 466:12 411:12 24:12 291:12 419:12 569:12 51:11 47:11 523:11 342:11 237:11 47901:11 550:11 357:11 413:11 284:11 510:11 474:11 34:11 558:11 205:10 571:10 87:10 563:10 55:10 41302:10 157:10 38:10 344:10 457:10 71:10 97:10 197:10 57:10 110:10 225:10 168:10 596:10 326:10 362:10 335:10 164:10 12:10 421:10 128:10 217:10 211:9 587:9 346:9 47902:9 241:9 542:9 233:9 512:9 352:9 35101:9 115:9 324:9 195:9 586:9 58601:9 58602:9 58603:9 400:8 20:8 479:8 262:8 83:8 121:8 367:8 234:8 94:8 402:8 40:8 132:8 295:8 441:8 414:8 573:7 184:7 428:7 463:7 429:7 35102:7 312:7 426:7 314:7 267:7 617:7 202:6 15:6 516:6 301:6 105:6 313:6 547:6 162:6 308:6 119:6 277:6 186:6 269:5 317:5 206:5 137:5 424:5 417:4 505:4 222:4 53:4 35103:4 351:4 292:4 370:4 594:3 327:3 531:3 264:3 311:3 213:3 432:2 242:2 41301:1 166:1 235:1';
-  const SHINY_GUIDE_TOP = 100, SHINY_REC = 10;   // the guide's longest list; rows a page
+  const SHINY_GUIDE_TOP = 100, SHINY_REC = 5;   // the guide's longest list; rows a page
   // Species met on a route in an opened region, the only places steering lands a shiny; kept a minute
   let routeWildCache = { key: '', ids: new Set() };
   function routeWild() {
@@ -2360,7 +2365,7 @@
     return shinyRecCache.list.filter((r) => !shinyHeld(r.target));
   }
 
-  // ---------- Game Corner slots (game v0.5.212) ----------
+  // ---------- Game Corner slots (game v0.5.22) ----------
   // A spin's three stops come from fixedRoll('slot', `${bet}x${tier}:${count}`, reel): one count per bet multiplier,
   // shared by every Game Corner and moved on only by a spin at that bet. The game always plays tier 3, all five lines:
   // its tier starts at 3 and the only call that sets it passes the current one. A reel shows its stop and the two
@@ -2420,7 +2425,7 @@
     return out;
   }
 
-  // ---------- Game Corner pachinko (game v0.5.212) ----------
+  // ---------- Game Corner pachinko (game v0.5.22) ----------
   // The hole in the middle sometimes keeps a ball and gives an item: fixedRoll('mys', balls it kept so far) on the game's
   // weighted table; a stone takes fixedRoll('mys', n, 1) among the shop's stones, and an EXP candy steps down to the
   // largest one the shop sells. Every kept ball counts, however it got there. Which ball the hole keeps is the physics
@@ -2474,7 +2479,7 @@
     return { ...pachiScan, shots };
   }
 
-  // ---------- Drop stats (game v0.5.212) ----------
+  // ---------- Drop stats (game v0.5.22) ----------
   // What the game's own counters gained since this chapter started here, or since a reset: battles, catches, eggs
   // hatched, prize money (Game.earn), coins, and every item into the bag, bought ones too. EXP has no counter: each
   // team member's level and progress is read every tick, with xpForNext for the levels in between, so EXP lost at the
@@ -2537,7 +2542,7 @@
   }
   const resetDrops = () => { drops = null; trackDrops(); };
 
-  // ---------- Eggs (game v0.5.212) ----------
+  // ---------- Eggs (game v0.5.22) ----------
   // Read-only daycare forecast (was Egg Stargazing). Egg #k is shiny when fixedRoll('egg', k) < rate;
   // fixedRoll('egg', k, 1) picks the laying parent. Tables are the game's PENSION config.
   const EGG_DITTO = 132;
@@ -2546,7 +2551,7 @@
   const EGG_PARENT_OLD = 0.1;   // eggs laid by older game versions
   const EGG_BERRY = 2;          // Ditto ate a Belue Berry: rate x2
   const EGG_NO_EGG = new Set([137, 233, 474, 442, 479, 47901, 47902, 47903, 47904, 47905, 556]);
-  // v0.5.212 QUEST_EGG exceptions, keyed by the HABITATS quest recorded in adv.gifts.
+  // v0.5.22 QUEST_EGG exceptions, keyed by the HABITATS quest recorded in adv.gifts.
   const EGG_QUEST_EGG = { 442: 'spiritomb', 479: 'rotom-tv', 47901: 'rotom-heat', 47902: 'rotom-wash', 47903: 'rotom-frost', 47904: 'rotom-fan', 47905: 'rotom-mow' };
   const EGG_LAYS = { 490: 489, 489: 489 };
   const EGG_FORM_EGG = { 41201: 41201, 41202: 41202, 41301: 41201, 41302: 41202, 47901: 47901, 47902: 47902, 47903: 47903, 47904: 47904, 47905: 47905, 58501: 58501, 58502: 58502, 58503: 58503, 58601: 58501, 58602: 58502, 58603: 58503 };
@@ -2646,7 +2651,7 @@
     if (eggCheckLog) return eggCheckLog;
     try { eggCheckLog = JSON.parse(localStorage.getItem(EGG_CHECK_KEY) || 'null'); } catch {}
     if (!eggCheckLog || eggCheckLog.v !== 1 || typeof eggCheckLog.by !== 'object' || !eggCheckLog.by) eggCheckLog = { v: 1, by: {} };
-    // Rows are shown in the panel: drop anything another script could have written malformed
+    // Drop anything another script could have written malformed
     for (const [who, rows] of Object.entries(eggCheckLog.by)) {
       if (!rows || typeof rows !== 'object') { delete eggCheckLog.by[who]; continue; }
       for (const [uid, r] of Object.entries(rows)) if (!eggValidRow(r)) delete rows[uid];
@@ -2657,14 +2662,14 @@
   const eggHatchedMons = (s) => [...new Map([...eggArr(s.mons), ...eggArr(s.pension?.mons).map((x) => x && x.mon),
     ...eggArr(s.under?.slots).flatMap((x) => eggArr(x && x.mons)), s.tradeOut?.mon, ...eggArr(s.mktOut).map((x) => x && x.mon)]
     .filter((m) => m && typeof m === 'object' && Number.isInteger(m.ek) && !m.ot).map((m) => [m.uid ?? m, m])).values()];
+  // Logs this trainer's new hatches the server decided, and returns how many of all its logged ones the formula got wrong
   function eggCheckSamples(st) {
     const log = eggLoadCheck();
     const mine = log.by[st.me] || (log.by[st.me] = {});
-    let added = 0, local = 0, localOk = 0;
+    let added = 0;
     for (const m of eggHatchedMons(st.save)) {
+      if (!Number.isInteger(m.es) || typeof m.uid !== 'string' || mine[m.uid]) continue;
       const pred = st.roll(m.ek) < eggRateOf(m.esp, m.ebx);
-      if (!Number.isInteger(m.es)) { local++; if (pred === !!m.shiny) localOk++; continue; }
-      if (typeof m.uid !== 'string' || mine[m.uid]) continue;
       mine[m.uid] = { k: m.ek, id: m.id, g: m.es, p: pred ? 1 : 0, s: m.shiny ? 1 : 0, at: Date.now() };
       added++;
     }
@@ -2679,11 +2684,7 @@
       }
       try { localStorage.setItem(EGG_CHECK_KEY, JSON.stringify(log)); } catch {}
     }
-    const list = Object.values(mine);
-    return {
-      n: list.length, diff: list.filter((r) => r.p !== r.s).sort((a, b) => a.at - b.at),
-      predShiny: list.filter((r) => r.p).length, shiny: list.filter((r) => r.s).length, local, localOk,
-    };
+    return Object.values(mine).filter((r) => r.p !== r.s).length;
   }
 
   // Plain data for the Eggs tab; null without a save. Shiny fields: true/false, or null when unknown
@@ -2691,8 +2692,7 @@
   function eggView() {
     const st = eggRead();
     if (!st) return null;
-    const chk = eggCheckSamples(st);
-    const predOff = st.server && chk.diff.length > 0;
+    const predOff = st.server && eggCheckSamples(st) > 0;
     const now = gameNow();
     const view = {
       linked: st.server, predOff, next: st.next, charges: eggCount(st.charges) ?? 0,
@@ -2707,10 +2707,6 @@
         };
       }),
       nextEgg: null, nextShiny: null, upcoming: [],
-      record: {
-        n: chk.n, matches: chk.n - chk.diff.length, predShiny: chk.predShiny, shiny: chk.shiny, local: chk.local, localOk: chk.localOk,
-        mismatches: chk.diff.map((r) => ({ k: r.k, id: eggIsId(r.id) ? r.id : null, p: !!r.p, s: !!r.s, at: r.at })),
-      },
     };
     const p0 = eggParentAt(st, st.next);
     if (!p0) return view;
@@ -3007,10 +3003,11 @@
     spriteJobs.set(src, job);
     return job;
   }
+  // Fit the trimmed sprite to its box; a pixel icon (data-px) only grows by whole steps, so its pixels stay square
   function paint(img, s) {
     if (!s) { img.style.visibility = 'hidden'; return; }
-    const bw = +img.dataset.w || 30, bh = +img.dataset.h || 26;
-    const k = Math.min(bw / s.w, bh / s.h);
+    const bw = +img.dataset.w || 30, bh = +img.dataset.h || 26, fit = Math.min(bw / s.w, bh / s.h);
+    const k = img.dataset.px && fit >= 1 ? Math.floor(fit) : fit;
     img.src = s.url;
     img.style.width = Math.round(s.w * k) + 'px';
     img.style.height = Math.round(s.h * k) + 'px';
@@ -3025,195 +3022,349 @@
   const spr = (id, w = 30, h = 26, shiny = false) => (Number.isInteger(+id) && +id > 0 ? `<img data-spr="assets/pokemon/${shiny ? 'shiny/' : ''}${+id}.png" data-w="${w}" data-h="${h}" alt="">` : '');
 
   // ---------- UI ----------
-  const ICON = { ball: 'assets/items/poke-ball.png' };
-  // Tab icons: 24-unit line drawings in the text colour
-  const TAB_ICON = {
-    chapter: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>',
-    queue: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="17.5" r="1.1"/>',
-    dex: '<rect x="4.5" y="3" width="15" height="18" rx="2.5"/><circle cx="9.5" cy="8.5" r="2.2"/><path d="M8.5 14h7M8.5 17h4.5"/>',
-    roam: '<circle cx="12" cy="12" r="8.5"/><path d="m15.6 8.4-2.3 4.9-4.9 2.3 2.3-4.9z"/>',
-    shiny: '<path d="M11 3.5 12.9 9l5.6 1.9-5.6 1.9L11 18.4l-1.9-5.6-5.6-1.9L9.1 9z"/><path d="M18.5 15.5 19.2 17.3l1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
-    eggs: '<path d="M12 3.2c-3.5 0-6.4 5.1-6.4 9.5a6.4 6.4 0 0 0 12.8 0c0-4.4-2.9-9.5-6.4-9.5z"/><path d="m8.6 13.6 1.7-1.4 1.7 1.4 1.7-1.4 1.7 1.4"/>',
-    slots: '<rect x="3" y="5" width="18" height="14" rx="2.8"/><path d="M9 5v14M15 5v14"/><path d="M10.6 10.2h2.8l-1.9 4.3"/>',
+  // Pixel icons in the style of the game's item sprites: the game's own where it has one (GAME_PX), drawn ones for the
+  // rest and for the tabs, which need one size and weight
+  const PX = {
+    emblem: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAADpKjMlERXy7+uxFRuTlaD8oqafDxr7bW+FFB37Bwqwsr3R09zBHCmCfoonFhcEd9PuAAAAAXRSTlMAQObYZgAAAT5JREFUeNqF0TFLHGEQxvHfvu5pcznFwirg5poUSbGgYGNhoaRJcY19KgOp8hGsAiEhhIC1foRFbESwSWGjIFhYKMcbSBfIGTkJsmbPYu/OkCZTDX/mmXmYh38qAW3QhQDT/dVer9drQ4oQjn53ObnOYi0J0wvw56wZ6wkLVUQjvxxKqm9lRHg2XjpZX3wVaxDaNaadkZJdHfdX0FweBBJhvpoYXCGZGfxqxZSbDvbje9xuSzxZKwutD15kSH6G0CgLLjgEWVBA3uioXQShoLW5ulbGIapgnXVDUKL6/nJvccfYuv5Mf6W5+RfwnN26SzXh+uzRLOSXqc4xbnKPC15XkvrBE0tv351CN/G0g6lzXz6j/JSygTD3Zm4DW6MrVS6OjNmBk69wR3CRwY8DUEj5eDcO9raSjIL1EO9/6h5jeVqLUtesGQAAAABJRU5ErkJggg==',
+    dex: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAAC3HSscEhv8sLviMTh4EBwFV7Z1dIDe3ev6VVsvIS0wm/f8foT37T3Gw9EVIE+J5RfrAAAAAXRSTlMAQObYZgAAATtJREFUeNplkLFKA0EURc+8nSwxVUCxECLrRrQNCIIgiOQHUohgqiVCCgu1TGd+wF5SBQULxeAnpNYsBItUEkasxCKxUVnJxmKzYaOvmeHMmzP3DfwpBYhDfwa6nY6b7FjJQ7oHQB80kg+NODcA7BkUUtzKVMoA48+DYwR37tRaMAAqU3cQMBnaeABqDAJYhXt7M35FA++3F2sPVIGvMxSry3fZ10p03LONgOwMKpAF+AEhfFncBzWcOiRbhcY4IfWOConBJFps3/fijvAcKAdcR8Bi/uQD24cR8GYPoysBh16UHh0pPL1tBwlp2Cf+RT3BzwHNyTZ11SVwQiNxjm8PuISlmWCBm2tCfeqABpD2AYWbHtQntLbbQmOtt2vk2mwM0YAiVQKeSrQK8GgQRt3p6CMDCsSJQWj4X7+2pVNkH5tR/AAAAABJRU5ErkJggg==',
+    map: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAAClYTSUzlUkFBPxtX1Cne42eTjem1bPLij96sFdNh702Kd0oYu1bD+wikmKTiaQA1QJAAAAAXRSTlMAQObYZgAAATxJREFUeNqdkb9LAnEYhx+/38sUCyJBQUVC2sI4+EYQFFxDQw2NBUFwEPgXBA4urW1W0BAEB0Hg0NAYGVxrcHXQEBn9AAevtUhM7rDhILSxz/a+vB94eR74T6QamGB+6cPrX8jkI17/jSonByv5hXzHA1Qm05Iv15Lca7qZ9lAlpVreSEOSG744vBuf2PIvJ4veU08jkLAG3wfF3fJi4lwDYqOOb6Oc0v7qLQJ4s9CQAWNkQQOMKXxZdFnJ7sVdIQ3At3FJGFBFABVsNuELaCNg1q9jWieEfYHbhqiFqWvLAAKADQ2AHUDgWFHTMmDbgDgICjFSdh0dCICIrFytVykDztBcrelGZCN1Cl2LqFl4rzVdQeHsiO6x49xYHTckBkoPYT83dCL99KaFM+jj4f6PoN5n+P5vZoJ/mf4BRZhdIj6IetQAAAAASUVORK5CYII=',
+    ball: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAAD8mZkvMDTvJyrx8fOWDBsWERS3ucRCQUglJCpcJi3JyM79/P0gICb3LCyeDhm0gt/qAAAAAXRSTlMAQObYZgAAASlJREFUeNqF0TFLXFEQBeBv7z6ucU3jP5BtAqkeCJayotv7C5LX5KXdLpAmlpbWVrcRW3+CWLsgpDakTFLc3WazsoIvxXtrIAScZpiZMzPncPgnem2qcQ4KiNUprBICVC0srtfih5xzznmvG6jz9nbOOee6A+Tb27bRVBTPFyyOX7+hEF89Gd8zxtkqBZS6GoLqZDFkATZjS2w9v+6Y3q/hftOLP/7u31S2AouxOsGwQnBxbHA06GT1BLGSPk5Sq/1QYOPz0nIg7JiOKGjmTh8MKT6hWE13sXF9BKYpcMWX+Qg8UfB4OZqExxnNHD3x3ffNM8sJ/bL5lQpYjsMOys6GuN8S3+VnElgNQZ9Z6mxoX2ienau/0S+9f9sC+Xow65dmN3f/8/bl+APun1vgbFcezgAAAABJRU5ErkJggg==',
+    shiny: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAAD97EM4Fwb9xwH8fQH8+8GDcSP9ogE0Fgb97pHBWQP98HBJLAjDrTMzFQf82CpHUU8OAAAAAXRSTlMAQObYZgAAASRJREFUeNp9kT1Lw1AUhp97zXARCYm/4BKcdEyHTFJRoZvVKdDF0clZEOGCVld/gThYcZDOCg7q6OQitOBwh3QSKgSFIKU4pJHEimd7D+fj/YA/yrUlMAOIufvqxGC5BOTvfQmy/jk54gISdVgjzjsvgMN+F0a7AFxbDahktdawygBvFiTZIl6k211o72xZHEhXngwfHsN1RFy8VXwx33T8qxwZlB9a3JPhjxZ3MzSQ2Jxpqtmb5RwudcFXDVphBAoQAOrg+S6glZqJONU/Bei4FnDA7S2tjSTQwWoE6rYJBIDP+ExLsofHIAhA+CR1jQDU6/Y7+CSxyY9mC3UPgRMXX8jG4BEZCh6QbPjOTdnkC4gqrh9PhXfUqOaSTgfV+y/wSn0DukRLBPDRozsAAAAASUVORK5CYII=',
+    slots: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAACUDBb8894hDAv70D7clAvIJzJXUFfgzbPzZGj97Hx7AhC6DhS2GCfzwDH931jlcNIxAAAAAXRSTlMAQObYZgAAAVxJREFUeNplkb9LAnEYhx+/3ytJQqygwaDEXTg8p7AQojYxCJ2vBv+ApqbmpvYa4mhscq9AaqlBuqkh0MSKq4hOSi9B7my4O4r68MILz/uDz8sLfxQBQAPX/AFSrcJhQCSQtScsq3hjASBAjhSgoashUHsFpfXCrQxG5G7UazYeo4mk+wxIsuwfX8UHPfE2tOQIgfSKl1LVPhvSkKqKINo02/TdeNss4GgoALjwkZKomovC19z78ADK9EvdmktE3u2EZ+xtSNeMyE27HYDkQ/QaAfe2XbK7JbsbOgUMMII2AbETww9mfODofujGVjiig44BRt4HT2DAGiTqIIgxBRVIgNcABcar1NaHYwxpAgqDybPT7RplVl8BInIxdICTAYTrtdLznfRyJ91q+8ZEqqI7lYJTESn/L0tHwXFiNgNArjTy5a0AKIwupoOlCz4wc/k6gJI/Dwqa9jv90zfcw36p5q0TswAAAABJRU5ErkJggg==',
+    morning: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAAsEBP9gUD2XnT8z8P81hz8exT2XUAqDxIrEBMAAAAAAAAAAAAAAAAAAAAAAAAWqX1RAAAAAXRSTlMAQObYZgAAAHJJREFUeNplwaENwkAAAMBrS5MnmCIQnQOLYwIcs6DeNGkdgpB0BaZgBEZAIHB9haAkxeC446dAt7mS4wN5IBJkzRjLUbOQ7RF2WIW2LSs4bdeRwvyV3B9yh2lK72jGkKjkYUgMT7pl3fd9fczON3Dx5wu9DB2tTZwkLwAAAABJRU5ErkJggg==',
+    day: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAA4EgD5iAH97in79+f8ygH97Wj1ewH8owH8uwEAAAAAAAAAAAAAAAAAAAAAAACtiUesAAAAAXRSTlMAQObYZgAAAHhJREFUeNo9w7EJAkEQQNE/Mxxs5qwaeCDYwp0VWI2Y2oEYC7ZiDVZgGYLCLiYOJmsiPngA2QH9RWWkISOGdIg/QpDZerI8o7BZcQHN82llm1310IAjlq4LLJ3Q8rzZ8ClV4TU0QOgD0ruq7Iq2+x5wescxgo4I/r7EyhyVPHIZfQAAAABJRU5ErkJggg==',
+    night: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAD96aYiHBL95x3bu3D6+Or4vwL9+rokHRP13yUAAAAAAAAAAAAAAAAAAAAAAADjmsodAAAAAXRSTlMAQObYZgAAAGtJREFUeNptzbsJwlAYgNHjT8BHd0VLwVdwCZtsoCvoIjddxhBcQ8QtbEQySFAL23zNKT96apq/5TFliHlaQ3z3w7cxVimzW4rCRRymokN9K7I6ZXE+iauHz+ZOVLMsGNgunqOW8Kombd/ZD+YrE0/nVa/HAAAAAElFTkSuQmCC',
+    indoor: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAADFIzX858AkFBb8nKHbvY5zOCGo2fakVjPsOEoAAAAAAAAAAAAAAAAAAAAAAAAMNqNdAAAAAXRSTlMAQObYZgAAAHZJREFUeNo9wbEKAXEcAOCv3/+ymAxnvtSt/HWyK6vyCMpTeQjewWqQzqzuBcSsTjbfBykjMN+nLEjld/aGxWE0zkIqP1VPWG7b+kuRdpfXveoEbbmp5RTlYDg4jxV9+8TkGHrrlZvABEKikgWNriFcpyfNw98Pf+oZ7Hl0EEoAAAAASUVORK5CYII=',
+    rain: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAABopOsIGjMpVJhJesLy+v2i1fw2mfshc9B3wPwAAAAAAAAAAAAAAAAAAAAAAACmxhxuAAAAAXRSTlMAQObYZgAAAHRJREFUeNo9xTEKwkAURdE7749gpcEq5WcU0gpxCS4guBRXmsp6ekGHgBAIjFbxNAcgJUCgy9tBcFyYwEj24FxmcX1iYyBqoYfRLWRroX3F2n/LvpCN3DCXTwGQsyZHnAZ5d0OEw2aoDSDv7nIiNW93NfP3A9StHkfdRR5IAAAAAElFTkSuQmCC',
+    storm: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAAxPWj97AIODRx7i7dGVYX6twImLlWgrNT9+okAAAAAAAAAAAAAAAAAAAAAAAA2eUeLAAAAAXRSTlMAQObYZgAAAHpJREFUeNpNzEEKAQEYQOFv5tc0G4W9FGUtk6SsXMDC1sLKTVzACaycYy6gxhEslAMoErGYjbd5i1cPokAQu2d2E0yv+fkhNem23ulKxMy7XHzyJDrzEr2G9WHrdZQowAmxHwKz/qYeZi7LSoP2917VbTyqbQAp0fTPD8hvFrQqeb5+AAAAAElFTkSuQmCC',
+    sun: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAD8dwE5EwT93SfcBA798Lj8uAH7UgG+FANVHAMAAAAAAAAAAAAAAAAAAAAAAAD2YpvMAAAAAXRSTlMAQObYZgAAAHpJREFUeNplzS0KAlEUR/Ez//cW4Es2uSqYVIZJZjflCqyuxRW4A42C4MAFi8kPBMvAxSBYPOnXDoAMEMAX2dQwQsRzTBmQqBb36+v9ELFscjgVwzy/THsbaRJeb2WKlgQHT9zWdKcjoH4pK8gwS/XeXHD2bmfwN/31AfIkHr2Co4BHAAAAAElFTkSuQmCC',
+    sand: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAABBIA3suHCNVjDKjUT83KnwvXb89NOfaDbmrWQAAAAAAAAAAAAAAAAAAAAAAAA2S5RrAAAAAXRSTlMAQObYZgAAAHxJREFUeNpNxTEOAVEQgOF/3ttCOZvNRiXZpd3EGXABdDpX0jmOAyg0Si+iUjGvso2MQiS+5hMQxY0Iw/n0Th+ptxya3gJiqckTLWSZnheriFL62XgNAv7I6xYLDqtTq0SuozTObgXe3Y7xDbBQ2StAJZsZANS77/xG+fcB7AYk4P/EakAAAAAASUVORK5CYII=',
+    snow: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAABLrPgLFjaY2/zp+/wpXZZGn7tiuPyJ1vxNh68AAAAAAAAAAAAAAAAAAAAAAACjrWIKAAAAAXRSTlMAQObYZgAAAIJJREFUeNpNzTEOwVAcx/Gv37/0GYr3JiNd7I4gZnEKF3CJjuJE3SwSq602MbWRaELCM1h8LvAxIB82ICBfAwKLBhjCV7eIafF+tWF6FXVAowsi0cSvwGL37OMhbYy5XG8zKxPds8ez3SNiRdxtsU7qlsfsVINcUQgAjcPv+vQH/PkCc3wgMAVXowkAAAAASUVORK5CYII=',
+    ash: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAABhYGsdDg9XLCjpsYaFhI+FSTs4Ghi+vcacWUoAAAAAAAAAAAAAAAAAAAAAAACYUIPlAAAAAXRSTlMAQObYZgAAAGdJREFUeNo9xrENgkAUANDHP02oVHSB84LuYKLDGFqHcSRGoLNzBmqjaEHiq16Csh4llM5DEN3wzRKtd1+PODRNAbHfIpis5sQi5rht5pT6mqk47qbTXYjLSxBazsssfAZ6KpHx9PcDdt8R6wo7IsMAAAAASUVORK5CYII=',
+    fog: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAADAwcgtLS2WmKTs7PR9f41gYma8vst7fYqQk6AAAAAAAAAAAAAAAAAAAAAAAAAYANmyAAAAAXRSTlMAQObYZgAAAFlJREFUeNpjYCAMGJmcjH+ve8DAwJIqsIfJ6AEDAyODEgPDvwcMDCyKSswGDH8OvGUWZvh27x6r8xlGBgYmBQaGewyMDAzqAQx72J4zMjAwqXOxvrpHhFUMAJHYE25yoXIvAAAAAElFTkSuQmCC',
+    blizzard: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAB3ja8dIi/1+v1TY4PA3vsvNktugaTO4/lNXHoAAAAAAAAAAAAAAAAAAAAAAABazFVnAAAAAXRSTlMAQObYZgAAAIFJREFUeNpFwT0KwkAURtH7vhmiAWHSphuDBCsJgqWrEAuxcQluwzW5CTcg1gqiY+EPFmPpOQ7QMNzxQHvOIBivEAhtYLbF0+4oui+ihvW+F72cmySrMUbxVFSXuaFoAbs6cqo+5S2LZgGAkwaPQPly+Sl791OQlt3RLB9QE9GUvx9aLBvxGLcX9gAAAABJRU5ErkJggg==',
+    breeze: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAABStjoNKQ/m+q4tayeA0jy42fchVB8rhD+Ouu0AAAAAAAAAAAAAAAAAAAAAAACnP1stAAAAAXRSTlMAQObYZgAAAFdJREFUeNp9xbENggAUBcDjEbUmdFQ/JCa2rMIEjMAYlE7gJGxg3MER3EALa73m+KXy/axBptE9mEa7kHgT2sqreWZRhscqR9Kfbrgeum6DzJetIKX89QH4pwq3t+KmKgAAAABJRU5ErkJggg==',
+    gale: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAD9/f00OUy83vx5qupjh7fd7PyAsO632/sxNkgAAAAAAAAAAAAAAAAAAAAAAAAmoM5zAAAAAXRSTlMAQObYZgAAAH1JREFUeNplwTEKwjAYgNEvfwI2UpCI2LqoOYVn8QS6GQqCTq7d6tjDeBq3dmkUoSKILm6+Bz8aQPwoCsDiNkYDglcDDajh+/URoArXPQpkuksfFvDl0a4RpO+y5QpjT92smNwxuCS4grMCm2/qw9NQR9omJsI2vcx7F/jzBfi1G53a6VSDAAAAAElFTkSuQmCC',
+    time: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAADmjgUnFQ+s1PV2TCXAaAdeOyH4+/yzfDjkzWwAAAAAAAAAAAAAAAAAAAAAAAAYuGWtAAAAAXRSTlMAQObYZgAAAG5JREFUeNo9zTEOAUEUANA3f6dUyNYiSETrCHsZTuUkonEKKjs6layGZi0V7wIvscBFFpuWfckcGz2ZyUFQ+Tya8/Okor4N15egTMuUijRat53McH8XghinGcGSmqDfFiTmXX7fZbFq9LuSfvvfFw3pIOOV7CO2AAAAAElFTkSuQmCC',
+    battle: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAD9/f0ZFyK5wda3fkhDR1bhuUpPJR387aZmanoAAAAAAAAAAAAAAAAAAAAAAAD85+kDAAAAAXRSTlMAQObYZgAAAINJREFUeNo1zjEOwVAcx/Fvf68iBpV0MuljNPQKHMEF3MEZnM1sMEv7WolNNS8Sg6R/C58TfODHafkEVjOX2LxHyVj4CIVHQzSvaCHlvrYk35/FuyfaAUFtvgMBrYAUinzxAcextWYyfYhT39VsEWEThtcVp/KSxbLNNCqrMFS33X/BFz0ILFEiWs1YAAAAAElFTkSuQmCC',
+    xp: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAAppfwBG1RP0fsFX+b9/fyr9fwMbPNe2fwbmfsAAAAAAAAAAAAAAAAAAAAAAABBa/+AAAAAAXRSTlMAQObYZgAAAHRJREFUeNpjYEACTDBCXgHCYAoPgIq8E4IwVD+wMjAwMCsJBjJzGb3kZ/r/5aEC+7H3DCyPhXhXMzAwP2D6o32BgeGfDgMDA4uwsfEUBgZGBiZDtl//zzEwM2hwc/L/YfnAxMAQfe92AgMDAwOTAgODEpITAM1aGD4GilzZAAAAAElFTkSuQmCC',
+    money: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAAAwEQD8wQHSbAH986bzoQKUSAD81yz953fyjAEAAAAAAAAAAAAAAAAAAAAAAAAfpXe4AAAAAXRSTlMAQObYZgAAAIdJREFUeNo9wT0OAVEYhtHnvYOIau6EmIb4qzXqCYUF3EQswApswVJsRENhEzImOoVkohIyH51zALwHIpTMUng5fGJFY4PD9Qs+QhoC1O+OABBwHAOsL0R6d9J0Oj5I4ZxZfqscp/lo8txRY6DcYkNa9fY0Ww/RXla2sK1QN7P8WgoU8y35+wGZwyMdKASjiQAAAABJRU5ErkJggg==',
+    bag: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAMFBMVEUAAACrXz4mDQl7Qiz72bVCHhPlox7AfU1oNy2bUzcAAAAAAAAAAAAAAAAAAAAAAADNITqPAAAAAXRSTlMAQObYZgAAAINJREFUeNo9wTEOAUEAhtFv/t3YUVnbKDSTiQMQrTOII6jUjuAIbuAYStkDSJQ66wQzopHJZOm8B+A9UICo6kgJDgyIoQ8hOsT0CvsG8QZOG4xGYG11F9hDqnGFOTJb3XI2+MXjtT5/So2b71MJsWsn236AYDmH1ImQL7HtMXig7/j7AemNIbcnuCJTAAAAAElFTkSuQmCC',
   };
-  const TABS = [['chapter', 'tabChapter'], ['queue', 'tabQueue'], ['dex', 'tabDex'], ['roam', 'tabRoam'], ['shiny', 'tabShiny'], ['eggs', 'tabEgg'], ['slots', 'tabSlots']];
+  const GAME_PX = { egg: 'assets/items/mystery-egg.png', spark: 'assets/ui/sparkle.svg' };
+  // The game's icons for a step's kind: its timeline's grass and Pokémon Center, and its icon set's other kinds
+  const STEP_PX = { wild: 'assets/ui/tallgrass-icon.png', heal: 'assets/ui/pokecenter.png', item: 'assets/ui/calcium.png', static: 'assets/ui/shiny-charm.png', berry: 'assets/ui/berry-leppa.png', gift: 'assets/items/premier-ball.png' };
+  const TABS = [['chapter', 'tabChapter', PX.map], ['queue', 'tabHunt', PX.ball], ['dex', 'tabDex', PX.dex], ['shiny', 'tabShiny', PX.shiny], ['slots', 'tabSlots', PX.slots]];
+  // Control glyphs: 24-unit line drawings in the text colour
+  const SVG = {
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.4a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 3.9"/><path d="M12 17.3v.1"/>',
+    grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    left: '<path d="m15 18-6-6 6-6"/>',
+    right: '<path d="m9 18 6-6-6-6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4.5V9H9"/>',
+    open: '<path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    ball: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h5.6M14.9 12h5.6"/><circle cx="12" cy="12" r="2.9"/>',
+    medal: '<circle cx="12" cy="9" r="5.5"/><path d="M8.6 13.4 7 21l5-2.6 5 2.6-1.6-7.6"/>',
+  };
+  const ico = (k) => `<svg class="cc-ico" viewBox="0 0 24 24" aria-hidden="true">${SVG[k]}</svg>`;
+  // A pixel icon trimmed to its art and grown by whole steps into a box (see paint)
+  const pxi = (src, box, cls = '', title = '') => `<img class="cc-px${cls ? ' ' + cls : ''}" data-spr="${esc(src)}" data-w="${box}" data-h="${box}" data-px="1" alt=""${title ? ` title="${esc(title)}"` : ''}>`;
+  const spark = (dim = false) => `<img class="cc-spark${dim ? ' cc-dim' : ''}" src="${GAME_PX.spark}" alt="">`;
+  // Daytime and weather by the game's keys; a key without an icon keeps the game's own symbol
+  const condIcon = (k, name, glyph) => (PX[k] ? pxi(PX[k], 16, '', name) : `<span class="cc-glyph" title="${esc(name)}">${esc(glyph || '')}</span>`);
+  const condIcons = (keys) => [...keys].map((k) => { const c = cond(k); return condIcon(k, c.name, c.icon); }).join('');
+  // A (?) button: its text is the language's help entry, or one passed in that depends on the state
+  const helpBtn = (k, text = '') => `<button class="cc-help" type="button" data-help="${k}"${text ? ` data-text="${esc(text)}"` : ''} aria-label="?">${ico('help')}</button>`;
   // The game's own breakpoint: below it, its menu becomes a bar along the bottom
   const PHONE = '(max-width: 640px)';
   const CSS = `
 #cc-btn{position:fixed;right:76px;bottom:18px;z-index:99998;width:48px;height:48px;padding:0;border-radius:14px;border:1px solid #2c3450;background:linear-gradient(180deg,#1d2335,#131826);cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none;user-select:none}
 #cc-btn:hover{border-color:#f6c445}
 #cc-btn:focus-visible{outline:2px solid #f6c445;outline-offset:2px}
-#cc-btn>img{width:30px;height:30px;image-rendering:pixelated}
+#cc-btn>img{width:32px;height:32px;image-rendering:pixelated}
 #cc-btn.cc-on::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:#56d27a;border:2px solid #0f1320;box-shadow:0 0 8px rgba(86,210,122,.6)}
-#cc-panel{--bg:#0f1320;--head:#131827;--card:#171c2b;--card2:#1f2538;--line:#262d44;--line2:#353e5d;--text:#eef1f8;--soft:#c6cce0;--dim:#97a1b9;--faint:#5f6987;--acc:#f6c445;--ink:#1a1405;--good:#56d27a;--shiny:#ffb648;--bad:#ff7b7b;position:fixed;right:76px;bottom:76px;z-index:99999;width:356px;height:520px;max-height:calc(100vh - 96px);overflow:hidden;display:none;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.55);font:13px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left}
+#cc-panel{--bg:#0e121c;--head:#121726;--card:#161b29;--card2:#1e2436;--line:#262d44;--line2:#363f5f;--text:#eef1f8;--soft:#c9cfe2;--dim:#9aa4bc;--faint:#737e9b;--acc:#f6c445;--ink:#1a1405;--good:#56d27a;--shiny:#ffb648;--bad:#ff7b7b;position:fixed;right:76px;bottom:76px;z-index:99999;width:400px;height:600px;max-height:calc(100vh - 96px);overflow:hidden;display:none;flex-direction:column;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.55);font:13px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;text-align:left;text-autospace:normal}
 #cc-panel.cc-open{display:flex}
 #cc-panel *{box-sizing:border-box}
 #cc-panel img{image-rendering:pixelated}
 #cc-panel button{font:inherit;color:inherit}
-#cc-panel button:focus-visible,#cc-panel select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#cc-panel button:focus-visible,#cc-panel select:focus-visible,#cc-panel input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#cc-panel [hidden]{display:none!important}
+#cc-panel .cc-ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#cc-panel .cc-px{flex:none}
+#cc-panel .cc-spark{width:14px;height:14px;flex:none;vertical-align:-2px}
+#cc-panel .cc-spark.cc-dim{opacity:.4;filter:grayscale(.6)}
+#cc-panel .cc-glyph{font-size:14px;line-height:1}
 #cc-panel .cc-head,#cc-panel .cc-tabs,#cc-panel .cc-qtop,#cc-panel .cc-dextop,#cc-panel .cc-foot{flex:none}
-#cc-panel .cc-head{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 10px;background:var(--head);cursor:move;user-select:none;touch-action:none}
-#cc-panel .cc-head>img{width:20px;height:20px}
-#cc-panel .cc-title{font:700 13px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.2px;white-space:nowrap}
+#cc-panel .cc-head{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 10px;background:var(--head);cursor:move;user-select:none;touch-action:none}
+#cc-panel .cc-logo{width:24px;height:24px;flex:none}
+#cc-panel .cc-title{min-width:0;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cc-panel .cc-gap{flex:1}
-#cc-panel .cc-langs{display:inline-flex;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
-#cc-panel .cc-langs button{border:0;background:none;color:var(--dim);font:600 11px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;padding:4px 8px;border-radius:999px;cursor:pointer}
-#cc-panel .cc-langs button.cc-sel{background:var(--acc);color:var(--ink)}
-#cc-panel .cc-x{border:0;background:none;color:var(--dim);font-size:15px;line-height:1;padding:6px 7px;border-radius:8px;cursor:pointer}
-#cc-panel .cc-x:hover{color:var(--text);background:var(--card)}
-#cc-panel .cc-grab{display:none;flex:none;justify-content:center;align-items:center;width:100%;height:18px;padding:0;border:0;background:var(--head);cursor:grab;touch-action:none}
+#cc-panel .cc-runchip{display:inline-flex;align-items:center;gap:5px;flex:none;height:24px;padding:0 9px 0 8px;border:1px solid rgba(86,210,122,.35);border-radius:999px;background:rgba(86,210,122,.1);color:var(--good);font-size:11.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
+#cc-panel .cc-runchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 6px rgba(86,210,122,.8)}
+#cc-panel .cc-runchip .cc-spark{width:12px;height:12px;vertical-align:0}
+#cc-panel .cc-iconbtn{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--dim);cursor:pointer}
+#cc-panel .cc-iconbtn:hover,#cc-panel .cc-iconbtn.cc-on{color:var(--text);background:var(--card2)}
+#cc-panel .cc-iconbtn .cc-ico{width:18px;height:18px}
+#cc-panel .cc-grab{display:none;flex:none;justify-content:center;align-items:center;width:100%;height:16px;padding:0;border:0;background:var(--head);cursor:grab;touch-action:none}
 #cc-panel .cc-grab i{width:38px;height:4px;border-radius:2px;background:var(--line2)}
 #cc-panel .cc-resize{position:absolute;left:14px;right:14px;bottom:0;height:7px;cursor:ns-resize;touch-action:none;z-index:1}
 #cc-panel .cc-resize::after{content:"";position:absolute;left:50%;bottom:2px;width:38px;height:3px;margin-left:-19px;border-radius:2px;background:var(--line2);opacity:0;transition:opacity .15s}
 #cc-panel:hover .cc-resize::after{opacity:1}
-#cc-panel .cc-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:0 6px 6px;background:var(--head);border-bottom:1px solid var(--line);user-select:none}
-#cc-panel .cc-tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 0 5px;border:0;border-radius:9px;background:none;color:var(--faint);font:600 10.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:color .15s,background .15s}
-#cc-panel .cc-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#cc-panel .cc-tabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cc-panel .cc-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:0 8px 8px;background:var(--head);border-bottom:1px solid var(--line);user-select:none}
+#cc-panel .cc-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:58px;padding:0;border:0;border-radius:10px;background:none;color:var(--dim);font-size:11.5px;font-weight:600;line-height:1.1;cursor:pointer;transition:background .15s,color .15s}
+#cc-panel .cc-tabi{display:grid;place-items:center;width:32px;height:32px;flex:none}
+#cc-panel .cc-tabs .cc-px{filter:grayscale(.75) brightness(.8);opacity:.85;transition:filter .15s,opacity .15s}
+#cc-panel .cc-tabs button>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cc-panel .cc-tabs button:hover{color:var(--text);background:rgba(255,255,255,.04)}
+#cc-panel .cc-tabs button:hover .cc-px,#cc-panel .cc-tabs button.cc-sel .cc-px{filter:none;opacity:1}
 #cc-panel .cc-tabs button.cc-sel{color:var(--acc);background:rgba(246,196,69,.12)}
-#cc-panel .cc-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;padding:8px 4px 10px 8px;display:flex;flex-direction:column;gap:8px}
+#cc-panel .cc-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;padding:10px 4px 12px 10px;display:flex;flex-direction:column;gap:10px}
 #cc-panel .cc-body>*{flex:none}
-#cc-panel .cc-sec{padding:10px 11px;background:var(--card);border:1px solid rgba(255,255,255,.035);border-radius:11px}
-#cc-panel .cc-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 11.5px/1.3 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--dim);margin-bottom:7px}
-#cc-panel .cc-label>span:last-child{font-weight:500;color:var(--faint)}
-#cc-panel .cc-sub{margin-top:5px;font-size:12px;color:var(--dim)}
+#cc-panel .cc-sec{padding:12px;background:var(--card);border:1px solid rgba(255,255,255,.04);border-radius:12px}
+#cc-panel .cc-label{display:flex;align-items:center;gap:6px;min-height:22px;margin:-2px 0 10px;font-size:12px;font-weight:600;color:var(--dim)}
+#cc-panel .cc-label>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cc-panel .cc-meta{flex:none;font-weight:500;color:var(--faint);white-space:nowrap}
+#cc-panel .cc-help{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;margin:-2px -5px -2px 0;padding:0;border:0;border-radius:50%;background:none;color:var(--faint);cursor:pointer}
+#cc-panel .cc-help:hover,#cc-panel .cc-help.cc-on{color:var(--acc);background:rgba(246,196,69,.12)}
+#cc-panel .cc-help .cc-ico{width:15px;height:15px}
+#cc-panel .cc-sub{margin-top:6px;font-size:12px;color:var(--dim)}
 #cc-panel .cc-note{margin:6px 0 0;font-size:11.5px;color:var(--faint)}
-#cc-panel .cc-body>.cc-note{margin:0;padding:0 4px}
-#cc-panel .cc-empty{font-size:12px;color:var(--dim)}
+#cc-panel .cc-empty{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--dim)}
 #cc-panel .cc-dim{color:var(--dim)}
 #cc-panel .cc-okc{color:var(--good)}
 #cc-panel .cc-warn{color:var(--acc)}
-#cc-panel .cc-big{font:32px/.9 "Jersey 10",system-ui;letter-spacing:.5px;color:var(--text)}
-#cc-panel .cc-big small{font-size:18px;color:var(--dim);margin-left:4px}
-#cc-panel .cc-kv{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:3px 0;font-size:12px}
+#cc-panel .cc-big{font:44px/.8 "Jersey 10",system-ui;letter-spacing:.5px;color:var(--text)}
+#cc-panel .cc-kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:12.5px}
 #cc-panel .cc-kv>span{color:var(--dim)}
-#cc-panel .cc-kv>b{font-weight:600;text-align:right}
-#cc-panel .cc-pill{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--dim);font:600 10.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;vertical-align:middle}
+#cc-panel .cc-kv>b{display:inline-flex;align-items:center;gap:6px;font-weight:600;text-align:right}
+#cc-panel .cc-pill{display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--dim);font-size:11px;font-weight:600;line-height:1;white-space:nowrap}
 #cc-panel .cc-pill.cc-good{background:rgba(86,210,122,.14);color:var(--good)}
-#cc-panel .cc-pill.cc-gold{background:rgba(246,196,69,.15);color:var(--acc)}
 #cc-panel .cc-pill.cc-shiny{background:rgba(255,182,72,.16);color:var(--shiny)}
-#cc-panel .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:4px}
-#cc-panel .cc-cell{position:relative;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);border:1px solid transparent}
-#cc-panel .cc-cell img{max-width:none;max-height:none;flex:none}
-#cc-panel .cc-cell.cc-shiny{border-color:rgba(255,182,72,.7);background:rgba(255,182,72,.08)}
-#cc-panel .cc-cell.cc-shiny::after{content:"✦";position:absolute;top:1px;right:3px;font-size:9px;line-height:1;color:var(--shiny)}
-#cc-panel .cc-cell>small{position:absolute;left:3px;bottom:1px;font:11px/1 "Jersey 10",system-ui;color:var(--faint)}
-#cc-panel .cc-cell.cc-top{border-color:rgba(246,196,69,.75);background:rgba(246,196,69,.1)}
-#cc-panel .cc-cell.cc-top>small{color:var(--acc)}
-#cc-panel .cc-cell.cc-stone{border-color:rgba(140,190,255,.5)}
-#cc-panel .cc-kv img{width:22px;height:22px;vertical-align:middle;margin-right:4px}
-#cc-panel .cc-hero{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}
-#cc-panel .cc-hero>span{font-size:12.5px;color:var(--soft)}
-#cc-panel .cc-bar{height:5px;margin-top:5px;border-radius:99px;background:var(--card2);overflow:hidden}
-#cc-panel .cc-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f6c445,#ffd978)}
-#cc-panel .cc-where{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#cc-panel .cc-ch{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-stepn{font:22px/1 "Jersey 10",system-ui;color:var(--dim);white-space:nowrap}
-#cc-panel .cc-cond{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:11.5px;color:var(--soft)}
-#cc-panel .cc-cond>span{padding:2px 8px;border-radius:999px;background:var(--card2)}
-#cc-panel .cc-mons{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
-#cc-panel .cc-mon{position:relative;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);border:1px solid transparent;cursor:pointer;padding:0}
-#cc-panel .cc-mon:hover{border-color:var(--line2)}
-#cc-panel .cc-mon img,#cc-panel .cc-qi img,#cc-panel .cc-sug img,#cc-panel .cc-chip img{max-width:none;max-height:none;flex:none}
-#cc-panel .cc-mon.cc-got img{opacity:.4}
-#cc-panel .cc-mon.cc-new::before{content:"";position:absolute;top:4px;left:4px;width:5px;height:5px;border-radius:50%;background:var(--good)}
-#cc-panel .cc-mon.cc-tgt{border-color:var(--acc);background:rgba(246,196,69,.12)}
-#cc-panel .cc-mon.cc-tgt img{opacity:1}
-#cc-panel .cc-mon .cc-w{position:absolute;right:2px;bottom:1px;font-size:9px;line-height:1}
-#cc-panel .cc-mon .cc-ph{position:absolute;left:2px;bottom:2px;width:11px;height:11px}
-#cc-panel .cc-off{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
-#cc-panel .cc-off .cc-mon{background:transparent;border-color:var(--line)}
-#cc-panel .cc-route{display:grid;grid-template-columns:repeat(14,1fr);gap:3px;margin-top:10px}
-#cc-panel .cc-n{position:relative;height:22px;display:grid;place-items:center;border-radius:5px;background:var(--card2);color:var(--faint);font:15px/1 "Jersey 10",system-ui}
-#cc-panel .cc-n.cc-catch{background:#2a3250;color:var(--soft)}
-#cc-panel .cc-n.cc-hit{background:var(--acc);color:var(--ink)}
-#cc-panel .cc-n.cc-past{opacity:.35}
-#cc-panel .cc-n.cc-cur{outline:1.5px solid var(--text);outline-offset:1px}
-#cc-panel .cc-n.cc-end{box-shadow:inset 0 -2px 0 var(--good)}
-#cc-panel .cc-n .cc-phi{position:absolute;top:-5px;right:-4px;width:11px;height:11px;pointer-events:none}
-#cc-panel .cc-n .cc-phi.cc-phx{opacity:.4}
-#cc-panel .cc-n .cc-shi{position:absolute;top:-6px;left:-3px;font:normal 10px/1 system-ui;color:var(--shiny);pointer-events:none}
-#cc-panel .cc-qn small img.cc-phq{width:11px;height:11px;vertical-align:-1px;margin-right:3px}
-#cc-panel .cc-sum{margin-top:9px;font-size:12.5px;color:var(--soft)}
+#cc-panel .cc-pill.cc-gold{background:rgba(246,196,69,.15);color:var(--acc)}
+#cc-panel .cc-pill.cc-bad{background:rgba(255,123,123,.14);color:var(--bad)}
+#cc-panel .cc-link{display:inline-flex;align-items:center;gap:4px;margin:-4px -6px;padding:4px 6px;border:0;border-radius:6px;background:none;color:var(--acc);font-size:12px;font-weight:600;cursor:pointer}
+#cc-panel .cc-link:hover{background:rgba(246,196,69,.1)}
+#cc-panel .cc-link .cc-ico{width:14px;height:14px}
+#cc-panel .cc-prog{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
+#cc-panel .cc-prog>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f6c445,#ffd978)}
+#cc-panel .cc-pop,#cc-panel .cc-tip{position:absolute;z-index:5;border:1px solid var(--line2);border-radius:12px;background:#20263a;box-shadow:0 12px 32px rgba(0,0,0,.6)}
+#cc-panel .cc-pop{top:46px;right:8px;width:270px;display:flex;flex-direction:column;gap:12px;padding:12px}
+#cc-panel .cc-pop>b{font-size:12px;color:var(--dim)}
+#cc-panel .cc-poprow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--soft)}
+#cc-panel .cc-poprow>span:last-child{display:inline-flex;align-items:center;gap:6px}
+#cc-panel .cc-tip{max-width:min(300px,calc(100% - 16px));padding:10px 12px;color:var(--soft);font-size:12.5px;line-height:1.55;white-space:pre-line}
+#cc-panel .cc-where{display:flex;align-items:center;gap:8px}
+#cc-panel .cc-ch{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-conds{display:inline-flex;align-items:center;gap:4px;flex:none}
+#cc-panel .cc-stepn{flex:none;font:24px/1 "Jersey 10",system-ui;color:var(--text);white-space:nowrap}
+#cc-panel .cc-stepn small{font-size:16px;color:var(--faint)}
+#cc-panel .cc-route,#cc-panel .cc-ticks{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px}
+#cc-panel .cc-route{margin-top:16px}
+#cc-panel .cc-n{position:relative;display:flex;align-items:center;justify-content:center;height:22px;border-radius:5px;background:var(--card2);cursor:pointer}
+#cc-panel .cc-n.cc-catch{background:#2e375a}
+#cc-panel .cc-n.cc-hit{background:rgba(246,196,69,.3);box-shadow:inset 0 0 0 1.5px var(--acc)}
+#cc-panel .cc-n.cc-past{opacity:.3}
+#cc-panel .cc-n.cc-cur{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--text)}
+#cc-panel .cc-n.cc-hit.cc-cur{box-shadow:inset 0 0 0 1.5px var(--acc),0 0 0 2px var(--card),0 0 0 3.5px var(--text)}
+#cc-panel .cc-n.cc-end::after{content:"";position:absolute;left:1px;right:1px;bottom:-6px;height:3px;border-radius:2px;background:var(--good)}
+#cc-panel .cc-n img.cc-si{width:auto;max-width:100%;height:16px;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+#cc-panel .cc-n .cc-si.cc-phx{opacity:.45}
+#cc-panel .cc-n .cc-dot{width:6px;height:6px;border-radius:2px;background:var(--faint);opacity:.6}
+#cc-panel .cc-n .cc-spark{position:absolute;left:50%;top:-14px;width:12px;height:12px;transform:translateX(-50%);pointer-events:none}
+#cc-panel .cc-ticks{margin-top:9px;font:13px/1 "Jersey 10",system-ui;color:var(--faint)}
+#cc-panel .cc-ticks span{text-align:center}
+#cc-panel .cc-sum{margin-top:10px;font-size:12.5px;color:var(--soft)}
 #cc-panel .cc-sum b{color:var(--acc);font-weight:600}
-#cc-panel .cc-preview{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
-#cc-panel .cc-preview-toggle{display:flex;justify-content:space-between;width:100%;padding:0;background:none;border:0;cursor:pointer;text-align:left;font-size:12px;color:var(--dim)}
-#cc-panel .cc-preview-toggle b{font-weight:600}
-#cc-panel .cc-preview-toggle span{color:var(--faint)}
-#cc-panel .cc-preview-note{font-size:11.5px;color:var(--faint);margin:6px 0 0}
-#cc-panel .cc-preview-row{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-#cc-panel .cc-preview-toggle+.cc-preview-row{margin-top:6px}
-#cc-panel .cc-drops{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 12px;margin:8px 0 0;font-size:12px}
-#cc-panel .cc-drops dt{color:var(--dim)}
-#cc-panel .cc-drops dd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;color:var(--text);font-variant-numeric:tabular-nums}
-#cc-panel .cc-drop-item{display:inline-flex;align-items:center;color:var(--soft)}
-#cc-panel .cc-drop-item img{display:block}
-#cc-panel .cc-drops-reset{display:block;margin:8px 0 0 auto;padding:0;border:0;background:none;color:var(--acc);font-size:11.5px;cursor:pointer}
-#cc-panel .cc-preview-row>span{font:15px/1.3 "Jersey 10",system-ui;color:var(--faint)}
-#cc-panel .cc-preview-meta{font-size:11px;color:var(--faint)}
-#cc-panel .cc-preview-mons{display:flex;flex-wrap:wrap;gap:2px 10px}
-#cc-panel .cc-preview-mon{display:inline-flex;align-items:center;gap:4px;min-height:26px;font-size:12.5px}
-#cc-panel .cc-preview-lv{margin-left:auto;align-self:center;font-size:11px;color:var(--faint);white-space:nowrap}
+#cc-panel .cc-mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
+#cc-panel .cc-mon{position:relative;height:42px;display:flex;align-items:center;justify-content:center;padding:0;border:1px solid transparent;border-radius:10px;background:var(--card2);cursor:pointer;transition:border-color .12s,background .12s}
+#cc-panel .cc-mon:hover{border-color:var(--line2)}
+#cc-panel .cc-mon>img[data-spr]{max-width:none;max-height:none;flex:none}
+#cc-panel .cc-mon.cc-got>img[data-spr]{opacity:.45}
+#cc-panel .cc-mon.cc-new::before{content:"";position:absolute;top:5px;left:5px;width:6px;height:6px;border-radius:50%;background:var(--good)}
+#cc-panel .cc-mon.cc-tgt{border-color:var(--acc);background:rgba(246,196,69,.13)}
+#cc-panel .cc-mon.cc-tgt>img[data-spr]{opacity:1}
+#cc-panel .cc-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--acc);color:var(--ink);box-shadow:0 0 0 2px var(--card)}
+#cc-panel .cc-badge .cc-ico{width:11px;height:11px;stroke-width:3.2}
+#cc-panel .cc-mon .cc-w{position:absolute;right:1px;bottom:1px;display:flex}
+#cc-panel .cc-mon .cc-ph{position:absolute;left:3px;bottom:3px;width:12px;height:12px}
+#cc-panel .cc-offlabel{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:11.5px;color:var(--faint)}
+#cc-panel .cc-offlabel::after{content:"";flex:1;height:1px;background:var(--line)}
+#cc-panel .cc-off .cc-mon{background:transparent;border:1px dashed var(--line2)}
+#cc-panel .cc-foldbtn{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:0;border:0;background:none;color:var(--dim);font-size:12px;font-weight:600;text-align:left;cursor:pointer}
+#cc-panel .cc-foldbtn>span:nth-child(2){flex:1}
+#cc-panel .cc-foldbtn .cc-ico{width:14px;height:14px;transition:transform .15s}
+#cc-panel .cc-foldbtn[aria-expanded="false"] .cc-ico{transform:rotate(-90deg)}
+#cc-panel .cc-drops>.cc-label{margin-bottom:0}
+#cc-panel .cc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin-top:10px}
+#cc-panel .cc-tile{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 8px 8px 6px;border-radius:10px;background:var(--card2)}
+#cc-panel .cc-tico{display:grid;place-items:center;flex:none;width:32px;height:32px}
+#cc-panel .cc-tv{display:flex;flex-direction:column;gap:3px;min-width:0}
+#cc-panel .cc-tile b{display:flex;align-items:center;gap:3px;font:20px/1 "Jersey 10",system-ui;color:var(--text);white-space:nowrap}
+#cc-panel .cc-tile small{font-size:11px;line-height:1.2;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-tile small+small{color:var(--dim)}
+#cc-panel .cc-items{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+#cc-panel .cc-items>span{display:inline-flex;align-items:center}
+#cc-panel .cc-drops .cc-link{margin-top:6px}
 #cc-panel .cc-qtop{position:relative;padding:8px 8px 0}
 #cc-panel .cc-dextop{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0}
-#cc-panel .cc-search{width:100%;height:32px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:9px;color:var(--text);font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+#cc-panel .cc-search{width:100%;height:34px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--text);font:13px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 #cc-panel .cc-search::placeholder{color:var(--faint)}
 #cc-panel .cc-search:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(246,196,69,.14)}
-#cc-panel .cc-sugs{position:absolute;left:8px;right:8px;top:44px;z-index:2;background:var(--card2);border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.5);overflow:hidden}
-#cc-panel .cc-sug{display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 10px;background:none;border:0;cursor:pointer;text-align:left}
+#cc-panel .cc-sugs{position:absolute;left:8px;right:8px;top:46px;z-index:4;background:var(--card2);border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.5);overflow:hidden}
+#cc-panel .cc-sug{display:flex;align-items:center;gap:8px;width:100%;height:38px;padding:0 10px;background:none;border:0;cursor:pointer;text-align:left}
 #cc-panel .cc-sug:hover,#cc-panel .cc-sug:focus-visible{background:rgba(255,255,255,.05);outline:none}
-#cc-panel .cc-sug .cc-sp{width:28px;display:flex;justify-content:center}
-#cc-panel .cc-sug small{margin-left:auto;font-size:11px;color:var(--dim)}
+#cc-panel .cc-sug .cc-sp{width:28px}
+#cc-panel .cc-sug small{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:11px;color:var(--dim)}
+#cc-panel .cc-sug small .cc-ico{width:13px;height:13px;color:var(--acc)}
 #cc-panel .cc-dexbar{display:flex;align-items:center;gap:6px}
 #cc-panel .cc-dexbar .cc-search{flex:1;min-width:0}
-#cc-panel .cc-dextop select{flex:1 1 0;width:0;min-width:0;height:30px;padding:0 6px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:8px;font:12px system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
-#cc-panel .cc-dexforms{display:flex;align-items:center;gap:5px;flex:none;font-size:12px;color:var(--soft);cursor:pointer;white-space:nowrap}
-#cc-panel .cc-dexforms input{accent-color:var(--acc);margin:0}
-#cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-#cc-panel .cc-qi{display:grid;grid-template-columns:14px 34px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:42px;padding:3px 6px 3px 4px;border-radius:9px;background:var(--card2);border:1px solid transparent}
-#cc-panel .cc-qi.cc-active{border-color:var(--acc);background:rgba(246,196,69,.07)}
+#cc-panel .cc-dextop select{flex:1 1 0;width:0;min-width:0;height:34px;padding:0 24px 0 10px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa4bc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center/13px 13px;color:var(--text);border:1px solid var(--line);border-radius:10px;font:12.5px system-ui,"PingFang SC","Microsoft YaHei",sans-serif;appearance:none;-webkit-appearance:none;color-scheme:dark;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-dextop select:hover{border-color:var(--line2)}
+#cc-panel .cc-dextop select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(246,196,69,.14)}
+#cc-panel .cc-dextop option{background:var(--card);color:var(--text)}
+/* Where the browser lets a select's list be styled, it matches the panel instead of the system menu. A phone keeps the
+   system picker: there the 16px label of a long option would push the styled select's icon out of its box. */
+@media not all and ${PHONE}{@supports (appearance:base-select){
+#cc-panel .cc-dextop select,#cc-panel .cc-dextop select::picker(select){appearance:base-select}
+#cc-panel .cc-dextop select{display:flex;align-items:center;gap:4px;padding:0 8px 0 10px;background-image:none}
+#cc-panel .cc-dextop select::picker-icon{color:var(--faint);transition:rotate .15s}
+#cc-panel .cc-dextop select:open::picker-icon{rotate:180deg}
+#cc-panel .cc-dextop select::picker(select){margin-top:4px;padding:4px;border:1px solid var(--line2);border-radius:10px;background:var(--card);color:var(--text);box-shadow:0 12px 28px rgba(0,0,0,.5);max-height:min(340px,55vh)}
+#cc-panel .cc-dextop option{gap:6px;padding:7px 10px;border-radius:7px;font-size:13px;background:none;cursor:pointer}
+#cc-panel .cc-dextop option:hover,#cc-panel .cc-dextop option:focus-visible{background:rgba(246,196,69,.1);outline:none}
+#cc-panel .cc-dextop option:checked{color:var(--acc);font-weight:600}
+#cc-panel .cc-dextop option::checkmark{color:var(--acc)}
+}}
+#cc-panel .cc-dexforms{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;height:34px;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12.5px;color:var(--soft);cursor:pointer;white-space:nowrap;user-select:none}
+#cc-panel .cc-dexforms:hover{border-color:var(--line2)}
+#cc-panel .cc-dexforms:has(input:checked){border-color:rgba(246,196,69,.55);background:rgba(246,196,69,.08);color:var(--acc)}
+#cc-panel .cc-dexforms:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:1px}
+#cc-panel .cc-dexforms input{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+#cc-panel .cc-dexforms .cc-ico{display:none;width:13px;height:13px}
+#cc-panel .cc-dexforms:has(input:checked) .cc-ico{display:block}
+#cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#cc-panel .cc-qi{display:grid;grid-template-columns:22px 36px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:48px;padding:4px 6px 4px 2px;border-radius:10px;background:var(--card2);border:1px solid transparent}
+#cc-panel .cc-qi.cc-ri{grid-template-columns:36px minmax(0,1fr) auto;padding-left:6px}
+#cc-panel .cc-qi.cc-active,#cc-panel .cc-qi.cc-chosen{border-color:rgba(246,196,69,.7);background:rgba(246,196,69,.07)}
 #cc-panel .cc-qi.cc-dragging{position:relative;z-index:2;background:var(--card);box-shadow:0 6px 16px rgba(0,0,0,.45)}
 #cc-panel .cc-qi.cc-before{box-shadow:inset 0 2px 0 var(--acc)}
 #cc-panel .cc-qi.cc-after{box-shadow:inset 0 -2px 0 var(--acc)}
-#cc-panel .cc-grip{align-self:stretch;display:flex;align-items:center;justify-content:center;cursor:grab;color:var(--faint);font-size:12px;line-height:1;user-select:none;touch-action:none}
-@media (pointer:coarse){#cc-panel .cc-qi[data-qi]{grid-template-columns:26px 34px minmax(0,1fr) auto}#cc-panel .cc-grip{font-size:16px}}
-#cc-panel .cc-qi .cc-sp{display:flex;justify-content:center}
+#cc-panel .cc-grip{align-self:stretch;display:flex;align-items:center;justify-content:center;color:var(--faint);cursor:grab;user-select:none;touch-action:none}
+#cc-panel .cc-grip .cc-ico{stroke-width:3.4}
+@media (pointer:coarse){#cc-panel .cc-qi[data-qi]{grid-template-columns:30px 36px minmax(0,1fr) auto}#cc-panel .cc-grip .cc-ico{width:20px;height:20px}#cc-panel .cc-help{width:30px;height:30px}}
+#cc-panel .cc-sp{display:flex;align-items:center;justify-content:center}
+#cc-panel .cc-sp>.cc-spark{width:18px;height:18px}
+#cc-panel .cc-optlist{margin-top:10px}
+#cc-panel .cc-label.cc-wrapl>span:first-child{white-space:normal}
+#cc-panel .cc-sp img[data-spr],#cc-panel .cc-sug img,#cc-panel .cc-chip img{max-width:none;max-height:none;flex:none}
 #cc-panel .cc-qn{min-width:0}
 #cc-panel .cc-qn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-qn small{display:block;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-qn small{display:block;margin-top:1px;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cc-panel .cc-qn small.cc-ok{color:var(--good)}
 #cc-panel .cc-qn small.cc-hunt{color:var(--acc)}
 #cc-panel .cc-qn small.cc-wrap{white-space:normal}
-#cc-panel .cc-qx{background:none;border:0;color:var(--faint);cursor:pointer;padding:4px;font-size:13px}
-#cc-panel .cc-qx:hover{color:var(--text)}
-#cc-panel .cc-qi.cc-ri{grid-template-columns:34px minmax(0,1fr) auto}
-#cc-panel .cc-qi.cc-chosen{border-color:var(--acc)}
-#cc-panel .cc-ri .cc-chip-n{display:inline-block}
-#cc-panel .cc-radd{padding:5px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-#cc-panel .cc-radd:hover{border-color:var(--acc)}
-#cc-panel .cc-radd.cc-in{border-color:var(--acc);color:var(--acc)}
-#cc-panel .cc-radd:disabled{opacity:.45;cursor:default}
-#cc-panel .cc-radd.cc-pick{display:inline-flex;align-items:center;justify-content:center;width:96px;height:28px;padding:0 8px;line-height:1}
-#cc-panel .cc-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cc-panel .cc-qn small .cc-ico{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
+#cc-panel .cc-qn small .cc-px{vertical-align:-2px;margin-right:2px}
+#cc-panel .cc-qn img.cc-phq{width:11px;height:11px;vertical-align:-1px;margin-right:3px}
+#cc-panel .cc-no{margin-right:4px;font-weight:500;color:var(--faint)}
+#cc-panel .cc-own{display:inline-flex;vertical-align:-2px;margin-left:5px;color:var(--good)}
+#cc-panel .cc-own .cc-ico{width:14px;height:14px}
+#cc-panel .cc-dexrow.cc-open .cc-qn small{display:none}
+#cc-panel .cc-qx{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer}
+#cc-panel .cc-qx:hover{color:var(--bad);background:rgba(255,123,123,.1)}
+#cc-panel .cc-radd{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+#cc-panel .cc-radd:hover:not(:disabled){border-color:var(--acc)}
+#cc-panel .cc-radd .cc-ico{width:14px;height:14px}
+#cc-panel .cc-radd.cc-in{border-color:rgba(246,196,69,.5);color:var(--acc)}
+#cc-panel .cc-radd:disabled{opacity:.55;cursor:default}
+#cc-panel .cc-radd.cc-pick{min-width:76px}
 #cc-panel .cc-dexrow{cursor:pointer}
 #cc-panel .cc-dexrow:hover,#cc-panel .cc-dexrow.cc-open{border-color:var(--line2)}
-#cc-panel .cc-dexmore{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:4px 4px 6px;font-size:11.5px;color:var(--soft);overflow-wrap:anywhere;cursor:auto}
-#cc-panel .cc-dexpages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;font-size:12px;color:var(--dim)}
-#cc-panel .cc-chips{display:flex;flex-wrap:wrap;gap:5px}
-#cc-panel .cc-chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px 0 4px;border:1px solid var(--line2);border-radius:999px;background:var(--card2);color:var(--text);font-size:12px;cursor:pointer}
+#cc-panel .cc-dexmore{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:4px 4px 8px;font-size:12px;color:var(--soft);overflow-wrap:anywhere;cursor:auto}
+#cc-panel .cc-dexmore .cc-link{margin:2px 0 0 -6px}
+#cc-panel .cc-pages{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;font-size:12px;color:var(--dim)}
+#cc-panel .cc-pages .cc-radd{width:36px;padding:0}
+#cc-panel .cc-count{margin-left:8px;font:22px/1 "Jersey 10",system-ui;color:var(--text)}
+#cc-panel .cc-count small{font-size:15px;color:var(--faint)}
+#cc-panel .cc-dexsum .cc-label{margin-bottom:8px}
+#cc-panel .cc-chips{display:flex;flex-wrap:wrap;gap:6px}
+#cc-panel .cc-chip{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px 0 4px;border:1px solid var(--line2);border-radius:999px;background:var(--card2);color:var(--text);font-size:12px;cursor:pointer}
 #cc-panel .cc-chip:hover{border-color:var(--acc)}
-#cc-panel .cc-chip-n{min-width:16px;height:16px;margin-left:3px;border-radius:8px;background:var(--line2);font-size:10.5px;line-height:16px;text-align:center}
-#cc-panel .cc-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px;background:var(--card2)}
-#cc-panel .cc-seg button{border:0;background:none;color:var(--dim);font:600 11.5px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;padding:5px 10px;border-radius:999px;cursor:pointer}
+#cc-panel .cc-chip>.cc-ico{width:13px;height:13px;color:var(--faint)}
+#cc-panel .cc-chip.cc-add{padding:0 12px 0 9px;border-style:dashed;color:var(--dim)}
+#cc-panel .cc-chip.cc-add.cc-on{border-style:solid;border-color:var(--acc);color:var(--acc)}
+#cc-panel .cc-chip-n{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:3px;border-radius:8px;background:var(--line2);font-size:10.5px;font-weight:700}
+#cc-panel .cc-rk{display:inline-flex;align-items:center;gap:2px;height:16px;margin-right:6px;padding:0 5px 0 3px;border:1px solid rgba(246,196,69,.45);border-radius:8px;color:var(--acc);font-size:10.5px;font-weight:700;line-height:1;vertical-align:-3px}
+#cc-panel .cc-qn small .cc-rk .cc-ico{width:11px;height:11px;margin:0;vertical-align:0}
+#cc-panel .cc-bi{width:16px;height:16px;margin-right:5px;vertical-align:-4px}
+#cc-panel .cc-bi.cc-need{opacity:.45;filter:grayscale(1)}
+#cc-panel .cc-shown{margin-right:5px}
+#cc-panel .cc-shown .cc-spark{width:12px;height:12px;vertical-align:-2px}
+#cc-panel .cc-nw{white-space:nowrap}
+#cc-panel .cc-seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#cc-panel .cc-seg button{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 12px;border:0;border-radius:7px;background:none;color:var(--dim);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
+#cc-panel .cc-seg button:hover{color:var(--text)}
 #cc-panel .cc-seg button.cc-sel{background:var(--acc);color:var(--ink)}
 #cc-panel .cc-seg.cc-wide{display:flex}
-#cc-panel .cc-seg.cc-wide button{flex:1;padding:7px 10px}
-#cc-panel .cc-seg.cc-turns{flex-wrap:wrap;border-radius:14px}
-#cc-panel .cc-seg.cc-turns button{flex:1 0 auto;padding:7px 8px}
-#cc-panel .cc-seg.cc-turns img{vertical-align:-3px;margin-left:3px}
+#cc-panel .cc-seg.cc-wide button{flex:1 1 0;min-width:0}
+#cc-panel .cc-seg.cc-turns{flex-wrap:wrap}
+#cc-panel .cc-seg.cc-turns button{flex:1 0 auto;padding:0 8px}
+#cc-panel .cc-seg.cc-turns .cc-ico{width:13px;height:13px;stroke-width:3}
+#cc-panel .cc-seg+.cc-seg{margin-top:6px}
+#cc-panel .cc-views button{height:32px}
+#cc-panel .cc-foot{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px;border-top:1px solid var(--line);background:var(--head)}
+#cc-panel .cc-modebar{display:flex;align-items:center;gap:8px}
+#cc-panel .cc-modebar>b{flex:none;font-size:12px;font-weight:600;color:var(--dim)}
+#cc-panel .cc-mode{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#cc-panel .cc-mode button{padding:0 4px;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-mode button[data-mode="off"].cc-sel{background:var(--card2);color:var(--text)}
+#cc-panel .cc-modebar .cc-help{margin:0}
+#cc-panel .cc-steprow{display:flex;align-items:center;gap:6px;padding-left:2px;font-size:12.5px;color:var(--soft)}
+#cc-panel .cc-num{width:40px;height:28px;padding:0 4px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--text);font:18px/1 "Jersey 10",system-ui;-moz-appearance:textfield}
+#cc-panel .cc-num::-webkit-outer-spin-button,#cc-panel .cc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#cc-panel .cc-num:focus{outline:none;border-color:var(--acc)}
+#cc-panel .cc-stat{padding:0 2px;min-height:16px;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cc-panel .cc-stat.cc-gold{color:var(--acc);font-weight:600}
+#cc-panel .cc-tog{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:6px 10px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+#cc-panel .cc-tog>span:first-child{flex:1;min-width:0}
+#cc-panel .cc-tog:hover{border-color:var(--line2)}
+#cc-panel .cc-tog.cc-on{border-color:rgba(246,196,69,.55);background:rgba(246,196,69,.08)}
+#cc-panel .cc-tog+.cc-tog,#cc-panel .cc-sub+.cc-tog{margin-top:6px}
+#cc-panel .cc-switch{position:relative;width:38px;height:22px;flex:none}
+#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line2);transition:background .15s,box-shadow .15s}
+#cc-panel .cc-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dim);box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .15s,background .15s}
+#cc-panel .cc-on .cc-switch i{background:var(--acc);box-shadow:none}
+#cc-panel .cc-on .cc-switch i::after{transform:translateX(16px);background:var(--ink)}
+#cc-panel .cc-hero{display:flex;align-items:flex-end;flex-wrap:wrap;gap:4px 10px}
+#cc-panel .cc-hero>span{padding-bottom:2px;font-size:12.5px;color:var(--soft)}
+#cc-panel .cc-hero .cc-hb{width:18px;height:18px;margin-right:4px;vertical-align:-4px;image-rendering:pixelated}
+#cc-panel .cc-fold{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--faint)}
+#cc-panel .cc-fold::before,#cc-panel .cc-fold::after{content:"";flex:1;height:1px;background:repeating-linear-gradient(90deg,var(--line2) 0 4px,transparent 4px 8px)}
+#cc-panel .cc-tail{display:inline-flex;align-items:center;gap:6px}
+#cc-panel .cc-picked{display:grid;place-items:center;width:38px;height:34px;border:1px solid rgba(86,210,122,.45);border-radius:8px;background:rgba(86,210,122,.1)}
+#cc-panel .cc-missline{margin-top:6px;font-size:11.5px;color:var(--faint)}
+#cc-panel .cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:5px}
+#cc-panel .cc-cell{position:relative;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--card2);border:1px solid transparent}
+#cc-panel .cc-cell img{max-width:none;max-height:none;flex:none}
+#cc-panel .cc-cell.cc-shiny{border-color:rgba(255,182,72,.7);background:rgba(255,182,72,.08)}
+#cc-panel .cc-cell>.cc-spark{position:absolute;top:2px;right:2px;width:10px;height:10px}
+#cc-panel .cc-cell>small{position:absolute;left:4px;bottom:2px;font:11px/1 "Jersey 10",system-ui;color:var(--faint)}
+#cc-panel .cc-cell.cc-top{border-color:rgba(246,196,69,.75);background:rgba(246,196,69,.1)}
+#cc-panel .cc-cell.cc-top>small{color:var(--acc)}
+#cc-panel .cc-cell.cc-stone{border-color:rgba(140,190,255,.5)}
+#cc-panel .cc-kv img{vertical-align:middle}
+#cc-panel .cc-bar{height:5px;margin-top:6px;border-radius:99px;background:var(--bg);overflow:hidden}
+#cc-panel .cc-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f6c445,#ffd978)}
+#cc-panel .cc-eggno{display:flex;align-items:flex-end;gap:10px;margin-bottom:10px}
 #cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#cc-panel .cc-bet{display:flex;flex-direction:column;gap:5px;padding:9px 10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-variant-numeric:tabular-nums}
+#cc-panel .cc-bet{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-variant-numeric:tabular-nums}
 #cc-panel .cc-bet.cc-poor{opacity:.55}
 #cc-panel .cc-bet-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:2px}
 #cc-panel .cc-bet-h b{font:24px/1 "Jersey 10",system-ui;color:var(--acc)}
@@ -3231,40 +3382,6 @@
 #cc-panel .cc-jsym img{display:block}
 #cc-panel .cc-btab .cc-jsym{margin-right:4px;vertical-align:-2px}
 #cc-panel .cc-bet-f{margin-top:2px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
-#cc-panel .cc-fold{text-align:center;font-size:11px;line-height:1.3;color:var(--faint)}
-#cc-panel .cc-qi .cc-star{font-size:18px;line-height:1;color:var(--shiny)}
-#cc-panel .cc-qi .cc-star.cc-maybe{color:var(--acc);opacity:.7}
-#cc-panel .cc-foot{padding:8px 10px 9px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);background:var(--head)}
-#cc-panel .cc-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}
-#cc-panel .cc-line>span:first-child{flex:1}
-#cc-panel .cc-tog{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:left;cursor:pointer;transition:border-color .15s,background .15s,color .15s}
-#cc-panel .cc-tog:hover{border-color:var(--line2)}
-#cc-panel .cc-tog.cc-on{border-color:rgba(246,196,69,.55);background:rgba(246,196,69,.08);color:var(--text)}
-#cc-panel .cc-steprow{gap:5px;cursor:default}
-#cc-panel .cc-steprow>span:first-child{flex:none}
-#cc-panel .cc-steprow>span:nth-of-type(2){flex:1}
-#cc-panel .cc-sec .cc-tog{margin-top:9px}
-#cc-panel .cc-switch{position:relative;width:38px;height:22px;flex:none}
-#cc-panel .cc-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
-#cc-panel .cc-switch i{position:absolute;inset:0;border-radius:999px;background:var(--card2);box-shadow:inset 0 0 0 1px var(--line2);transition:background .15s,box-shadow .15s}
-#cc-panel .cc-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--dim);box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .15s,background .15s}
-#cc-panel .cc-switch input:checked+i,#cc-panel .cc-on .cc-switch i{background:var(--acc);box-shadow:none}
-#cc-panel .cc-switch input:checked+i::after,#cc-panel .cc-on .cc-switch i::after{transform:translateX(16px);background:var(--ink)}
-#cc-panel .cc-switch input:focus-visible+i,#cc-panel .cc-tog:focus-visible .cc-switch i{outline:2px solid var(--acc);outline-offset:2px}
-#cc-panel .cc-switch input:disabled{cursor:not-allowed}
-#cc-panel .cc-line.cc-dis{opacity:.45;cursor:not-allowed}
-#cc-panel .cc-foot>[data-extra]{padding:2px 11px 0}
-#cc-panel .cc-num{width:36px;height:24px;padding:0 4px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:7px;color:var(--text);font:17px/1 "Jersey 10",system-ui;-moz-appearance:textfield}
-#cc-panel .cc-num::-webkit-outer-spin-button,#cc-panel .cc-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-#cc-panel .cc-num:focus{outline:none;border-color:var(--acc)}
-#cc-panel .cc-stat{padding:0 11px;font-size:11.5px;color:var(--dim);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cc-panel .cc-stat.cc-gold{color:var(--acc);font-weight:600}
-#cc-panel [hidden]{display:none!important}
-#cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:9px 16px;border-radius:12px;background:#171c2b;border:1px solid #f6c445;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
-#cc-toast.cc-show{opacity:1;transform:translate(-50%,0)}
-.dexcard .cc-dexadd{margin-right:6px;padding:4px 9px;border:1px solid #353e5d;border-radius:8px;background:#1f2538;color:#eef1f8;font:600 12px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap}
-.dexcard .cc-dexadd:hover{border-color:#f6c445}
-.dexcard .cc-dexadd.cc-in{border-color:#f6c445;color:#f6c445}
 #cc-panel .cc-btab,#cc-panel .cc-btab-cost{display:none}
 #cc-panel .cc-btab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 #cc-panel .cc-btab th,#cc-panel .cc-btab td{padding:6px 3px;text-align:right;white-space:nowrap;border-top:1px solid var(--line);font:18px/1 "Jersey 10",system-ui;color:var(--text)}
@@ -3275,7 +3392,13 @@
 #cc-panel .cc-btab td i{margin-left:3px;font:normal 11px system-ui,sans-serif;color:var(--acc)}
 #cc-panel .cc-btab td:last-child{font:12px/1 system-ui,sans-serif;color:var(--dim)}
 #cc-panel .cc-btab tr.cc-poor{opacity:.55}
-/* Phones: a sheet above the game's bottom bar, half the screen high or tall (.cc-full), slots as one table */
+#cc-toast{position:fixed;left:50%;top:18px;z-index:100000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:9px 16px;border-radius:12px;background:#171c2b;border:1px solid #f6c445;color:#eef1f8;font:600 13px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.5);transition:opacity .2s,transform .2s}
+#cc-toast.cc-show{opacity:1;transform:translate(-50%,0)}
+.dexcard .cc-dexadd{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:4px 9px;border:1px solid #353e5d;border-radius:8px;background:#1f2538;color:#eef1f8;font:600 12px/1 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap}
+.dexcard .cc-dexadd svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dexcard .cc-dexadd:hover{border-color:#f6c445}
+.dexcard .cc-dexadd.cc-in{border-color:#f6c445;color:#f6c445}
+/* Phones: a sheet above the game's bottom bar, half the screen high or tall (.cc-full); tabs show only the open one's name */
 @media ${PHONE}{
 #cc-btn{right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 #cc-panel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;width:auto;height:46vh;height:46dvh;max-height:calc(100vh - 100px);max-height:calc(100dvh - 100px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));border-radius:16px;transition:height .2s ease}
@@ -3283,16 +3406,21 @@
 #cc-panel.cc-drag{transition:none}
 #cc-panel .cc-grab{display:flex}
 #cc-panel .cc-resize{display:none}
-#cc-panel .cc-head{height:30px;cursor:default}
-#cc-panel .cc-tabs{display:flex;padding:0 4px 4px}
-#cc-panel .cc-tabs button{flex:1 1 auto;padding:6px 3px;font-size:12px}
-#cc-panel .cc-tabs svg{display:none}
+#cc-panel .cc-head{height:38px;cursor:default}
+#cc-panel .cc-logo{width:22px;height:22px}
+#cc-panel .cc-tabs{display:flex;gap:4px;padding:0 6px 6px}
+#cc-panel .cc-tabs button{flex:1 1 0;flex-direction:row;gap:6px;height:44px}
+#cc-panel .cc-tabs button>span:last-child{display:none}
+#cc-panel .cc-tabs button.cc-sel{flex:2.2 1 0}
+#cc-panel .cc-tabs button.cc-sel>span:last-child{display:block;font-size:12.5px}
 #cc-panel .cc-qtop{padding:6px 6px 0}
-#cc-panel .cc-body{padding:6px 2px 8px 6px;gap:6px}
-#cc-panel .cc-sec{padding:8px 9px}
-#cc-panel .cc-foot{padding:6px 10px 7px;gap:4px}
-#cc-panel .cc-tog{padding:3px 2px 3px 4px;border-color:transparent;background:none}
-#cc-panel .cc-foot:not(:has(.cc-tog:not([hidden]) input:checked)) [data-extra]{display:none}
+#cc-panel .cc-sugs{left:6px;right:6px;top:44px}
+#cc-panel .cc-body{padding:8px 2px 10px 8px;gap:8px}
+#cc-panel .cc-sec{padding:10px}
+#cc-panel .cc-foot{padding:6px 8px 8px;gap:4px}
+#cc-panel .cc-modebar>b{display:none}
+#cc-panel .cc-mode button{height:34px}
+#cc-panel .cc-pop{top:40px}
 #cc-panel .cc-search,#cc-panel .cc-dextop select{font-size:16px}
 #cc-panel .cc-bets{display:none}
 #cc-panel .cc-btab{display:table}
@@ -3300,11 +3428,13 @@
 #cc-toast{width:max-content;max-width:calc(100vw - 24px)}
 .dexcard .dc-head:has(.cc-dexadd){flex-wrap:wrap;row-gap:6px}
 }
-@media (prefers-reduced-motion:reduce){#cc-panel,#cc-panel .cc-switch i,#cc-panel .cc-switch i::after,#cc-panel .cc-tabs button,#cc-toast{transition:none}}
+@media (prefers-reduced-motion:reduce){#cc-panel,#cc-panel *,#cc-toast{transition:none!important}}
 `;
 
   let btn, panel, body, statEl, qtop, sugEl, searchEl;
+  let shSearchOpen = false;   // the shiny tab's search, opened by its Add chip
   const els = {};
+  const MODES = ['off', 'chapter', 'items', 'steps', 'queue'];
   function mountUI(root) {
     if (btn) return;
     const style = document.createElement('style');
@@ -3312,45 +3442,41 @@
     document.head.appendChild(style);
     btn = document.createElement('button');
     btn.id = 'cc-btn';
-    btn.innerHTML = `<img src="${ICON.ball}" alt="">`;
+    btn.innerHTML = `<img src="${PX.emblem}" alt="">`;
     panel = document.createElement('div');
     panel.id = 'cc-panel';
-    panel.innerHTML = `<button class="cc-grab" type="button" aria-label="resize"><i></i></button><div class="cc-head"><img src="${ICON.ball}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span>
-<span class="cc-langs"><button data-l="zh">中</button><button data-l="en">EN</button></span><button class="cc-x" data-x aria-label="close">✕</button></div>
-<nav class="cc-tabs">${TABS.map(([k, label]) => `<button data-tab="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICON[k]}</svg><span data-t="${label}"></span></button>`).join('')}</nav>
-<div class="cc-qtop" data-for="queue shiny"><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
-<div class="cc-dextop" data-for="dex"><div class="cc-dexbar"><input class="cc-search" type="search" autocomplete="off" data-dex-q><label class="cc-dexforms"><input type="checkbox" data-dex-forms><span data-t="dexForms"></span></label></div><div class="cc-dexbar"><select data-dex-scope></select><select data-dex-filter></select><select data-dex-type></select></div></div>
+    panel.innerHTML = `<button class="cc-grab" type="button" aria-label="resize"><i></i></button>
+<div class="cc-head"><img class="cc-logo" src="${PX.emblem}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span><button class="cc-runchip" type="button" data-run hidden></button><button class="cc-iconbtn" type="button" data-set>${ico('sliders')}</button><button class="cc-iconbtn" type="button" data-x aria-label="close">${ico('x')}</button></div>
+<nav class="cc-tabs">${TABS.map(([k, label, src]) => `<button type="button" data-tab="${k}"><span class="cc-tabi">${pxi(src, 32)}</span><span data-t="${label}"></span></button>`).join('')}</nav>
+<div class="cc-qtop" hidden><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
+<div class="cc-dextop" data-for="dex"><div class="cc-dexbar"><input class="cc-search" type="search" autocomplete="off" data-dex-q><label class="cc-dexforms"><input type="checkbox" data-dex-forms>${ico('check')}<span data-t="dexForms"></span></label></div><div class="cc-dexbar"><select data-dex-scope></select><select data-dex-filter></select><select data-dex-type></select></div></div>
 <div class="cc-body"></div>
 <div class="cc-foot">
-  <label class="cc-line cc-tog" data-for="chapter" data-autorow><span data-t="auto"></span><span class="cc-switch"><input type="checkbox" data-auto><i></i></span></label>
-  <label class="cc-line cc-tog" data-for="chapter" data-itemrow><span data-t="itemAuto"></span><span class="cc-switch"><input type="checkbox" data-itemauto><i></i></span></label>
-  <div class="cc-line cc-tog cc-steprow" data-for="chapter" data-steprow><span data-t="stepAutoA"></span><input class="cc-num" type="number" min="1" max="99" data-stepat><span data-t="stepAutoB"></span><label class="cc-switch"><input type="checkbox" data-stepauto><i></i></label></div>
-  <label class="cc-line cc-tog" data-for="queue" data-qrow><span data-t="qAuto"></span><span class="cc-switch"><input type="checkbox" data-qauto><i></i></span></label>
-  <div class="cc-line" data-extra data-for="chapter queue"><span data-t="extra"></span><input class="cc-num" type="number" min="0" max="20" data-min>
-  <span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></div>
+  <div class="cc-modebar"><b data-t="autoLabel"></b><div class="cc-seg cc-mode" role="group">${MODES.map((m) => `<button type="button" data-mode="${m}"></button>`).join('')}</div>${helpBtn('auto')}</div>
+  <div class="cc-steprow" data-steprow hidden><span data-t="stepAutoA"></span><input class="cc-num" type="number" min="1" max="99" data-stepat><span data-t="stepAutoB"></span></div>
   <div class="cc-stat"></div>
 </div>
+<div class="cc-pop" data-pop hidden><b data-t="setTitle"></b>
+  <div class="cc-poprow"><span data-t="setLang"></span><span class="cc-seg"><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></span></div>
+  <div class="cc-poprow"><span data-t="extra"></span><span><input class="cc-num" type="number" min="0" max="20" data-min><span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></span></div>
+</div>
+<div class="cc-tip" data-tip role="tooltip" hidden></div>
 <div class="cc-resize" aria-hidden="true"></div>`;
     root.append(btn, panel);
+    hydrate(panel.querySelector('.cc-tabs'));
     cleanups.push(() => { style.remove(); btn.remove(); panel.remove(); toastEl?.remove(); document.querySelectorAll('.dexcard .cc-dexadd').forEach((b) => b.remove()); });
     body = panel.querySelector('.cc-body');
     statEl = panel.querySelector('.cc-stat');
-    els.foot = panel.querySelector('.cc-foot');
     qtop = panel.querySelector('.cc-qtop');
     sugEl = panel.querySelector('.cc-sugs');
     searchEl = panel.querySelector('.cc-search');
-    els.auto = panel.querySelector('[data-auto]');
-    els.autoRow = panel.querySelector('[data-autorow]');
-    els.qauto = panel.querySelector('[data-qauto]');
-    els.qRow = panel.querySelector('[data-qrow]');
-    els.itemAuto = panel.querySelector('[data-itemauto]');
-    els.itemRow = panel.querySelector('[data-itemrow]');
-    els.stepAuto = panel.querySelector('[data-stepauto]');
+    els.run = panel.querySelector('[data-run]');
+    els.set = panel.querySelector('[data-set]');
+    els.modes = [...panel.querySelectorAll('[data-mode]')];
     els.stepRow = panel.querySelector('[data-steprow]');
     els.stepAt = panel.querySelector('[data-stepat]');
     els.min = panel.querySelector('[data-min]');
     els.max = panel.querySelector('[data-max]');
-    els.extra = panel.querySelector('[data-extra]');
     els.min.value = extraMin;
     els.max.value = extraMax;
     els.stepAt.value = stepAt;
@@ -3394,10 +3520,55 @@
     });
     btn.onclick = () => { if (btnMoved) { btnMoved = false; return; } setOpen(!panel.classList.contains('cc-open')); };
     panel.querySelector('[data-x]').onclick = () => setOpen(false);
+    // One popover at a time, the settings or a (?) text; a tap anywhere else or Esc closes it
+    const pop = panel.querySelector('[data-pop]'), tip = panel.querySelector('[data-tip]');
+    let tipKey = null;
+    const closeTip = () => { tip.hidden = true; tipKey = null; panel.querySelectorAll('.cc-help.cc-on').forEach((x) => x.classList.remove('cc-on')); };
+    const closePop = () => { pop.hidden = true; els.set.classList.remove('cc-on'); };
+    const showTip = (el, key, text) => {
+      const same = tipKey === key;
+      closePop(); closeTip();
+      if (same || !text) return;
+      tip.textContent = text; tip.hidden = false; tipKey = key;
+      if (el.matches('.cc-help')) el.classList.add('cc-on');
+      // Under what was tapped, or above it when that would run past the panel's bottom
+      const pr = panel.getBoundingClientRect(), r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, below = r.bottom - pr.top + 6;
+      tip.style.left = Math.max(8, Math.min(pr.width - w - 8, r.left - pr.left + r.width / 2 - w / 2)) + 'px';
+      tip.style.top = (below + h <= pr.height - 8 ? below : Math.max(8, r.top - pr.top - h - 6)) + 'px';
+    };
+    els.set.onclick = () => { closeTip(); pop.hidden = !pop.hidden; els.set.classList.toggle('cc-on', !pop.hidden); };
+    panel.addEventListener('click', (e) => {
+      const h = e.target.closest('[data-help]');
+      if (h) { showTip(h, 'h:' + h.dataset.help, h.dataset.text || T().help[h.dataset.help]); return; }
+      const cell = e.target.closest('.cc-n[title]');
+      if (cell) showTip(cell, 'n:' + cell.title, cell.title);
+    });
+    const outside = (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!tip.hidden && !el?.closest('[data-tip], [data-help], .cc-n')) closeTip();
+      if (!pop.hidden && !el?.closest('[data-pop], [data-set]')) closePop();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { closeTip(); closePop(); } };
+    document.addEventListener('pointerdown', outside, true);
+    document.addEventListener('keydown', onKey);
+    cleanups.push(() => { document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', onKey); });
+    const goTab = (k) => { tab = k; store.set('tab', tab); shSearchOpen = false; closeTip(); body.scrollTop = 0; render(true); };
+    panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => goTab(b.dataset.tab)));
+    // The status chip opens what is running: the chapter, the queue, or steering on the shiny tab
+    els.run.onclick = () => {
+      const m = autoMode();
+      if (!m) { shinyView = 'wild'; store.set('shinyView', shinyView); }
+      goTab(m === 'queue' ? 'queue' : m ? 'chapter' : 'shiny');
+    };
     panel.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => {
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
     }));
-    panel.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; store.set('tab', tab); body.scrollTop = 0; render(true); }));
+    els.modes.forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+    els.stepAt.addEventListener('change', () => { setStepAt(els.stepAt.value); els.stepAt.value = stepAt; });
+    // setExtra clamps; the inputs show what it kept
+    const onExtra = () => { setExtra(els.min.value, els.max.value); els.min.value = extraMin; els.max.value = extraMax; };
+    els.min.addEventListener('change', onExtra);
+    els.max.addEventListener('change', onExtra);
     const dexInput = (sel, type, set) => panel.querySelector(sel).addEventListener(type, (e) => { set(e.target); dexPage = 0; dexOpen = null; body.scrollTop = 0; render(true); });
     dexInput('[data-dex-scope]', 'change', (el) => { dexScope = el.value; });
     dexInput('[data-dex-filter]', 'change', (el) => { dexFilter = el.value; });
@@ -3406,6 +3577,8 @@
     dexInput('[data-dex-q]', 'input', (el) => { dexQuery = el.value; });
 
     body.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-goto]');
+      if (go) { goTab(go.dataset.goto); return; }
       const add = e.target.closest('[data-dex-add]');
       if (add) { const id = +add.dataset.dexAdd; if (dexEntries().some((r) => r.add === id)) addToQueue(id); return; }
       const page = e.target.closest('[data-dex-page]');
@@ -3415,6 +3588,9 @@
       if (card) { if (matchMedia(PHONE).matches) setOpen(false); openDexCard(+card.dataset.dexCard); return; }
       const row = e.target.closest('.cc-dexrow[data-dex-id]');
       if (row && !e.target.closest('button, .cc-dexmore')) { const id = +row.dataset.dexId; dexOpen = dexOpen === id ? null : id; render(true); return; }
+      const view = e.target.closest('[data-shview]');
+      if (view) { shinyView = oneOf(view.dataset.shview, ['wild', 'eggs'], 'wild'); store.set('shinyView', shinyView); shSearchOpen = false; body.scrollTop = 0; render(true); return; }
+      if (e.target.closest('[data-shadd]')) { shSearchOpen = !shSearchOpen; render(true); if (shSearchOpen) searchEl.focus(); return; }
       const shpick = e.target.closest('[data-shpick]');
       if (shpick) { toggleShinyPick(+shpick.dataset.shpick); return; }
       const choose = e.target.closest('[data-shchoose]');
@@ -3425,21 +3601,15 @@
       if (optView) { shinyOptAll = optView.dataset.shoptView === 'all'; store.set('shinyOptAll', shinyOptAll); shinyOptPage = 0; render(true); return; }
       const optN = e.target.closest('[data-shopt-n]');
       if (optN) { shinyOptN = +optN.dataset.shoptN; shinyOptPage = 0; render(true); return; }
-      if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
       if (e.target.closest('[data-drops-toggle]')) { dropsOpen = !dropsOpen; store.set('dropsOpen', dropsOpen); render(true); return; }
       if (e.target.closest('[data-drops-reset]')) { try { resetDrops(); } catch {} render(true); return; }
       const casino = e.target.closest('[data-casino]');
       if (casino) { casinoView = oneOf(casino.dataset.casino, ['slots', 'pachi'], 'slots'); store.set('casinoView', casinoView); render(true); return; }
       const act = e.target.closest('[data-act]');
       if (act) {
-        if (act.dataset.act === 'shauto') { setShinyAuto(!shinyAuto); return; }
-        if (act.dataset.act === 'shautopick') { setShinyAutoPick(!shinyAutoPick); return; }
-        if (act.dataset.act === 'shberry') { setBerryAuto(!berryAuto); return; }
-        if (act.dataset.act === 'dexbulk') {
-          const n = enqueue(dexEntries().filter((r) => r.add != null && !r.queued).map((r) => r.add));
-          notice = T().dexAdded(n); noticeAt = Date.now();
-        }
-        tick(true);
+        if (act.dataset.act === 'shauto') setShinyAuto(!shinyAuto);
+        else if (act.dataset.act === 'shberry') setBerryAuto(!berryAuto);
+        else if (act.dataset.act === 'shautopick') setShinyAutoPick(!shinyAutoPick);
         return;
       }
       const rq = e.target.closest('[data-rq]');
@@ -3457,35 +3627,6 @@
     });
     wireDrag();
     wireSearch();
-
-    // Target, item and step replays are exclusive: turning one on turns the others off
-    const onlyReplay = (keep) => {
-      notice = '';
-      if (keep !== 'auto') { auto = false; store.set('auto', false); }
-      if (keep !== 'items') { itemAuto = false; store.set('itemAuto', false); }
-      if (keep !== 'steps') { stepAuto = false; store.set('stepAuto', false); }
-    };
-    els.auto.addEventListener('change', () => {
-      auto = els.auto.checked; cancelQueued(); pausedByGuard = false; emptyRuns = 0;
-      if (auto) onlyReplay('auto');
-      store.set('auto', auto); syncControls(); tick(true);
-    });
-    els.itemAuto.addEventListener('change', () => {
-      itemAuto = els.itemAuto.checked; cancelQueued(); itemEmpty = null;
-      if (itemAuto) onlyReplay('items');
-      store.set('itemAuto', itemAuto); syncControls(); tick(true);
-    });
-    els.stepAuto.addEventListener('change', () => {
-      stepAuto = els.stepAuto.checked; cancelQueued();
-      if (stepAuto) onlyReplay('steps');
-      store.set('stepAuto', stepAuto); syncControls(); tick(true);
-    });
-    els.stepAt.addEventListener('change', () => { setStepAt(els.stepAt.value); els.stepAt.value = stepAt; });
-    els.qauto.addEventListener('change', () => { qauto = els.qauto.checked; cancelQueued(); emptyRuns = 0; queueEmpty = null; zoneLost.clear(); notice = ''; store.set('qauto', qauto); syncControls(); tick(true); });
-    // setExtra clamps; the inputs show what it kept
-    const onExtra = () => { setExtra(els.min.value, els.max.value); els.min.value = extraMin; els.max.value = extraMax; };
-    els.min.addEventListener('change', onExtra);
-    els.max.addEventListener('change', onExtra);
 
     const pos = store.get('pos', null);
     if (pos) Object.assign(panel.style, { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' });
@@ -3569,23 +3710,23 @@
     watchDex();
   }
 
+  // The automatic mode: one at a time, so picking one turns the others off
+  function setMode(m) {
+    if (!MODES.includes(m)) return;
+    const next = { auto: m === 'chapter', itemAuto: m === 'items', stepAuto: m === 'steps', qauto: m === 'queue' };
+    if (auto === next.auto && itemAuto === next.itemAuto && stepAuto === next.stepAuto && qauto === next.qauto) return;
+    ({ auto, itemAuto, stepAuto, qauto } = next);
+    for (const k in next) store.set(k, next[k]);
+    cancelQueued(); notice = ''; emptyRuns = 0; pausedByGuard = false; itemEmpty = null; queueEmpty = null; zoneLost.clear();
+    syncControls();
+    tick(true);
+  }
   function syncControls() {
-    if (!els.auto) return;
-    els.auto.checked = auto;
-    els.auto.disabled = qauto;
-    els.autoRow.classList.toggle('cc-dis', qauto);
-    els.autoRow.classList.toggle('cc-on', auto);
-    els.itemAuto.checked = itemAuto;
-    els.itemAuto.disabled = qauto;
-    els.itemRow.classList.toggle('cc-dis', qauto);
-    els.itemRow.classList.toggle('cc-on', itemAuto);
-    els.stepAuto.checked = stepAuto;
-    els.stepAuto.disabled = qauto;
-    els.stepRow.classList.toggle('cc-dis', qauto);
-    els.stepRow.classList.toggle('cc-on', stepAuto);
-    els.qauto.checked = qauto;
-    els.qRow.classList.toggle('cc-on', qauto);
-    btn.classList.toggle('cc-on', auto || qauto || itemAuto || stepAuto || shinyAuto);
+    if (!els.modes) return;
+    const m = autoMode() || 'off';
+    for (const b of els.modes) { const on = b.dataset.mode === m; b.classList.toggle('cc-sel', on); b.setAttribute('aria-pressed', on); }
+    els.stepRow.hidden = m !== 'steps';
+    btn.classList.toggle('cc-on', m !== 'off' || shinyAuto);
   }
 
   // ---------- Queue: drag to reorder ----------
@@ -3676,9 +3817,9 @@
       }
       // A shiny target is the species' best form; the row names it when that is a lower one
       const label = (id) => {
-        if (tab !== 'shiny') return inQueue(id) ? T().dexIn : ownedIn(id, queueReg) ? T().dexHeld : inDex(id) ? T().dexApart : NS.Game.S.dex?.[id] ? T().dexLost : '';
+        if (tab !== 'shiny') return inQueue(id) ? `${ico('check')}${T().dexIn}` : ownedIn(id, queueReg) ? T().dexHeld : inDex(id) ? T().dexApart : NS.Game.S.dex?.[id] ? T().dexLost : '';
         const form = shinyFormId(id);
-        return (form !== id ? `→ ${esc(rawName(form))} ` : '') + (shinyPicks.has(form) ? '✓' : shinyOwned(id) ? T().shOwned : '');
+        return (form !== id ? `→ ${esc(rawName(form))} ` : '') + (shinyPicks.has(form) ? ico('check') : shinyOwned(id) ? T().shOwned : '');
       };
       sugEl.innerHTML = hits.map((id) => `<button class="cc-sug" data-add="${id}"><span class="cc-sp">${spr(id, 26, 22)}</span>${nameOf(id)}<small>${label(id)}</small></button>`).join('');
       sugEl.hidden = !hits.length;
@@ -3694,7 +3835,7 @@
     sugEl.addEventListener('click', (e) => {
       const b = e.target.closest('[data-add]');
       if (!b) return;
-      if (tab === 'shiny') toggleShinyPick(shinyFormId(+b.dataset.add)); else addToQueue(+b.dataset.add);
+      if (tab === 'shiny') { shSearchOpen = false; toggleShinyPick(shinyFormId(+b.dataset.add)); } else addToQueue(+b.dataset.add);
       searchEl.value = '';
       show();
     });
@@ -3721,8 +3862,10 @@
   }
   function paintDexBtn(b) {
     const id = +b.dataset.id, ready = !!NS && !!ADV(), inQ = ready && inQueue(queueId(id));
-    const label = inQ ? T().dexIn : T().dexAdd;
-    if (b.textContent !== label) b.textContent = label;   // identical writes would retrigger the page observer
+    const state = `${lang}:${inQ}`;
+    if (b.dataset.state === state) return;   // identical writes would retrigger the page observer
+    b.dataset.state = state;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SVG[inQ ? 'check' : 'plus']}</svg>${inQ ? T().cardIn : T().cardAdd}`;
     b.classList.toggle('cc-in', inQ);
   }
   let dexRaf = 0;
@@ -3807,72 +3950,60 @@
     }
   }
   const monCell = (s, targets) => {
-    const tgt = targets.has(s.id), got = caughtHere(s.id);
-    const w = !s.on && s.when.size ? [...s.when].map((k) => cond(k).icon).join('') : '';
-    const ph = s.ph ? ` · ${T().phenom} · ${T().phKinds[s.ph] || s.ph} · ${T().rare}` : s.st ? ` · ${T().types.static}` : '';
-    const tip = `${nameOf(s.id)} · ${got ? T().caught : inDex(s.id) ? T().dexApart : T().uncaught}${ph}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + T().target : ''}`;
-    return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" data-id="${s.id}" title="${esc(tip)}">${spr(s.id)}${phIcon(s.ph, 'cc-ph')}${w ? `<span class="cc-w">${w}</span>` : ''}</button>`;
+    const t = T(), tgt = targets.has(s.id), got = caughtHere(s.id);
+    const w = !s.on && s.when.size ? condIcons(s.when) : '';
+    const ph = s.ph ? ` · ${t.phenom} · ${t.phKinds[s.ph] || s.ph} · ${t.rare}` : s.st ? ` · ${t.types.static}` : '';
+    const tip = `${rawName(s.id)} · ${got ? t.caught : inDex(s.id) ? t.dexApart : t.uncaught}${ph}${w ? ' · ' + [...s.when].map((k) => cond(k).name).join(' / ') : ''}${tgt ? ' · ' + t.target : ''}`;
+    return `<button class="cc-mon${tgt ? ' cc-tgt' : ''}${got ? ' cc-got' : ' cc-new'}" type="button" data-id="${s.id}" title="${esc(tip)}">${spr(s.id, 34, 30)}${phIcon(s.ph, 'cc-ph')}${w ? `<span class="cc-w">${w}</span>` : ''}${tgt ? `<span class="cc-badge">${ico('check')}</span>` : ''}</button>`;
   };
 
-  // What automation follows in the current chapter; with nothing running, what the open tab is about.
-  // Every tab draws the same run card against these targets.
+  // What automation follows in the current chapter; with nothing running, the hunt tab shows the queue's targets and
+  // the chapter tab its own. The run strip draws against these targets.
   function huntFocus() {
-    const ch = ADV().chapter, mode = autoMode();
+    const mode = autoMode();
     // Item replay marks item steps; the Pokémon grid keeps showing the chapter targets
     if (mode === 'items') return { kind: 'items', targets: picks, active: true };
     if (mode === 'queue' || (!mode && tab === 'queue')) {
       const plan = queuePlan();
-      return { kind: 'queue', targets: queueTargetsIn(plan, ch), active: mode === 'queue', lead: mode === 'queue' ? plan.pick?.id ?? null : null };
+      return { kind: 'queue', targets: queueTargetsIn(plan, ADV().chapter), active: mode === 'queue', lead: mode === 'queue' ? plan.pick?.id ?? null : null };
     }
-    if (!mode && tab === 'roam') {
-      // Roamers staying here, plus any the game already placed on this run before it moved away
-      const here = roamList().filter((x) => roamChapter(x.id) === ch).map((x) => x.id);
-      const placed = (ADV().nodes || []).map((n) => n.roamer).filter((id) => id && roamFree(id));
-      return { kind: 'roam', targets: new Set([...here, ...placed]), active: false };
-    }
-    if (!mode && tab === 'shiny') return { kind: 'shiny', targets: shinyPicks, active: false };
     return { kind: 'chapter', targets: picks, active: mode === 'chapter' };
   }
   function roamAwayText(id) {
     const ch = roamChapter(id);
     return ch == null ? T().roamMoving : T().roamAway(rawName(id), placeName(ch));
   }
-  function previewHTML() {
-    const t = T();
-    const head = `<button class="cc-preview-toggle" data-preview-toggle aria-expanded="${previewOpen}" title="${esc(t.previewTip)}"><b>${t.preview}</b><span>${previewOpen ? t.previewHide : t.previewShow}</span></button>`;
-    if (!previewOpen) return `<div class="cc-preview">${head}</div>`;
-    const sh = shinyStep();
-    const rows = encounterPreview().map((r) => {
-      const shiny = r.shiny || (sh && sh.i >= 0 && r.step === sh.i + 1);
-      const meta = [r.kind === 'unknown' ? t.previewUnknown : '', Number.isFinite(r.level) ? t.previewLevel(r.level) : '', shiny ? `<span class="cc-warn">✦ ${t.shShiny}</span>` : ''].filter(Boolean).join(' · ');
-      const entries = r.entries.map((e) => `<span class="cc-preview-mon">${spr(e.id, 24, 22)}${esc(rawName(e.id))}${r.entries.length > 1 ? ` <span class="cc-dim">${(e.p * 100).toFixed(1)}%</span>` : ''}</span>`).join('');
-      return `<div class="cc-preview-row"><span>${r.step}</span><div class="cc-preview-mons">${entries}${meta ? `<span class="cc-preview-lv">${meta}</span>` : ''}</div></div>`;
-    }).join('');
-    return `<div class="cc-preview">${head}${rows || `<div class="cc-preview-note">${t.previewEmpty}</div>`}</div>`;
-  }
   // This chapter's drops so far (see trackDrops), with an hourly rate once ten minutes have passed
   function dropsHTML() {
     const t = T(), g = dropGains();
     if (!g) return '';
-    const head = `<button class="cc-preview-toggle" data-drops-toggle aria-expanded="${dropsOpen}" title="${esc(t.dropsTip)}"><b>${t.drops}</b><span>${dropsOpen ? t.previewHide : t.previewShow}</span></button>`;
-    if (!dropsOpen) return `<div class="cc-preview">${head}</div>`;
-    const rate = (n) => (g.ms >= 10 * 60000 && n > 0 ? `<span class="cc-dim">· ${t.dropsRate(num(Math.round(n / g.ms * HOUR)))}</span>` : '');
     const min = Math.floor(g.ms / 60000);
-    const items = g.items.map(([id, n]) => `<span class="cc-drop-item" title="${esc(itemName(id))}"><img src="${esc(itemSrc(id))}" width="20" height="20" alt="">×${num(n)}</span>`).join('');
-    const rows = [
-      [t.dropsTime, t.shHM(Math.floor(min / 60), min % 60)],
-      [t.dropsBattles, `<span>${num(g.battles)}</span>${rate(g.battles)}`],
-      [t.dropsCaught, `<span>${num(g.caught)}</span>${g.shiny ? `<span class="cc-warn">✦ ${t.dropsShiny(g.shiny)}</span>` : ''}`],
-      g.hatched ? [t.dropsHatched, num(g.hatched)] : null,
-      [t.dropsXp, `<span>+${num(g.xp)}</span>${rate(g.xp)}`],
-      [t.dropsMoney, `<span>+${num(g.earned)} ₽</span>${rate(g.earned)}`],
-      g.coinIn ? [esc(itemName('coin')), `+${num(g.coinIn)}`] : null,
-      [t.dropsItems, items || `<span class="cc-dim">${t.dropsNone}</span>`],
-    ].filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-    return `<div class="cc-preview">${head}<dl class="cc-drops">${rows}</dl><button class="cc-drops-reset" data-drops-reset>${t.dropsReset}</button></div>`;
+    const reset = dropsOpen ? `<button class="cc-help" type="button" data-drops-reset title="${esc(t.dropsReset)}" aria-label="${esc(t.dropsReset)}">${ico('reset')}</button>` : '';
+    const head = `<div class="cc-label"><button class="cc-foldbtn" type="button" data-drops-toggle aria-expanded="${dropsOpen}">${ico('down')}<span>${t.drops}</span><span class="cc-meta" title="${esc(t.dropsTime)}">${t.shHM(Math.floor(min / 60), min % 60)}</span></button>${reset}${helpBtn('drops')}</div>`;
+    if (!dropsOpen) return `<div class="cc-sec cc-drops">${head}</div>`;
+    // Amounts from 10,000 shorten to K, M or B so a tile keeps its width; the exact number is the title
+    const per = (n) => (g.ms >= 10 * 60000 && n > 0 ? Math.round(n / g.ms * HOUR) : 0);
+    const tiles = [
+      [pxi(PX.battle, 32), g.battles, t.dropsBattles, per(g.battles)],
+      [pxi(PX.ball, 32), g.caught, t.dropsCaught, 0, '', g.shiny ? `<span class="cc-warn" title="${esc(t.dropsShiny(g.shiny))}">${spark()}${num(g.shiny)}</span>` : ''],
+      g.hatched ? [pxi(GAME_PX.egg, 32), g.hatched, t.dropsHatched, 0] : null,
+      [pxi(PX.xp, 32), g.xp, t.dropsXp, per(g.xp), '+'],
+      [pxi(PX.money, 32), g.earned, t.dropsMoney, per(g.earned), '+'],
+      g.coinIn ? [pxi(PX.slots, 32), g.coinIn, esc(itemName('coin')), 0, '+'] : null,
+    ].filter(Boolean).map(([icon, n, label, r, sign = '', extra = '']) => `<div class="cc-tile"><span class="cc-tico">${icon}</span><span class="cc-tv"><b><span title="${sign}${num(n)}">${sign}${big(n)}</span>${extra}</b><small>${label}</small>${r ? `<small title="${esc(t.dropsRate(num(r)))}">${t.dropsRate(big(r))}</small>` : ''}</span></div>`).join('');
+    const items = g.items.map(([id, n]) => `<span title="${esc(`${itemName(id)} ×${num(n)}`)}"><img src="${esc(itemSrc(id))}" width="20" height="20" alt="">×${big(n)}</span>`).join('');
+    return `<div class="cc-sec cc-drops">${head}<div class="cc-tiles">${tiles}</div><div class="cc-items" title="${esc(t.dropsItems)}">${pxi(PX.bag, 16)}${items || `<span class="cc-dim">${t.dropsNone}</span>`}</div></div>`;
   }
 
-  // Where you are, this run's route with its targets, and where it replays
+  // A step shows the game's own icon: the grass, or the phenomenon shaking it (faded on an item step), the Pokémon
+  // Center, the gym's badge, and from the same icon set a static encounter's and an item's; a trainer is a dot
+  const stepIcon = (n, ph) => {
+    if (ph) return phIcon(ph, n.type === 'wild' ? 'cc-si' : 'cc-si cc-phx');
+    if (n.type === 'gym') { try { const b = NS.STORY.badgeHtml(n.gym?.badge, 1, 'cc-si'); if (b) return b; } catch {} }
+    return STEP_PX[n.type] ? `<img class="cc-si" src="${STEP_PX[n.type]}" alt="">` : '<i class="cc-dot"></i>';
+  };
+
+  // The run: where you are, its steps with the targets, the wild shiny and the replay point, and one line on the hunt
   function runCard(species, focus) {
     const t = T(), adv = ADV(), ch = adv.chapter;
     if (special(adv)) return `<div class="cc-sec cc-empty">${t.special}</div>`;
@@ -3881,12 +4012,12 @@
     const items = kind === 'items' ? itemRun() : null;
     const roamHere = [...targets].some((id) => isRoamer(id) && roamChapter(id) === ch);
     const targetNow = r.last >= 0 || roamHere || species.some((s) => s.on && targets.has(s.id));
-    let phase = null;
-    try { const p = NS.DAYTIME.phase(); phase = { icon: p.icon, name: tr(p.name) }; } catch {}
+    let conds = '';
+    try { const p = NS.DAYTIME.phase(); conds += condIcon(p.key, tr(p.name), p.icon); } catch {}
     const wKey = weatherAt(r.nodes[r.cur], ch);
     let indoor = false;
     try { indoor = !!NS.DAYTIME.indoorNode(r.nodes[r.cur]); } catch {}
-    const weather = wKey ? weatherInfo(wKey) : null;
+    if (wKey) { const w = weatherInfo(wKey); conds += condIcon(w.key, w.name, w.icon); } else if (indoor) conds += condIcon('indoor', t.indoor, '');
     const end = items ? (active && items.last >= 0 ? replayAt(items) : -2) : active && targetNow ? replayAt(r) : -2;
     const sh = shinyStep(adv);
     const cells = r.nodes.map((n, i) => {
@@ -3897,10 +4028,10 @@
       const cls = `cc-n${catchable ? ' cc-catch' : ''}${hit ? ' cc-hit' : ''}${i < r.cur ? ' cc-past' : ''}${i === r.cur ? ' cc-cur' : ''}${i === end ? ' cc-end' : ''}`;
       // A free roamer is the node's only encounter, so its label already names any hit
       const roam = n.roamer && roamFree(n.roamer) ? ` · ${t.roamHere} · ${rawName(n.roamer)}` : '';
-      const shiny = sh?.i === i ? ` · ✦ ${t.shShiny} #${sh.n}` : '';
-      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam && !items ? ' · ' + r.hits[i].map(nameOf).join(', ') : ''}${shiny}${i === end ? ' · ' + t.replayAt : ''}`;
-      return `<span class="${cls}" title="${esc(tip)}">${i + 1}${ph ? phIcon(ph, n.type === 'wild' ? 'cc-phi' : 'cc-phi cc-phx') : ''}${shiny ? '<i class="cc-shi">✦</i>' : ''}</span>`;
-    }).join('');
+      const shiny = sh?.i === i ? ` · ${t.shShiny} #${sh.n}` : '';
+      const tip = `${i + 1} · ${tr(n.name || '')} · ${t.types[n.type] || n.type}${ph ? ' · ' + (t.phKinds[ph] || ph) : ''}${roam}${hit && !roam && !items ? ' · ' + r.hits[i].map(rawName).join(', ') : ''}${shiny}${i === end ? ' · ' + t.replayAt : ''}`;
+      return `<span class="${cls}" title="${esc(tip)}">${stepIcon(n, ph)}${shiny ? spark() : ''}</span>`;
+    });
     // Name the species the hunt is about (the queue's current pick, or the only target), so the line reads
     // "Suicune at step 6" even when other targets share the run
     const solo = targets.size === 1 ? [...targets][0] : null;
@@ -3911,8 +4042,7 @@
       const left = items.last - r.cur;
       sum = !itemRoutes(ch).length ? t.itemNoRoute : items.last < 0 ? t.itemNone : left < 0 ? t.itemDone
         : `<b>${left === 0 ? t.itemHere : t.itemLast(items.last + 1, left)}</b>${end >= r.cur ? `<span class="cc-dim"> · ${t.replayAfter(Math.min(end, r.nodes.length - 1) + 1)}</span>` : ''}`;
-    } else if (kind === 'shiny') sum = !sh ? '' : sh.away?.length ? t.shOnlyRun(sh.n, sh.away.map(regionName)) : sh.i < 0 ? t.shNotRun(sh.n) : `<b>${t.shStepHere(sh.n, sh.i + 1, sh.i - r.cur)}</b>`;
-    else if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : kind === 'roam' ? t.roamNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
+    } else if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
     else if (!targetNow) sum = solo != null && isRoamer(solo) ? esc(roamAwayText(solo)) : t.noneChapter;
     else if (r.last < 0) sum = solo != null && isRoamer(solo) ? t.roamNotRun(nameOf(solo)) : onlyPhenom(species, targets) ? t.noPhenom : t.noneAhead;
     else if (r.last < r.cur) sum = t.noneAhead;
@@ -3921,9 +4051,15 @@
       sum = `<b>${left === 0 ? (name ? t.hereName(name) : t.lastHere) : name ? t.atName(name, at + 1, left) : t.last(at + 1, left)}</b>`;
       if (end >= r.cur) sum += `<span class="cc-dim"> · ${t.replayAfter(Math.min(end, r.nodes.length - 1) + 1)}</span>`;
     }
-    return `<div class="cc-sec cc-run"><div class="cc-where"><span class="cc-ch">${esc(chapterName(ch))}</span><span class="cc-stepn">${t.step(r.cur + 1, r.nodes.length)}</span></div>
-<div class="cc-cond">${phase ? `<span>${phase.icon} ${esc(phase.name)}</span>` : ''}<span>${weather ? `${weather.icon} ${esc(weather.name)}` : indoor ? t.indoor : t.clear}</span></div>
-<div class="cc-route">${cells}</div><div class="cc-sum">${sum}</div>${tab === 'chapter' ? dropsHTML() + previewHTML() : ''}</div>`;
+    // Rows of at most 15 steps, a multiple of 5 each, so a long chapter wraps and every row starts on a labelled step
+    const len = r.nodes.length, per = len <= 15 ? Math.max(1, len) : Math.ceil(len / Math.ceil(len / 15) / 5) * 5;
+    let route = '';
+    for (let a = 0; a < len; a += per) {
+      const ticks = cells.slice(a, a + per).map((_, j) => `<span>${j === 0 || (a + j + 1) % 5 === 0 ? a + j + 1 : ''}</span>`).join('');
+      route += `<div class="cc-route">${cells.slice(a, a + per).join('')}</div><div class="cc-ticks" aria-hidden="true">${ticks}</div>`;
+    }
+    return `<div class="cc-sec cc-run"><div class="cc-where"><span class="cc-ch">${esc(chapterName(ch))}</span><span class="cc-conds">${conds}</span><span class="cc-stepn">${r.cur + 1}<small>/${r.nodes.length}</small></span>${helpBtn('route')}</div>
+<div class="cc-routes" style="--n:${per}">${route}</div>${sum ? `<div class="cc-sum">${sum}</div>` : ''}</div>`;
   }
   const speciesHere = () => { const adv = ADV(); return special(adv) ? [] : chapterSpecies(adv.chapter); };
 
@@ -3931,30 +4067,34 @@
     const t = T(), species = speciesHere(), focus = huntFocus();
     const card = runCard(species, focus);
     if (special(ADV())) return card;
-    const now = species.filter((s) => s.on), off = species.filter((s) => !s.on);
-    if (!species.length) return card;
-    return card + `<div class="cc-sec"><div class="cc-mons">${now.map((s) => monCell(s, focus.targets)).join('')}</div>
-${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s) => monCell(s, focus.targets)).join('')}</div>` : ''}</div>`;
+    if (!species.length) return card + dropsHTML();
+    const now = species.filter((s) => s.on), off = species.filter((s) => !s.on), n = species.filter((s) => focus.targets.has(s.id)).length;
+    return card + `<div class="cc-sec"><div class="cc-label"><span>${t.secMons}</span>${n ? `<span class="cc-meta">${t.nTargets(n)}</span>` : ''}${helpBtn('mons')}</div>
+<div class="cc-mons">${now.map((s) => monCell(s, focus.targets)).join('')}</div>${off.length ? `<div class="cc-offlabel">${t.other}</div><div class="cc-mons cc-off">${off.map((s) => monCell(s, focus.targets)).join('')}</div>` : ''}</div>` + dropsHTML();
   }
 
-  function queueHTML() {
-    const t = T();
+  // The hunt tab: the run, the queue to hunt across chapters, and the roaming legendaries to add to it
+  function huntHTML() {
     normQueue();
-    const card = runCard(speciesHere(), huntFocus());
+    return runCard(speciesHere(), huntFocus()) + queueCard() + roamCard();
+  }
+  function queueCard() {
+    const t = T(), left = queue.filter((e) => !isDone(e)).length;
+    const head = `<div class="cc-label"><span>${t.secQueue}</span>${left ? `<span class="cc-meta">${left}</span>` : ''}${helpBtn('queue')}</div>`;
     // A caught entry stays in the queue unseen, and shows again as pending when that Pokémon is lost
-    if (!queue.some((e) => !isDone(e))) return card + `<div class="cc-sec cc-empty">${t.qEmpty}</div>`;
+    if (!left) return `<div class="cc-sec">${head}<div class="cc-empty"><span>${queue.length ? t.qCaught : t.qEmpty}</span><button class="cc-link" type="button" data-goto="dex">${ico('plus')}${t.qToDex}</button></div></div>`;
     const plan = queuePlan();
     const pick = qauto ? plan.pick : null;
     const rows = queue.map((e, qi) => {
       if (isDone(e)) return '';
       const id = e.id;
-      let line, cls = '', tip = `${regionName(e.reg)} · ${t.drag}`;
+      let line, cls = '', tip = regionName(e.reg);
       if (!regionOpen(e.reg)) { line = `<small>${esc(regionName(e.reg))}</small>`; tip = t.qRegionLocked(regionName(e.reg)); }
       else if (zoneFor(id)) {
         // A legend zone: where it is and what the game says it waits for
         const z = zoneInfo(id), where = zoneName(z.zone);
         if (pick && pick.id === id && pick.reg === e.reg) {
-          line = `<small class="cc-hunt">▶ ${esc(where)}</small>`; cls = ' cc-active';
+          line = `<small class="cc-hunt">${ico('play')}${esc(where)}</small>`; cls = ' cc-active';
           tip = ownZone(ADV()) ? t.qZoneIn(rawName(id), where) : t.qZoneGo(rawName(id), where);
         } else {
           const state = zoneStateText(z, id);
@@ -3966,7 +4106,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         const on = spots.filter((r) => r.on).sort((a, b) => spotRate(b) - spotRate(a));
         if (pick && pick.id === id && pick.reg === e.reg) {
           const sp = spots.find((r) => r.ch === pick.ch), where = pick.ch == null ? t.roamMoving : sp ? spotWhere(sp) : placeName(pick.ch);
-          line = `<small class="cc-hunt">▶ ${phIcon(pick.ph)}${esc(where)}</small>`; cls = ' cc-active';
+          line = `<small class="cc-hunt">${ico('play')}${phIcon(pick.ph)}${esc(where)}</small>`; cls = ' cc-active';
           tip = (pick.ph ? t.qPhenom(t.phKinds[pick.ph] || pick.ph, where) : pick.ch == null ? t.qRoamMoving(rawName(id)) : t.qActive(where)) + rateText(sp);
         }
         else if (on.length) {
@@ -3980,32 +4120,31 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
           if (!next && sp.req) { const need = reqText(sp.req); line = `<small>${esc(need)} · ${esc(where)}</small>`; tip = `${need} · ${where}`; }
           else {
             const need = [...sp.when].map((k) => cond(k).name).join(' / ');
-            line = `<small>${phIcon(sp.ph)}${[...sp.when].map((k) => cond(k).icon).join('')} ${esc(where)}${at ? ` · ${esc(at)}` : ''}</small>`;
+            line = `<small>${phIcon(sp.ph)}${condIcons(sp.when)}${esc(where)}${at ? ` · ${esc(at)}` : ''}</small>`;
             tip = next ? t.qNeedAt(need, where, at) : `${t.qNeed(need, where)} · ${t.qNotSoon}`;
           }
         } else if (isRoamer(id) && roamInfo(id).unlocked) { line = `<small>${t.roamMoving}</small>`; tip = t.roamMoving; }
         else { line = '<small>—</small>'; tip = t.qNowhere; }
       }
-      return `<li class="cc-qi${cls}" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
-<span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${qi}" aria-label="remove">✕</button></li>`;
+      return `<li class="cc-qi${cls}" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">${ico('grip')}</span><span class="cc-sp">${spr(id, 32, 30)}</span>
+<span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" type="button" data-qdel="${qi}" aria-label="remove">${ico('x')}</button></li>`;
     }).join('');
-    return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
+    return `<div class="cc-sec">${head}<ol class="cc-q">${rows}</ol></div>`;
   }
-
-  function roamHTML() {
+  // The roaming legendaries still free: where each is, and a button that adds it to the queue, which hunts it
+  function roamCard() {
     const t = T(), all = roamList(), list = all.filter((r) => !r.caught);
-    const card = runCard(speciesHere(), huntFocus());
-    if (!list.length) return card + `<div class="cc-sec cc-empty">${all.length ? t.roamAllCaught : t.roamNone}</div>`;
+    const head = `<div class="cc-label"><span>${t.secRoam}</span>${helpBtn('roam')}</div>`;
+    if (!list.length) return `<div class="cc-sec">${head}<div class="cc-empty">${all.length ? t.roamAllCaught : t.roamNone}</div></div>`;
     const now = gameNow();
-    // The queue hunts roamers like any other entry; this tab shows where the ones still free are and adds them to it
     const hunting = qauto ? queuePlan().pick?.id : null;
     const rows = list.map((r) => {
       const queued = inQueue(r.id), active = hunting === r.id;
       const line = !r.at || r.at.until <= now || !Number.isInteger(r.at.ch) ? t.roamMoving
         : t.roamAt(placeName(r.at.ch), Math.max(1, Math.ceil((r.at.until - now) / 60000)));
-      return `<li class="cc-qi cc-ri${active ? ' cc-active' : ''}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${active ? ' class="cc-hunt"' : ''}>${active ? '▶ ' : ''}${esc(line)}</small></span><button class="cc-radd${queued ? ' cc-in' : ''}" data-rq="${r.id}">${queued ? t.dexIn : t.dexAdd}</button></li>`;
+      return `<li class="cc-qi cc-ri${active ? ' cc-active' : ''}"><span class="cc-sp">${spr(r.id, 32, 30)}</span><span class="cc-qn"><b>${nameOf(r.id)}</b><small${active ? ' class="cc-hunt"' : ''}>${active ? ico('play') : ''}${esc(line)}</small></span><button class="cc-radd${queued ? ' cc-in' : ''}" type="button" data-rq="${r.id}">${ico(queued ? 'check' : 'plus')}<span>${queued ? t.dexIn : t.dexAdd}</span></button></li>`;
     }).join('');
-    return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
+    return `<div class="cc-sec">${head}<ol class="cc-q">${rows}</ol></div>`;
   }
 
   function dexControls() {
@@ -4069,52 +4208,76 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
   const DEX_PAGE = 30;
   function dexRowHTML(r) {
     const t = T(), open = dexOpen === r.id;
-    const add = r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</button>` : '';
-    const more = open ? `<div class="cc-dexmore">${dexMore(r).map((s) => `<span>${esc(s)}</span>`).join('')}<button class="cc-radd" data-dex-card="${r.id}">${t.dexCard}</button></div>` : '';
-    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 30, 28)}</span><span class="cc-qn"><b>#${dexBase(r.mon)} ${esc(dexName(r.mon))}${r.owned ? ' <span class="cc-ok">✓</span>' : r.apart ? ` <span class="cc-dim">${t.dexApart}</span>` : r.lost ? ` <span class="cc-dim">${t.dexLost}</span>` : ''}</b><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
+    const add = r.add != null ? `<button class="cc-radd${r.queued ? ' cc-in' : ''}" type="button" data-dex-add="${r.add}"${r.queued ? ' disabled' : ''}>${ico(r.queued ? 'check' : 'plus')}<span>${r.queued ? t.dexIn : r.plan ? t.dexAddBase : t.dexAdd}</span></button>` : '';
+    const more = open ? `<div class="cc-dexmore">${dexMore(r).map((s) => `<span>${esc(s)}</span>`).join('')}<button class="cc-link" type="button" data-dex-card="${r.id}">${ico('open')}${t.dexCard}</button></div>` : '';
+    const mark = r.owned ? `<span class="cc-own" title="${esc(t.dexHeld)}">${ico('ball')}</span>` : r.apart ? ` <span class="cc-pill">${t.dexApart}</span>` : r.lost ? ` <span class="cc-pill">${t.dexLost}</span>` : '';
+    return `<li class="cc-qi cc-ri cc-dexrow${open ? ' cc-open' : ''}" data-dex-id="${r.id}" aria-expanded="${open}"><span class="cc-sp">${spr(r.id, 32, 30)}</span><span class="cc-qn"><b><span class="cc-no">#${dexBase(r.mon)}</span>${esc(dexName(r.mon))}${mark}</b><small>${esc(dexSourceText(r))}</small></span>${add}${more}</li>`;
   }
   function dexHTML() {
     const t = T(), rows = dexList(), pages = Math.max(1, Math.ceil(rows.length / DEX_PAGE));
     dexPage = Math.min(dexPage, pages - 1);
     const page = rows.slice(dexPage * DEX_PAGE, (dexPage + 1) * DEX_PAGE);
-    // Sources take a lookup each: the rows on this page, and every missing row for the counts and the bulk button
-    for (const r of rows) if (!r.owned || page.includes(r)) Object.assign(r, dexSource(r.id, r.owned));
-    const scope = dexSpecies(), own = scope.filter((m) => ownedIn(m.id, queueReg)).length, missing = rows.filter((r) => !r.owned);
-    const addable = new Set(missing.filter((r) => r.add != null && !r.queued).map((r) => r.add)).size;
-    const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-dex-page="-1"${dexPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
-    return `<div class="cc-sec"><b title="${esc(t.dexTip)}">${t.dexSummary(own, scope.length, rows.length)}</b><div class="cc-sub"><button class="cc-radd" data-act="dexbulk"${addable ? '' : ' disabled'}>${t.dexBulk(addable)}</button></div></div><div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;
+    // Sources take a lookup each, so only this page's rows get theirs
+    for (const r of page) Object.assign(r, dexSource(r.id, r.owned));
+    const scope = dexSpecies(), own = scope.filter((m) => ownedIn(m.id, queueReg)).length, pct = scope.length ? own / scope.length * 100 : 0;
+    const pager = pages > 1 ? `<div class="cc-pages"><button class="cc-radd" type="button" data-dex-page="-1"${dexPage ? '' : ' disabled'} aria-label="${t.dexPrev}">${ico('left')}</button><span>${t.dexPage(dexPage + 1, pages)}</span><button class="cc-radd" type="button" data-dex-page="1"${dexPage < pages - 1 ? '' : ' disabled'} aria-label="${t.dexNext}">${ico('right')}</button></div>` : '';
+    return `<div class="cc-sec cc-dexsum"><div class="cc-label"><span>${t.dexOwned}<b class="cc-count">${num(own)}<small>/${num(scope.length)}</small></b></span><span class="cc-meta">${t.dexListed(num(rows.length))}</span>${helpBtn('dex')}</div><div class="cc-prog"><i style="width:${pct.toFixed(1)}%"></i></div></div>
+<div class="cc-sec"><ol class="cc-q">${page.map(dexRowHTML).join('')}</ol>${rows.length ? '' : `<div class="cc-empty">${t.dexNone}</div>`}${pager}</div>`;
   }
 
-  // The next wild shiny: how many wild battles away, the shinies ahead with the ordinary battles between them folded,
-  // the switches, what the next one can be wherever steering can still put it, and the targets. In an event, league,
-  // tower or legend zone the card says its battles take no number, and the rest still holds.
+  // The shiny tab: wild shinies, or eggs
+  function shinyTabHTML() {
+    const t = T();
+    const seg = `<div class="cc-seg cc-wide cc-views">${[['wild', t.shinyWild], ['eggs', t.shinyEggs]].map(([k, l]) => `<button type="button" data-shview="${k}"${k === shinyView ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>`;
+    return seg + (shinyView === 'eggs' ? eggHTML() : shinyHTML());
+  }
+
+  // The next wild shiny: how many wild battles away and where on this run; steering and its berries; the targets; the
+  // shinies ahead with the ordinary battles between them folded; and what the next one can be wherever steering can
+  // still put it. In an event, league, tower or legend zone its battles take no number, and the rest still holds.
   function shinyHTML() {
-    const t = T(), card = runCard(speciesHere(), huntFocus());
+    const t = T(), adv = ADV();
     try { normShinyPicks(); } catch {}
     let f = null;
     try { f = shinyForecast(); } catch {}
-    if (!f || !(f.base > 0)) return card + `<div class="cc-sec cc-empty">${t.previewUnknown}</div>`;
+    if (!f || !(f.base > 0)) return `<div class="cc-sec cc-empty">${t.unknown}</div>`;
     const sub = (s, cls = '') => `<div class="cc-sub${cls}">${s}</div>`;
     const hm = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return t.shHM(Math.floor(m / 60), m % 60); };
     const pace = pacePerHour(), n = f.now;
-    let head = `<div class="cc-label" title="${esc(t.shTip)}"><span>${t.shNextLabel}</span></div>`;
-    if (f.live) head += sub(`<b class="cc-warn">✦ ${t.shOn(f.live.n)} · ${nameOf(f.live.id)}</b>`);
-    if (n == null) head += sub(`<b>${t.shNone(num(SHINY_SCAN))}</b>`);
+    // The count names the shiny steering and the lists plan for: with a shiny berry eaten for it, the first battle only
+    // the berry makes shiny when that comes first, with the next one that needs no berry under it
+    let aim = null;
+    try { aim = landNext(); } catch {}
+    const bn = aim?.berry ? aim.n : null, hn = bn ?? n, bName = bn != null ? esc(itemName(aim.berry)) : '';
+    let head = `<div class="cc-label"><span>${t.shNextLabel}</span>${helpBtn('shNext')}</div>`;
+    if (f.live) head += sub(`<b class="cc-warn">${spark()} ${t.shOn(f.live.n)} · ${nameOf(f.live.id)}</b>`);
+    if (hn == null) head += sub(`<b>${t.shNone(num(SHINY_SCAN))}</b>`);
     else {
-      const k = n - f.w;
-      head += `<div class="cc-hero"><b class="cc-big">${num(k)}</b><span>${k ? t.shAhead(n) : t.shNextUp(n)}</span></div>`;
+      const k = hn - f.w;
+      const line = bn != null ? `<img class="cc-hb" src="${esc(itemSrc(aim.berry))}" alt="">${k ? t.shAheadBerry(hn, bName) : t.shNextUpBerry(hn, bName)}` : k ? t.shAhead(hn) : t.shNextUp(hn);
+      head += `<div class="cc-hero"><b class="cc-big">${num(k)}</b><span>${line}</span></div>`;
       if (pace) head += sub(`${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}`);
+      if (bn != null && n != null) head += sub(t.shPlainNext(n, num(n - f.w), bName));
     }
     const away1 = f.away[0];
-    if (away1 && (n == null || away1.n < n)) head += sub(esc(t.shAwayFirst(away1.n, num(away1.n - f.w), away1.away.map(regionName))));
-    let seq = '', eat = '', have = 0;
+    if (away1 && (hn == null || away1.n < hn)) head += sub(esc(t.shAwayFirst(away1.n, num(away1.n - f.w), away1.away.map(regionName))));
+    // Where the next one falls on this run
+    const sh = adv && !special(adv) ? shinyStep(adv) : null;
+    if (sh) head += sub(sh.away?.length ? esc(t.shOnlyRun(sh.n, sh.away.map(regionName))) : sh.i < 0 ? t.shNotRun(sh.n) : t.shStepHere(sh.n, sh.i + 1, sh.i - Math.max(0, adv.node | 0)));
+    let have = 0;
     try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
     const EAT = { lasts: t.shEatLasts, at: t.shEatAt, soon: t.shEatSoon, none: t.shEatNone, failed: t.shEatFailed, nobag: t.shEatNoBag };
+    const berry = f.top ? esc(itemName(f.top[0])) : '';
+    // The switches: steering, with the capture berry it eats, and the shiny berry
+    const cap = topBerry('capture');
+    const steerTip = t.shAutoTip(LAND_AHEAD, cap ? itemName(cap[0]) : '') + '\n' + t.shAutoPickTip(LAND_AHEAD) + (f.top ? '\n' + t.shEatTip(itemName(f.top[0]), BERRY_BLIND) : '');
+    const tog = (act, on, label) => `<button class="cc-tog${on ? ' cc-on' : ''}" type="button" data-act="${act}" aria-pressed="${on}"><span>${label}</span><span class="cc-switch"><i></i></span></button>`;
+    let steer = tog('shauto', shinyAuto, t.shAuto) + (shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : '') + tog('shautopick', shinyAutoPick, t.shAutoPick);
     // The list for the region you are in, with the shinies only another opened region gives up to its last row
     const list = new Map(f.ahead.map((h) => [h.n, h]));
     for (const h of f.away) if (!f.ahead.length || h.n < f.ahead.at(-1).n) list.set(h.n, { ...list.get(h.n), ...(list.has(h.n) ? { away: h.away } : h) });
+    let seq = '';
     if (list.size) {
-      const berry = f.top ? esc(itemName(f.top[0])) : '';
       const tip = (h) => {
         if (!pace) return '';
         const b = berryWhen(h, f, pace);
@@ -4125,22 +4288,19 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         const k = h.n - f.w, gap = at != null && h.n > at ? `<li class="cc-fold">${t.shGap(num(h.n - at))}</li>` : '';
         at = h.n + 1;
         const more = h.plain ? (pace ? t.shAbout(hm(k / pace * HOUR)) : '') : tip(h);
-        const pill = h.plain ? `<span class="cc-pill cc-shiny">${t.shShiny}</span>` : `<span class="cc-pill cc-gold" title="${t.shOnlyBerry(berry)}">${berry}</span>`;
         const where = h.away?.length ? `<small class="cc-warn">${esc(t.shOnlyIn(h.away.map(regionName)))}</small>` : '';
-        const c = choiceAt(h.n), pk = c?.id ? `<small class="cc-okc">${esc((c.auto ? t.shPickedAuto : t.shPicked)(rawName(c.id)))}</small>` : '';
-        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}${where}${pk}</span>${pill}</li>`;
+        const c = choiceAt(h.n), pk = c?.id ? `<span class="cc-picked" title="${esc((c.auto ? t.shPickedAuto : t.shPicked)(rawName(c.id)))}">${spr(c.id, 30, 26, true)}</span>` : '';
+        const bi = h.plain || !f.top ? '' : `<img src="${esc(itemSrc(f.top[0]))}" width="22" height="22" alt="" title="${esc(t.shOnlyBerry(itemName(f.top[0])))}">`;
+        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp">${spark(!h.plain)}</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}${more ? ` · ${more}` : ''}</small>${where}</span><span class="cc-tail">${bi}${pk}</span></li>`;
       }).join('');
       const state = f.active ? t.shBerryOn(esc(itemName(f.active)), Math.ceil(f.left / 60000)) : f.top ? t.shBerryHave(berry, num(have)) : '';
-      eat = f.top ? `<button class="cc-line cc-tog${berryAuto ? ' cc-on' : ''}" data-act="shberry" aria-pressed="${berryAuto}" title="${esc(t.shEatTip(itemName(f.top[0]), BERRY_BLIND))}"><span>${t.shEat(berry)}</span><span class="cc-switch"><i></i></span></button>${berryState ? sub(EAT[berryState.k](berry, berryState.n)) : ''}` : '';
-      seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
+      if (f.top) steer += tog('shberry', berryAuto, t.shEat(berry)) + (berryState ? sub(EAT[berryState.k](berry, berryState.n)) : '');
+      seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span>${state ? `<span class="cc-meta">${state}</span>` : ''}${helpBtn('shList')}</div><ol class="cc-q">${rows}</ol></div>`;
     }
-    const chips = [...shinyPicks].map((id, i) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}">${shinyPicks.size > 1 ? `<b class="cc-chip-n">${i + 1}</b>` : ''}<span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
-    // The switches: steering, with the capture berry it eats; the automatic pick; and the shiny berry
-    const cap = topBerry('capture');
-    const autoBtn = `<button class="cc-line cc-tog${shinyAuto ? ' cc-on' : ''}" data-act="shauto" aria-pressed="${shinyAuto}" title="${esc(t.shAutoTip(LAND_AHEAD, cap ? itemName(cap[0]) : ''))}"><span>${t.shAuto}</span><span class="cc-switch"><i></i></span></button>${shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : ''}`;
-    const pickBtn = `<button class="cc-line cc-tog${shinyAutoPick ? ' cc-on' : ''}" data-act="shautopick" aria-pressed="${shinyAutoPick}" title="${esc(t.shAutoPickTip(LAND_AHEAD))}"><span>${t.shAutoPick}</span><span class="cc-switch"><i></i></span></button>`;
-    const switches = `<div class="cc-sec">${autoBtn}${pickBtn}${eat}</div>`;
-    const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}</div>`;
+    const switches = `<div class="cc-sec"><div class="cc-label"><span>${t.autoLabel}</span>${helpBtn('shSteer', steerTip)}</div>${steer}</div>`;
+    const chips = [...shinyPicks].map((id, i) => `<button class="cc-chip" type="button" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}">${shinyPicks.size > 1 ? `<b class="cc-chip-n">${i + 1}</b>` : ''}<span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}${ico('x')}</button>`).join('');
+    const addChip = `<button class="cc-chip cc-add${shSearchOpen ? ' cc-on' : ''}" type="button" data-shadd aria-expanded="${shSearchOpen}">${ico('plus')}${t.shAdd}</button>`;
+    const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span>${helpBtn('shTargets')}</div><div class="cc-chips">${chips}${addChip}</div></div>`;
     // What a shiny can be wherever steering can still put it, one row per evolution line, to pick from: steering goes
     // for a pick alone with that shiny, and for the targets otherwise. Lines worth catching by default, or all. Above
     // it, the shinies to pick for: the next one, then the others in the list ahead, those only a shiny berry makes shiny
@@ -4158,14 +4318,23 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       try { r = shinyRows(wn, sel.mult, shinyOptAll); } catch {}
       const pages = Math.ceil(r.rows.length / SHINY_REC);
       shinyOptPage = Math.max(0, Math.min(shinyOptPage, pages - 1));
-      const rows = r.rows.slice(shinyOptPage * SHINY_REC, (shinyOptPage + 1) * SHINY_REC).map((o) => {
+      const pageRows = r.rows.slice(shinyOptPage * SHINY_REC, (shinyOptPage + 1) * SHINY_REC);
+      // A row: the name and chance, then the guide rank, the capture berry and an owned shiny as marks before where
+      // and when; the full place, route included, is its title
+      const rows = pageRows.map((o) => {
         const on = o.base === r.pick, label = on ? t.shUnchoose : t.shChoose;
-        const place = o.stay != null ? t.shThisRun(o.stay + 1) : `${esc(placeName(o.ch))} · ${esc(tr(o.step.name || ''))} · ${t.shFresh(o.from + 1, o.to + 1)}${d >= o.from && d <= o.to ? ` · <span class="cc-okc">${t.shFreshNow}</span>` : ''}`;
-        const rec = o.rec ? `<small class="cc-okc" title="${esc(t.shRecSrc)}">${esc(t.shOptRec(o.rec.rank, lineDepth(o.rec.target) > lineDepth(o.id) ? rawName(o.rec.target) : ''))}</small>` : '';
-        const note = rec + (o.ok ? '' : o.eat ? `<small class="cc-okc">${t.shCatchEat(esc(itemName(o.berry)))}</small>` : `<small class="cc-warn">${t.shCatchBerry(esc(itemName(o.berry)))}</small>`) + (shinyOwned(o.id) ? `<small class="cc-dim">${t.shOwned}</small>` : '');
-        return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 30, 26, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim">${pctText(o.p)}</span></b><small class="cc-wrap">${place}${o.places > 1 ? ` · ${t.shMorePlaces(o.places - 1)}` : ''}</small>${note}</span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}" title="${label}"><span>${label}</span></button></li>`;
+        // Line two wraps only between its parts, never inside "battles 1–3"
+        const nw = (s) => `<span class="cc-nw">${s}</span>`;
+        const when = o.stay != null ? t.shThisRun(o.stay + 1) : t.shFresh(o.from + 1, o.to + 1);
+        const place = o.stay != null ? nw(when) : `${nw(esc(placeName(o.ch)))} · ${nw(when)}${d >= o.from && d <= o.to ? ` · ${nw(`<span class="cc-okc">${t.shFreshNow}</span>`)}` : ''}`;
+        const full = o.stay != null ? when : `${placeName(o.ch)} · ${tr(o.step.name || '')} · ${when}`;
+        const to = o.rec && lineDepth(o.rec.target) > lineDepth(o.id) ? rawName(o.rec.target) : '';
+        const rank = o.rec ? `<span class="cc-rk" title="${esc(t.shOptRec(o.rec.rank, to))}">${ico('medal')}${o.rec.rank}</span>` : '';
+        const berry = o.ok ? '' : `<img class="cc-bi${o.eat ? '' : ' cc-need'}" src="${esc(itemSrc(o.berry))}" width="16" height="16" alt="" title="${esc(o.eat ? t.shCatchEat(itemName(o.berry)) : t.shCatchBerry(itemName(o.berry)))}">`;
+        const owned = shinyOwned(o.id) ? `<span class="cc-shown" title="${esc(t.shOwned)}">${spark(true)}</span>` : '';
+        return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 32, 28, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim">${pctText(o.p)}</span></b><small class="cc-wrap" title="${esc(full)}">${rank}${berry}${owned}${place}${o.places > 1 ? ` · ${nw(t.shMorePlaces(o.places - 1))}` : ''}</small></span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" type="button" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}" title="${label}">${ico(on ? 'x' : 'check')}<span>${label}</span></button></li>`;
       }).join('');
-      const pager = pages > 1 ? `<div class="cc-dexpages"><button class="cc-radd" data-shopt-page="-1"${shinyOptPage ? '' : ' disabled'}>${t.dexPrev}</button><span>${t.dexPage(shinyOptPage + 1, pages)}</span><button class="cc-radd" data-shopt-page="1"${shinyOptPage < pages - 1 ? '' : ' disabled'}>${t.dexNext}</button></div>` : '';
+      const pager = pages > 1 ? `<div class="cc-pages"><button class="cc-radd" type="button" data-shopt-page="-1"${shinyOptPage ? '' : ' disabled'} aria-label="${t.dexPrev}">${ico('left')}</button><span>${t.dexPage(shinyOptPage + 1, pages)}</span><button class="cc-radd" type="button" data-shopt-page="1"${shinyOptPage < pages - 1 ? '' : ' disabled'} aria-label="${t.dexNext}">${ico('right')}</button></div>` : '';
       // Each target this battle cannot be anywhere in reach, by why, so steering cannot land it this time
       const why = new Map();
       if (chosen == null) {
@@ -4178,23 +4347,34 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         }
       }
       const MISS = { draw: t.shMissDraw, rate: t.shMissRate, roam: t.shMissRoam, none: t.shMissNone, ball: t.shMissBall, late: t.shMissLate };
-      const missLine = [...why].map(([k, names]) => `<div class="cc-preview-meta">${esc(MISS[k](wn, names))}</div>`).join('');
-      const unpick = chosen != null && !r.rows.some((o) => o.base === r.pick) ? ` <button class="cc-radd" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>` : '';
-      const pick = chosen == null ? '' : sub(esc((choiceAt(wn).auto ? t.shChoiceAuto : t.shChoiceOn)(rawName(chosen))) + unpick) + (shinyAuto ? sel.berry ? sub(esc(t.shPickEat(itemName(sel.berry)))) : '' : sub(esc(t.shChoiceOff), ' cc-warn'));
+      const missLine = [...why].map(([k, names]) => `<div class="cc-missline">${esc(MISS[k](wn, names))}</div>`).join('');
+      // The pick shows as its row; a line names it, to cancel, only while that row is on another page or not listed
+      const offPage = chosen != null && !pageRows.some((o) => o.base === r.pick);
+      const pick = (offPage ? sub(`${esc((choiceAt(wn)?.auto ? t.shPickedAuto : t.shPicked)(rawName(chosen)))} <button class="cc-link" type="button" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>`) : '') + (chosen != null && !shinyAuto ? sub(esc(t.shChoiceOff), ' cc-warn') : '');
       const awayAt = shinyElsewhere(wn, sel.mult);
       const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (sel.berry ? t.shWhenBerry(esc(itemName(sel.berry))) : '') + (awayAt ? esc(t.shWhenAway(awayAt.map(regionName))) : '');
       const turnTip = (x) => { const a = shinyElsewhere(x.n, x.mult); return x.berry ? t.shOnlyBerry(itemName(x.berry)) : a ? t.shOnlyIn(a.map(regionName)) : ''; };
-      const turnSeg = turns.length > 1 ? `<div class="cc-seg cc-wide cc-turns">${turns.map((x) => `<button data-shopt-n="${x.n}"${x === sel ? ' class="cc-sel"' : ''} title="${esc(turnTip(x))}">#${x.n}${x.berry ? `<img src="${esc(itemSrc(x.berry))}" width="14" height="14" alt="">` : ''}${choiceFor(x.n) ? ' ✓' : ''}</button>`).join('')}</div>` : '';
-      const seg = r.all ? `<div class="cc-seg cc-wide">${[[false, t.shOptWorth(r.worth)], [true, t.shOptAll(r.all)]].map(([v, l]) => `<button data-shopt-view="${v ? 'all' : 'worth'}"${v === shinyOptAll ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>` : '';
-      const body = r.rows.length ? `<ol class="cc-q">${rows}</ol>${pager}` : r.all ? `<div class="cc-empty">${t.shOptNoWorth(r.all)}</div>` : '';
-      where = `<div class="cc-sec"><div class="cc-label"><span>${label}</span></div>${turnSeg}${seg}${pick}${missLine}${body}</div>`;
+      const turnSeg = turns.length > 1 ? `<div class="cc-seg cc-wide cc-turns">${turns.map((x) => `<button type="button" data-shopt-n="${x.n}"${x === sel ? ' class="cc-sel"' : ''} title="${esc(turnTip(x))}">#${x.n}${x.berry ? `<img src="${esc(itemSrc(x.berry))}" width="14" height="14" alt="">` : ''}${choiceFor(x.n) ? ico('check') : ''}</button>`).join('')}</div>` : '';
+      const seg = r.all ? `<div class="cc-seg cc-wide">${[[false, t.shOptWorth(r.worth)], [true, t.shOptAll(r.all)]].map(([v, l]) => `<button type="button" data-shopt-view="${v ? 'all' : 'worth'}"${v === shinyOptAll ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>` : '';
+      const opts = r.rows.length ? `<ol class="cc-q">${rows}</ol>${pager}` : r.all ? `<div class="cc-empty">${t.shOptNoWorth(r.all)}</div>` : '';
+      where = `<div class="cc-sec"><div class="cc-label cc-wrapl"><span>${label}</span>${helpBtn('shOpts', t.help.shOpts + '\n' + t.shRecSrc)}</div>${turnSeg}${seg}${pick}${missLine}${opts ? `<div class="cc-optlist">${opts}</div>` : ''}</div>`;
     }
-    return card + `<div class="cc-sec">${head}</div>` + seq + switches + where + targets;
+    return `<div class="cc-sec">${head}</div>` + switches + targets + seq + where;
   }
 
   // Game Corner, read only: nothing here spins or launches. Slots: every bet's next 777 and BAR. Pachinko: the items the
   // middle hole gives next.
   const num = (n) => Math.round(n).toLocaleString('en-US');
+  // An amount from 10,000 up as 12.3K, 4.56M or 1.2B: three significant digits, a rounded 1,000 moving up a unit
+  const big = (n) => {
+    n = Math.round(n);
+    if (Math.abs(n) < 1e4) return num(n);
+    let i = 0, v = n;
+    while (Math.abs(v) >= 1e3 && i < 3) { v /= 1e3; i++; }
+    let s = +v.toPrecision(3);
+    if (Math.abs(s) >= 1e3 && i < 3) { s = +(v / 1e3).toPrecision(3); i++; }
+    return s + ' KMB'[i];
+  };
   const itemSrc = (id) => { try { return NS.UI.itemSrc(id); } catch { return `assets/items/${id}.png`; } };
   function slotHTML() {
     const t = T(), bet = slotBet();
@@ -4213,13 +4393,13 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     // Cards, or on a phone one row a bet (the stylesheet shows one of the two)
     const cards = [], rows = [];
     for (const m of SLOT_MULTS) {
-      const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m)), won = f.small ? `<i>+${num(f.small.pay * m)}</i>` : '';
-      cards.push(`<div class="cc-bet${afford ? '' : ' cc-poor'}"><div class="cc-bet-h"><b>×${m}</b><span>${t.slCost(num(bet * m))}</span></div>
-${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f.small.kind, 18) : LSM, f.small, afford, won)}<div class="cc-bet-f">${t.slAfford(num(afford))}</div></div>`);
-      rows.push(`<tr${afford ? '' : ' class="cc-poor"'}><th>×${m}</th>${cell(f.seven, afford)}${cell(f.bar, afford)}${cell(f.small, afford, won, f.small ? three(f.small.kind, 14) : '')}<td>${num(afford)}</td></tr>`);
+      const f = slotForecast(slotKey(m)), afford = Math.floor(money / (bet * m)), won = f.small ? `<i>+${big(f.small.pay * m)}</i>` : '';
+      cards.push(`<div class="cc-bet${afford ? '' : ' cc-poor'}"><div class="cc-bet-h"><b>×${m}</b><span>${t.slCost(big(bet * m))}</span></div>
+${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f.small.kind, 18) : LSM, f.small, afford, won)}<div class="cc-bet-f">${t.slAfford(big(afford))}</div></div>`);
+      rows.push(`<tr${afford ? '' : ' class="cc-poor"'}><th>×${m}</th>${cell(f.seven, afford)}${cell(f.bar, afford)}${cell(f.small, afford, won, f.small ? three(f.small.kind, 14) : '')}<td>${big(afford)}</td></tr>`);
     }
-    const table = `<table class="cc-btab" title="${esc(t.slReach)}"><thead><tr><th></th><th>${L7}</th><th>${LBAR}</th><th>${LSM}</th><th>${t.slAffordH}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
-    return `<div class="cc-sec"><div class="cc-label"><span>${t.slWallet(num(money), num(coins))}</span><span class="cc-btab-cost">${t.slTabCost(num(bet))}</span></div><div class="cc-bets" title="${esc(t.slReach)}">${cards.join('')}</div>${table}</div>`;
+    const table = `<table class="cc-btab"><thead><tr><th></th><th>${L7}</th><th>${LBAR}</th><th>${LSM}</th><th>${t.slAffordH}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    return `<div class="cc-sec"><div class="cc-label"><span>${t.slWallet(big(money), big(coins))}</span><span class="cc-meta cc-btab-cost">${t.slTabCost(num(bet))}</span>${helpBtn('slots')}</div><div class="cc-bets">${cards.join('')}</div>${table}</div>`;
   }
   function pachiHTML() {
     const t = T(), f = pachiForecast();
@@ -4228,80 +4408,86 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     const top = f.top.length ? f.top.map((b) => `<div class="cc-kv"><span>${t.pcAt(b.at)}</span><b>${icon(b)}${esc(name(b))}</b></div>`).join('')
       : `<div class="cc-empty">${t.pcNoTop(PACHI_SCAN)}</div>`;
     const cells = f.next.map((b) => `<span class="cc-cell${b.top ? ' cc-top' : b.stone ? ' cc-stone' : ''}" title="${esc(`${t.pcAt(b.at)} · ${name(b)}`)}">${icon(b)}<small>${b.at}</small></span>`).join('');
-    return `<div class="cc-sec"><div class="cc-label" title="${esc(t.pcTip)}"><span>${t.pcTop}</span><span>${t.pcCounts(num(f.shots), num(f.boxes))}</span></div>${top}</div>
+    return `<div class="cc-sec"><div class="cc-label"><span>${t.pcTop}</span><span class="cc-meta">${t.pcCounts(big(f.shots), big(f.boxes))}</span>${helpBtn('pachi')}</div>${top}</div>
 <div class="cc-sec"><div class="cc-label"><span>${t.pcNext(f.next.length)}</span></div><div class="cc-grid">${cells}</div></div>`;
   }
   function casinoHTML() {
     const t = T();
-    const seg = `<div class="cc-seg cc-wide">${[['slots', t.csSlots], ['pachi', t.csPachi]].map(([k, l]) => `<button data-casino="${k}"${k === casinoView ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>`;
+    const seg = `<div class="cc-seg cc-wide cc-views">${[['slots', t.csSlots], ['pachi', t.csPachi]].map(([k, l]) => `<button type="button" data-casino="${k}"${k === casinoView ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>`;
     let html;
-    try { html = casinoView === 'pachi' ? pachiHTML() : slotHTML(); } catch { html = `<div class="cc-sec cc-empty">${t.previewUnknown}</div>`; }
+    try { html = casinoView === 'pachi' ? pachiHTML() : slotHTML(); } catch { html = `<div class="cc-sec cc-empty">${t.unknown}</div>`; }
     return seg + html;
   }
 
-  // Eggs: the incubator, the next egg and the next shiny egg, the next 20, and how the server's results compared
+  // Eggs: the incubator, the next egg and the next shiny egg, and the next 20
   function eggHTML() {
     const t = T(), v = eggView();
-    if (!v) return `<div class="cc-sec"><div class="cc-empty">${t.eggNoSave}</div></div>`;
+    if (!v) return `<div class="cc-sec cc-empty">${t.eggNoSave}</div>`;
     const hm = (ms) => { const m = Math.ceil(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-    const card = (title, meta, body) => `<div class="cc-sec"><div class="cc-label"><span>${title}</span><span>${meta}</span></div>${body}</div>`;
+    const card = (title, meta, body, tools = '') => `<div class="cc-sec"><div class="cc-label"><span>${title}</span>${meta ? `<span class="cc-meta">${meta}</span>` : ''}${tools}</div>${body}</div>`;
     const row = (sprite, name, line, tail = '') => `<li class="cc-qi cc-ri"><span class="cc-sp">${sprite}</span><span class="cc-qn"><b>${name}</b><small>${line}</small></span>${tail}</li>`;
-    const kv = (key, value) => `<div class="cc-kv"><span>${key}</span><b>${value}</b></div>`;
     // Unlinked games settle shiny locally (solid); a linked game's marks are guesses until the server answers
     const shinyPill = (settled) => `<span class="cc-pill ${settled ? 'cc-shiny' : 'cc-gold'}">${settled ? t.eggShiny : t.eggMaybe}</span>`;
-    const lays = (e) => row(spr(e.species, 30, 26, e.shiny === true), nameOf(e.species), t.eggFrom(nameOf(e.parent)) + (e.toGo ? ` · ${t.eggToGo(e.toGo)}` : ''),
+    const lays = (e) => row(spr(e.species, 32, 28, e.shiny === true), nameOf(e.species), t.eggFrom(nameOf(e.parent)) + (e.toGo ? ` · ${t.eggToGo(e.toGo)}` : ''),
       e.shiny === true && !e.toGo ? shinyPill(!v.linked) : '');
-    let h = v.predOff ? `<div class="cc-note">${t.eggPredOff}</div>` : v.linked ? `<div class="cc-note">${t.eggLinked}</div>` : '';
+    // A linked game: the server decides shiny and the marks here are guesses, switched off once its results disagree
+    const tag = v.predOff ? `<span class="cc-pill cc-bad">${t.eggPredOffTag}</span>` : v.linked ? `<span class="cc-pill">${t.eggLinkedTag}</span>` : '';
+    const help = helpBtn('eggs', t.help.eggs + (v.predOff ? '\n' + t.eggPredOff : v.linked ? '\n' + t.eggLinked : ''));
 
     const inc = v.incubator.map((e) => {
-      const tag = e.shiny === true ? shinyPill(true) : e.shiny === false ? '' : e.guess ? shinyPill(false) : `<span class="cc-pill">${t.eggPending}</span>`;
+      const pill = e.shiny === true ? shinyPill(true) : e.shiny === false ? '' : e.guess ? shinyPill(false) : `<span class="cc-pill">${t.eggPending}</span>`;
       const line = `${e.k === null ? '' : `#${e.k} · `}${e.ready ? `<span class="cc-okc">${t.eggReady}</span>` : hm(e.left)}`;
-      return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(e.id, 30, 26, e.shiny === true)}</span><span class="cc-qn"><b>${nameOf(e.id)}</b><small>${line}</small>${
-        e.ready ? '' : `<div class="cc-bar"><i style="width:${e.pct}%"></i></div>`}</span>${tag}</li>`;
+      return `<li class="cc-qi cc-ri"><span class="cc-sp">${spr(e.id, 32, 28, e.shiny === true)}</span><span class="cc-qn"><b>${nameOf(e.id)}</b><small>${line}</small>${
+        e.ready ? '' : `<div class="cc-bar"><i style="width:${e.pct}%"></i></div>`}</span>${pill}</li>`;
     }).join('');
-    h += card(t.eggInc, v.incubator.length || '', inc ? `<ol class="cc-q">${inc}</ol>` : `<div class="cc-empty">${t.eggIncEmpty}</div>`);
+    let h = card(t.eggInc, v.hatched ? t.eggHatched(num(v.hatched)) : '', inc ? `<ol class="cc-q">${inc}</ol>` : `<div class="cc-empty">${t.eggIncEmpty}</div>`, tag + help);
 
     if (!v.nextEgg) h += card(t.eggNext, '', `<div class="cc-empty">${t.eggNoParent}</div>`);
     else {
-      h += card(t.eggNext, v.charges ? t.eggBerry(v.charges) : '', `<div class="cc-big">#${v.nextEgg.k}</div><ol class="cc-q">${lays(v.nextEgg)}</ol>`);
+      h += card(t.eggNext, v.charges ? t.eggBerry(v.charges) : '', `<div class="cc-eggno"><b class="cc-big">#${v.nextEgg.k}</b></div><ol class="cc-q">${lays(v.nextEgg)}</ol>`);
       if (v.nextShiny) h += card(v.nextEgg.shiny ? t.eggAfterShiny : t.eggNextShiny, '',
-        `<div class="cc-big">#${v.nextShiny.k}</div><ol class="cc-q">${lays({ ...v.nextShiny, shiny: true })}</ol>`);
+        `<div class="cc-eggno"><b class="cc-big">#${v.nextShiny.k}</b></div><ol class="cc-q">${lays({ ...v.nextShiny, shiny: true })}</ol>`);
       else if (v.nextShiny === false) h += card(t.eggNextShiny, '', `<div class="cc-empty">${t.eggNone}</div>`);
       const cells = v.upcoming.map((e) => {
         const tip = esc(`#${e.k} · ${rawName(e.parent)} → ${rawName(e.species)}`);
-        return `<span class="cc-cell${e.shiny ? ' cc-shiny' : ''}" title="${tip}">${spr(e.species, 26, 22, !!e.shiny)}</span>`;
+        return `<span class="cc-cell${e.shiny ? ' cc-shiny' : ''}" title="${tip}">${spr(e.species, 28, 24, !!e.shiny)}${e.shiny ? spark() : ''}</span>`;
       }).join('');
       const shinies = v.upcoming.filter((e) => e.shiny).length;
       h += card(t.eggUpcoming(v.upcoming.length), v.predOff ? '' : t.eggShinyCount(shinies), `<div class="cc-grid">${cells}</div>`);
     }
-
-    const r = v.record;
-    let rec = v.hatched ? kv(t.eggHatched, v.hatched) : '';
-    if (r.n) {
-      rec += kv(t.eggServer, r.mismatches.length ? `<span class="cc-warn">${t.eggMatchOf(r.matches, r.n)}</span>` : t.eggMatchOf(r.matches, r.n));
-      rec += kv(t.eggShinyPair, `${r.predShiny}/${r.shiny}`);
-    }
-    if (r.local) rec += kv(t.eggLocal, t.eggMatchOf(r.localOk, r.local));
-    if (r.mismatches.length) rec += `<ol class="cc-q">${r.mismatches.slice(-5).reverse().map((m) =>
-      row(spr(m.id, 30, 26, m.s), m.id ? nameOf(m.id) : '?', `#${m.k} · ${t.eggMiss(m.p, m.s)}`)).join('')}</ol>`;
-    h += card(t.eggRecord, '', rec || `<div class="cc-empty">${t.eggRecNone}</div>`);
     return h;
   }
 
-  let lastHtml = '';
+  let lastHtml = '', lastRun = '';
   function render(force) {
     if (off) return;
     if (!panel) return;
-    const t = T();
+    const t = T(), mode = autoMode();
     panel.setAttribute('aria-label', t.title);
     panel.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.l === lang));
-    panel.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('cc-sel', b.dataset.tab === tab));
+    for (const [k, label] of TABS) {
+      const b = panel.querySelector(`[data-tab="${k}"]`);
+      b.classList.toggle('cc-sel', k === tab);
+      b.setAttribute('aria-label', t[label]);
+    }
     panel.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t[el.dataset.t]; });
     panel.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(tab); });
-    if (qauto) els.autoRow.hidden = els.itemRow.hidden = els.stepRow.hidden = true;
+    for (const b of els.modes) {
+      const m = b.dataset.mode;
+      b.textContent = m === 'steps' ? t.modeSteps(stepAt) : t.modes[m];
+      b.title = m === 'steps' ? t.modeTips.steps(stepAt) : t.modeTips[m];
+    }
+    // The head's chip: what runs, with a sparkle while steering is on too
+    const run = mode || shinyAuto ? esc(mode ? (mode === 'steps' ? t.modeSteps(stepAt) : t.modes[mode]) : t.modeShiny) + (mode && shinyAuto ? spark() : '') : '';
+    if (run !== lastRun) { els.run.innerHTML = run; lastRun = run; }
+    els.run.hidden = !run;
+    els.run.title = [mode && (mode === 'steps' ? t.modeTips.steps(stepAt) : t.modeTips[mode]), shinyAuto && t.shAuto].filter(Boolean).join(' · ');
+    els.set.title = t.setTitle;
+    els.set.setAttribute('aria-label', t.setTitle);
+    qtop.hidden = !(tab === 'queue' || (tab === 'shiny' && shinyView === 'wild' && shSearchOpen));
+    if (qtop.hidden) sugEl.hidden = true;
     if (tab === 'dex') dexControls();
     searchEl.placeholder = tab === 'shiny' ? t.shSearch : t.qSearch;
-    els.extra.style.opacity = auto || qauto || itemAuto || stepAuto ? '1' : '.5';
     const fresh = notice && Date.now() - noticeAt < 20000;
     const stat = (fresh && notice) || status || (replays ? t.restarted(replays) : '');
     statEl.textContent = stat;
@@ -4309,15 +4495,13 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     statEl.classList.toggle('cc-gold', !!fresh);
     statEl.hidden = !stat;
     syncControls();
-    els.foot.hidden = [...els.foot.children].every((c) => c.hidden);
     if (!panel.classList.contains('cc-open') || dragging != null) return;
     if (!nameDict[lang]) loadNames(lang).then(() => { if (nameDict[lang]) render(true); });
 
     let html;
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
     else if (!ADV() || !NS.STORY?.CHAPTERS) html = `<div class="cc-sec cc-empty">${t.loading}</div>`;
-    else html = tab === 'queue' ? queueHTML() : tab === 'dex' ? dexHTML() : tab === 'roam' ? roamHTML() : tab === 'shiny' ? shinyHTML()
-      : tab === 'eggs' ? eggHTML() : tab === 'slots' ? casinoHTML() : chapterHTML();
+    else html = tab === 'queue' ? huntHTML() : tab === 'dex' ? dexHTML() : tab === 'shiny' ? shinyTabHTML() : tab === 'slots' ? casinoHTML() : chapterHTML();
     if (force || html !== lastHtml) { body.innerHTML = html; lastHtml = html; hydrate(body); }
   }
 
