@@ -1370,8 +1370,8 @@ test('shiny: the active shiny berry decides the next number, and a wild battle o
 });
 // 103 is shiny only under the shiny berry's doubled rate, 110 at the base rate. The berry switch clicks the berry's cell in
 // the game's Consumables box; here a click either eats (the game sets the buff) or is not taken.
-function berryGame({ wildN, eats }) {
-  const g = shinyGame({ wildN, shiny: [], stored: { 'cc-shinyAuto': 'false', 'cc-berryAuto': 'true' } });
+function berryGame({ wildN, eats, stored = {} }) {
+  const g = shinyGame({ wildN, shiny: [], stored: { 'cc-shinyAuto': 'false', 'cc-berryAuto': 'true', ...stored } });
   g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? ({ 103: 0.015, 110: 0.005 })[n] ?? 0.9 : 0.4);
   g.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
   const clicks = [];
@@ -1421,6 +1421,50 @@ test('shiny berry: at the recent pace, eats 5 minutes and at least 3 battles ahe
   assert.deepEqual(g.clicks, [100, 100]);
   assert.deepEqual(g.berry(), { k: 'failed', n: 103 });
   assert.equal(g.timers.size, 0);
+});
+test('shiny berry: with berries in the bag and the switch off, a pick for a battle only the berry makes shiny has steering plan for it and eat one in time', () => {
+  const g = berryGame({ wildN: 98, eats: true, stored: { 'cc-shinyAuto': 'true', 'cc-berryAuto': 'false', 'cc-shinyPicks': '[]' } });
+  assert.equal(g.berry(), null);
+  assert.equal(g.run('landNext().n'), 110);
+  g.run('chooseShiny(1, 103)');
+  const next = g.run('landNext()');
+  assert.deepEqual([next.n, next.mult, next.berry], [103, 2, 'starf']);
+  assert.deepEqual(g.berry(), { k: 'soon', n: 103 });
+  // Steering's move for 103 is due in the same tick; both run
+  for (let i = 0; i < 4 && g.timers.size; i++) g.fire();
+  assert.deepEqual(g.clicks, [98]);
+  // With steering off the pick steers nothing, so no berry is eaten for it
+  const off = berryGame({ wildN: 98, eats: true, stored: { 'cc-berryAuto': 'false', 'cc-shinyPicks': '[]' } });
+  off.run('chooseShiny(1, 103)');
+  assert.equal(off.berry(), null);
+  assert.equal(off.run('landNext().n'), 110);
+});
+// Kanto holds chapter 2 and its Pokédex is complete, which doubles its rate: 101 is shiny only there, 130 anywhere
+function completeGame(picks) {
+  const g = shinyGame({ shiny: [], stored: { 'cc-shinyPicks': JSON.stringify(picks) } });
+  Object.assign(g.ns.STORY, { REGIONS: [{ key: 'unova' }, { key: 'kanto' }], regionOf: (ch) => ({ key: ch === 2 ? 'kanto' : 'unova' }), regionUnlocked: () => true });
+  Object.assign(g.ns.Game, {
+    shinyRate: (reg) => (reg === 'kanto' ? 0.02 : 0.01),
+    fixedRoll: (key, n) => (key === 'wild' ? ({ 101: 0.015, 130: 0.001 })[n] ?? 0.9 : key === 'wildcatch' ? 0.1 : 0.4),
+  });
+  return g;
+}
+test('shiny: a battle shiny only in a region whose Pokédex is complete is listed with that region, steered there, and never held on a run elsewhere', () => {
+  const g = completeGame([333]), f = g.run('shinyForecast()');
+  assert.equal(f.now, 130);
+  assert.deepEqual(Array.from(f.away, (h) => [h.n, Array.from(h.away)]), [[101, ['kanto']]]);
+  assert.equal(g.run('landNext().n'), 101);
+  g.run('tick()'); g.fire();
+  assert.deepEqual(g.calls, [['go', 2]]);
+  // Only Unova gives species 1: this run meets 101, which is not shiny there, so steering holds nothing and moves nowhere
+  const u = completeGame([1]);
+  assert.equal(u.run('numberedAhead(ADV()).some((x) => x.n === 101)'), true);
+  u.run('tick()');
+  assert.equal(u.timers.size, 0);
+  assert.deepEqual(u.calls, []);
+  assert.equal(u.run('landPlan().stay'), null);
+  const s = u.run('shinyStep()');
+  assert.deepEqual([s.i, s.n, Array.from(s.away)], [-1, 101, ['kanto']]);
 });
 test('shiny list: runs to the third shiny at the base rate, carries on as the save moves, starts over on a handback', () => {
   const g = shinyGame({ shiny: [] }), rolls = [];

@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      4.2.0
+// @version      4.3.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '4.2.0';
+  window.__pcTools = '4.3.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -157,7 +157,7 @@
       qIdle: '队列里暂时没有能抓的，推最新章节中', qIdleNext: (n, at) => `队列里暂时没有能抓的，推最新章节中；${n}预计 ${at} 起能抓`, qAllDone: '队列都抓完了，推最新章节中',
       qCaptureOff: '游戏的自动捕捉没开，抓不到', qGot: (n, k) => `抓到了${n}！队列还剩 ${k} 只`,
       qGotAll: (n) => `抓到了${n}！队列都抓完了，回去推最新章节`,
-      dexAdd: '＋ 加入队列', dexAddBase: '＋ 加入低阶', dexIn: '✓ 已在队列', drag: '拖动排序',
+      dexAdd: '＋ 加入队列', dexAddBase: '＋ 加入低阶', dexIn: '✓ 已在队列', drag: '按住 ⋮⋮ 拖动排序',
       dexScope: '图鉴范围', dexNational: '全国图鉴', dexCurrent: '当前地区', dexOpen: '已开放地区', dexLocked: '未开放', dexFilter: '收录状态',
       dexAll: '全部', dexMissing: '缺失', dexHeld: '已拥有', dexLost: '曾有现缺', dexNever: '从未收录', dexApart: '在另一台电脑',
       dexType: '属性', dexAllTypes: '全部属性', dexForms: '形态', dexFormsTip: '也列出其他形态', dexSearch: '搜名字或编号',
@@ -203,6 +203,8 @@
       shBerryOn: (b, m) => `${b}生效中，还剩 ${m} 分钟`,
       shBerryNow: '现在吃一颗就赶得上', shBerryAt: (n) => `打到第 ${n} 场后吃一颗`, shBerryLasts: '现在这颗撑得到',
       shOnlyBerry: (b) => `${b}生效时才是异色`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shOnlyIn: (regs) => `只在${regs.join('、')}是异色`, shOnlyRun: (n, regs) => `第 ${n} 场只在${regs.join('、')}是异色`, shWhenAway: (regs) => `（只在${regs.join('、')}是异色）`,
+      shAwayFirst: (n, k, regs) => `更早的第 ${n} 场只在${regs.join('、')}是异色，还要 ${k} 场`, shPickEat: (b) => `到时会为这一场吃一颗${b}`,
       shEat: (b) => `到时自动吃${b}`, shEatTip: (b, k) => `只有${b}生效时才是异色的那一场，到上面说的时候，点游戏「消耗品」里的${b}吃一颗；还不知道速度时，离那场 ${k} 场以内才吃。现在这颗撑得到就不吃`,
       shEatAt: (b, n) => `打到第 ${n} 场后自动吃${b}`, shEatLasts: (b, n) => `现在的${b}撑得到第 ${n} 场`, shEatSoon: (b, n) => `马上为第 ${n} 场吃${b}`,
       shEatNone: (b) => `没有${b}了`, shEatNoBag: () => '回到冒险页面才能吃', shEatFailed: (b, n) => `为第 ${n} 场吃${b}没成功，这一只不再吃`,
@@ -278,7 +280,7 @@
       qIdle: 'Nothing in the queue is catchable now, pushing the newest chapter', qIdleNext: (n, at) => `Nothing in the queue is catchable now, pushing the newest chapter; ${n} from about ${at}`, qAllDone: 'Queue done, pushing the newest chapter',
       qCaptureOff: "The game's auto capture is off, so nothing gets caught", qGot: (n, k) => `Caught ${n}! ${k} left in the queue`,
       qGotAll: (n) => `Caught ${n}! Queue done, heading back to the newest chapter`,
-      dexAdd: '+ Add to queue', dexAddBase: '+ Queue lower form', dexIn: '✓ In queue', drag: 'Drag to reorder',
+      dexAdd: '+ Add to queue', dexAddBase: '+ Queue lower form', dexIn: '✓ In queue', drag: 'Drag ⋮⋮ to reorder',
       dexScope: 'Pokédex scope', dexNational: 'National Pokédex', dexCurrent: 'Current region', dexOpen: 'Opened regions', dexLocked: 'not open', dexFilter: 'Status',
       dexAll: 'All', dexMissing: 'Missing', dexHeld: 'Owned', dexLost: 'No longer owned', dexNever: 'Never registered', dexApart: 'In your other PC',
       dexType: 'Type', dexAllTypes: 'All types', dexForms: 'Forms', dexFormsTip: 'List other forms too', dexSearch: 'Search a name or number',
@@ -324,6 +326,8 @@
       shBerryOn: (b, m) => `${b} active, ${m} min left`,
       shBerryNow: 'eating one now covers it', shBerryAt: (n) => `eat one after battle ${n}`, shBerryLasts: 'the active one lasts',
       shOnlyBerry: (b) => `shiny only while a ${b} is active`, shBerryHave: (b, n) => `${b} ×${n}`,
+      shOnlyIn: (regs) => `shiny only in ${regs.join(', ')}`, shOnlyRun: (n, regs) => `Battle ${n} is shiny only in ${regs.join(', ')}`, shWhenAway: (regs) => ` (shiny only in ${regs.join(', ')})`,
+      shAwayFirst: (n, k, regs) => `Battle ${n} comes first, shiny only in ${regs.join(', ')}; ${k} to go`, shPickEat: (b) => `A ${b} is eaten for this battle in time`,
       shEat: (b) => `Eat a ${b} when it's time`, shEatTip: (b, k) => `For a battle only the ${b} makes shiny, taps the ${b} in the game's Consumables box at the time shown above; before your pace is known, within ${k} battles of it. Not while the active one lasts`,
       shEatAt: (b, n) => `eats a ${b} after battle ${n}`, shEatLasts: (b, n) => `the active ${b} lasts until battle ${n}`, shEatSoon: (b, n) => `eating a ${b} for battle ${n}`,
       shEatNone: (b) => `no ${b} left`, shEatNoBag: () => 'eats on the Adventure screen', shEatFailed: (b, n) => `eating a ${b} for battle ${n} did not work; not trying again for it`,
@@ -1799,15 +1803,19 @@
   }
   // The wild shinies ahead up to the SHINY_LIST-th at the base rate, with every battle in between that the strongest
   // shiny berry makes shiny: under the base rate a battle is shiny whatever the berries, under base × berry only while
-  // one is active. The scan carries on as the save moves, and starts over when a number is handed back, for another
-  // trainer or at another rate.
-  const SHINY_LIST = 3;
-  let shinyRun = { key: '', from: 0, end: 0, hits: [] };
+  // one is active. A scan carries on as the save moves, and starts over when a number is handed back or for another
+  // trainer; one is kept for each rate.
+  const SHINY_LIST = 3, SHINY_TURNS = 6;   // the base-rate shinies listed; the most shinies offered to pick for
+  const shinyRuns = new Map();
   function shinyAhead(w, base, wide) {
     if (!(base > 0) || !Number.isInteger(w)) return [];
     const key = `${trainerKey()}|${base}|${wide}`;
-    if (shinyRun.key !== key || w < shinyRun.from) shinyRun = { key, from: w, end: w, hits: [] };
-    const run = shinyRun;
+    let run = shinyRuns.get(key);
+    if (!run || w < run.from) {
+      if (shinyRuns.size >= 8) shinyRuns.clear();
+      run = { from: w, end: w, hits: [] };
+      shinyRuns.set(key, run);
+    }
     run.from = w;
     run.hits = run.hits.filter((h) => h.n >= w);
     let plain = run.hits.filter((h) => h.plain).length;
@@ -1819,14 +1827,24 @@
     let seen = 0;
     return run.hits.filter((h) => seen < SHINY_LIST && (!h.plain || ++seen));
   }
-  // The next shiny number at the rate now, and the list of shinies ahead
+  // The opened regions where battle n is shiny at the rate now when it is not shiny in the region you are in, or null.
+  // A region whose Pokédex is complete doubles its own rate, so some battles are shiny there only.
+  const openRegions = () => (NS.STORY.REGIONS || []).map((r) => r.key).filter((reg) => reg && regionOpen(reg));
+  function shinyElsewhere(n, mult = 1) {
+    if (shinyAt(n, curRegion(), mult)) return null;
+    const regs = openRegions().filter((reg) => shinyAt(n, reg, mult));
+    return regs.length ? regs : null;
+  }
+  // The next shiny number at the rate now, the list of shinies ahead (both for the region you are in, which the berries
+  // plan for), and the next shinies shiny only in another opened region (away)
   function shinyForecast() {
     const adv = ADV(), reg = curRegion(), w = wildNext(), base = shinyBase(reg), mult = berryMult('shiny', reg), b = adv.battle;
     const live = !special(adv) && b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny ? { n: b.wk, id: b.enemies[0].id } : null;
-    const top = topBerry('shiny');
+    const top = topBerry('shiny'), any = Math.max(0, ...openRegions().map(shinyRate));
     return {
       w, base, live, top, now: nextShiny(w, Math.min(1, base * mult)), active: mult > 1 ? berryKey('shiny') : null, left: berryLeft('shiny', reg),
       ahead: shinyAhead(w, base, Math.min(1, base * Math.max(mult, top ? +top[1].mult || 1 : 1))),
+      away: any > shinyRate(reg) ? shinyAhead(w, any, any).filter((h) => !shinyAt(h.n, reg)).map((h) => ({ n: h.n, plain: true, away: shinyElsewhere(h.n) || [] })) : [],
     };
   }
   // When to eat the strongest shiny berry for battle h, which only a berry makes shiny. The active berry covers it when it
@@ -1841,25 +1859,32 @@
     const covered = shinyAt(h.n, curRegion()) && (!pace || f.left >= k / pace * HOUR);
     return { n: h.n, covered, now: !covered && k <= span, at: h.n - span };
   }
-  // The shiny that steering and the where list plan for: the next one at the rate now or, with the berry switch on and a
-  // berry held, the first battle ahead only the strongest shiny berry makes shiny when it comes first, at the berry's
-  // rate, since the switch eats for it before it comes
+  // A battle only a shiny berry makes shiny gets a berry eaten for it with the berry switch on, or when you picked for it
+  // with steering on
+  const berryFor = (n) => berryAuto || (shinyAuto && choiceFor(n) != null);
+  // The shiny that steering and the where list plan for: the next one at the rate now, here or only in another opened
+  // region, or, with a berry held, the first battle ahead only the strongest shiny berry makes shiny that gets one eaten
+  // for it (berryFor) when it comes first, at the berry's rate, since one is eaten before it comes
   function landNext() {
-    const f = shinyForecast(), reg = curRegion();
-    const h = berryAuto && f.top ? f.ahead.find((x) => !x.plain && !shinyAt(x.n, reg)) : null;
+    const f = shinyForecast(), reg = curRegion(), away = f.away[0]?.n ?? null;
+    const now = f.now == null || (away != null && away < f.now) ? away : f.now;
+    const h = f.top ? f.ahead.find((x) => !x.plain && !shinyAt(x.n, reg) && berryFor(x.n)) : null;
     let have = 0;
     if (h) { try { have = +NS.Game.itemCount(f.top[0]) || 0; } catch {} }
-    if (h && have > 0 && (f.now == null || h.n < f.now)) return { n: h.n, mult: +f.top[1].mult || 1, berry: f.top[0] };
-    return f.now == null ? null : { n: f.now, mult: 1, berry: null };
+    if (h && have > 0 && (now == null || h.n < now)) return { n: h.n, mult: +f.top[1].mult || 1, berry: f.top[0] };
+    return now == null ? null : { n: now, mult: 1, berry: null };
   }
-  // The step of this run where the next wild shiny comes (i -1 when it is not on this run), or the shiny battle on now
+  // The step of this run where the next wild shiny comes (i -1 when it is not on this run, with the regions it is shiny
+  // in when that is not this one), or the shiny battle on now
   function shinyStep(adv = ADV()) {
     try {
       if (!adv || special(adv)) return null;
       const b = adv.battle;
       if (b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny) return { i: adv.node | 0, n: b.wk };
-      const n = landNext()?.n;
-      return n == null ? null : numberedAhead(adv).find((x) => x.n === n) || { i: -1, n };
+      const next = landNext();
+      if (!next) return null;
+      if (!shinyAt(next.n, regionOfCh(adv.chapter), next.mult)) return { i: -1, n: next.n, away: shinyElsewhere(next.n, next.mult) || [] };
+      return numberedAhead(adv).find((x) => x.n === next.n) || { i: -1, n: next.n };
     } catch { return null; }
   }
 
@@ -1980,7 +2005,7 @@
     if (!ids.size) return null;
     const plan = { n, w, live, ids, berry: next.berry, far: n - w > LAND_AHEAD, stay: null, move: null, later: null, goal: new Set(ids) };
     const at = live || plan.far ? null : numberedAhead(adv).find((x) => x.n === n);
-    if (at) plan.stay = { i: at.i, ...landOdds(adv.nodes[at.i], adv.chapter, n) };
+    if (at && shinyAt(n, regionOfCh(adv.chapter), next.mult)) plan.stay = { i: at.i, ...landOdds(adv.nodes[at.i], adv.chapter, n) };
     // A move now puts the shiny at index d of the fresh run, a restart once j battles are left at index j
     const d = n - wildAfterMove(), moves = [], later = [];
     for (const ch of landChapters(ids)) {
@@ -2123,19 +2148,20 @@
     store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
   }
   // ---------- Shiny berry ----------
-  // With its switch on, eats the strongest shiny berry for the first battle ahead that only a berry makes shiny, when
-  // berryWhen says so: it clicks that berry in the game's Consumables box after the usual 1.5–4 second wait, so the
-  // game's own handler eats it with its own checks. One battle gets two tries at most.
+  // For the first battle ahead that only a berry makes shiny and gets one (berryFor: the berry switch on, or a pick for it
+  // with steering on), eats the strongest shiny berry when berryWhen says so: it clicks that berry in the game's
+  // Consumables box after the usual 1.5–4 second wait, so the game's own handler eats it with its own checks. One
+  // battle gets two tries at most.
   const BERRY_TRIES = 2;
   const berryCell = (key) => document.querySelector(`#bag-panel .bag-cell[data-k="${key}"]`);
   function berryDue() {
-    const f = shinyForecast(), h = f.top && f.ahead.find((x) => !x.plain);
+    const f = shinyForecast(), h = f.top && f.ahead.find((x) => !x.plain && berryFor(x.n));
     return h ? { f, ...berryWhen(h, f, pacePerHour()) } : null;
   }
   function berryTick() {
     berryState = null;
     const adv = ADV(), CU = NS.CatchUp;
-    if (!berryAuto || special(adv) || adv.paused || CU?.held || CU?.pending || CU?.busy) return;
+    if ((!berryAuto && !shinyAuto) || special(adv) || adv.paused || CU?.held || CU?.pending || CU?.busy) return;
     const d = berryDue();
     if (!d) return;
     const key = d.f.top[0], say = (k, n = d.n) => { berryState = { k, n }; };
@@ -2151,7 +2177,7 @@
     berryQueued = setTimeout(() => {
       berryQueued = null;
       try {
-        if (off || !berryAuto || !ownsGameLock() || document.hidden || special(ADV())) return;
+        if (off || !ownsGameLock() || document.hidden || special(ADV())) return;
         const again = berryDue(), cell = again && berryCell(again.f.top[0]);
         if (!cell || again.n !== d.n || !again.now) return;
         berryRun = { n: d.n, tries: berryRun.n === d.n ? berryRun.tries + 1 : 1 };
@@ -3147,10 +3173,11 @@
 #cc-panel .cc-q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 #cc-panel .cc-qi{display:grid;grid-template-columns:14px 34px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:42px;padding:3px 6px 3px 4px;border-radius:9px;background:var(--card2);border:1px solid transparent}
 #cc-panel .cc-qi.cc-active{border-color:var(--acc);background:rgba(246,196,69,.07)}
-#cc-panel .cc-qi.cc-dragging{opacity:.4}
+#cc-panel .cc-qi.cc-dragging{position:relative;z-index:2;background:var(--card);box-shadow:0 6px 16px rgba(0,0,0,.45)}
 #cc-panel .cc-qi.cc-before{box-shadow:inset 0 2px 0 var(--acc)}
 #cc-panel .cc-qi.cc-after{box-shadow:inset 0 -2px 0 var(--acc)}
-#cc-panel .cc-grip{cursor:grab;color:var(--faint);font-size:12px;line-height:1;text-align:center;user-select:none}
+#cc-panel .cc-grip{align-self:stretch;display:flex;align-items:center;justify-content:center;cursor:grab;color:var(--faint);font-size:12px;line-height:1;user-select:none;touch-action:none}
+@media (pointer:coarse){#cc-panel .cc-qi[data-qi]{grid-template-columns:26px 34px minmax(0,1fr) auto}#cc-panel .cc-grip{font-size:16px}}
 #cc-panel .cc-qi .cc-sp{display:flex;justify-content:center}
 #cc-panel .cc-qn{min-width:0}
 #cc-panel .cc-qn b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3182,6 +3209,9 @@
 #cc-panel .cc-seg button.cc-sel{background:var(--acc);color:var(--ink)}
 #cc-panel .cc-seg.cc-wide{display:flex}
 #cc-panel .cc-seg.cc-wide button{flex:1;padding:7px 10px}
+#cc-panel .cc-seg.cc-turns{flex-wrap:wrap;border-radius:14px}
+#cc-panel .cc-seg.cc-turns button{flex:1 0 auto;padding:7px 8px}
+#cc-panel .cc-seg.cc-turns img{vertical-align:-3px;margin-left:3px}
 #cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #cc-panel .cc-bet{display:flex;flex-direction:column;gap:5px;padding:9px 10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-variant-numeric:tabular-nums}
 #cc-panel .cc-bet.cc-poor{opacity:.55}
@@ -3559,48 +3589,76 @@
   }
 
   // ---------- Queue: drag to reorder ----------
+  // By pointer, so a finger works as well as a mouse: a finger drags a row by its grip (the rest of a row scrolls the
+  // list), a mouse anywhere on it but its button. The row follows the pointer, a line marks where it goes (by the row
+  // nearest the pointer held inside the list, as a finger drifts off its edges), and the list scrolls while the pointer
+  // is near its top or bottom.
   let dragging = null;
   function wireDrag() {
-    body.addEventListener('dragstart', (e) => {
-      const li = e.target.closest('.cc-qi');
-      if (!li) return;
-      dragging = +li.dataset.qi;
-      li.classList.add('cc-dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      try { e.dataTransfer.setData('text/plain', String(dragging)); } catch {}
+    let d = null;
+    const unmark = () => body.querySelectorAll('.cc-before,.cc-after').forEach((x) => x.classList.remove('cc-before', 'cc-after'));
+    const follow = () => {
+      // Within the list: past it the row would stretch what the list scrolls over, and the edge scroll would chase it
+      d.li.style.transform = `translateY(${Math.min(d.hi, Math.max(d.lo, d.y - d.y0 + body.scrollTop - d.top0))}px)`;
+      unmark();
+      const box = body.getBoundingClientRect(), y = Math.min(Math.max(d.y, box.top), box.bottom);
+      let best = null, far = Infinity;
+      for (const li of body.querySelectorAll('.cc-qi[data-qi]')) {
+        if (li === d.li) continue;
+        const r = li.getBoundingClientRect(), mid = (r.top + r.bottom) / 2;
+        if (Math.abs(y - mid) < far) { far = Math.abs(y - mid); best = { li, before: y < mid }; }
+      }
+      d.over = best && { qi: +best.li.dataset.qi, before: best.before };
+      if (best) best.li.classList.add(best.before ? 'cc-before' : 'cc-after');
+    };
+    const edge = () => {
+      if (!d?.on) return;
+      const r = body.getBoundingClientRect(), near = Math.min(40, r.height / 6);
+      const v = d.y < r.top + near ? -Math.min(10, (r.top + near - d.y) / 3) : d.y > r.bottom - near ? Math.min(10, (d.y - r.bottom + near) / 3) : 0;
+      const was = body.scrollTop;
+      if (v) body.scrollTop += v;
+      if (body.scrollTop !== was) follow();
+      d.raf = requestAnimationFrame(edge);
+    };
+    body.addEventListener('pointerdown', (e) => {
+      const li = e.target.closest('.cc-qi[data-qi]');
+      if (d || !li || e.button !== 0 || e.target.closest('button') || (e.pointerType !== 'mouse' && !e.target.closest('.cc-grip'))) return;
+      if (e.pointerType === 'mouse') e.preventDefault();   // no text selection
+      d = { id: e.pointerId, qi: +li.dataset.qi, li, y: e.clientY, y0: e.clientY, top0: body.scrollTop, on: false, over: null, raf: 0 };
     });
-    body.addEventListener('dragover', (e) => {
-      if (dragging == null) return;
-      const li = e.target.closest('.cc-qi');
-      if (!li) return;
-      e.preventDefault();
-      body.querySelectorAll('.cc-before,.cc-after').forEach((x) => x.classList.remove('cc-before', 'cc-after'));
-      const r = li.getBoundingClientRect();
-      li.classList.add(e.clientY < r.top + r.height / 2 ? 'cc-before' : 'cc-after');
+    window.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      d.y = e.clientY;
+      if (!d.on) {
+        if (Math.abs(d.y - d.y0) < 5) return;
+        // A render since the press replaced the row
+        d.li = body.querySelector(`.cc-qi[data-qi="${d.qi}"]`) || d.li;
+        const ol = d.li.parentElement;
+        d.lo = ol.offsetTop - d.li.offsetTop; d.hi = d.lo + ol.offsetHeight - d.li.offsetHeight;
+        d.on = true; dragging = d.qi;
+        d.li.classList.add('cc-dragging');
+        d.raf = requestAnimationFrame(edge);
+      }
+      follow();
     });
-    body.addEventListener('drop', (e) => {
-      if (dragging == null) return;
-      const li = e.target.closest('.cc-qi');
-      e.preventDefault();
-      if (li && +li.dataset.qi !== dragging) {
-        const before = li.classList.contains('cc-before');
-        const moved = queue[dragging];
-        const target = queue[+li.dataset.qi];
-        const rest = queue.filter((_, i) => i !== dragging);
-        let at = rest.indexOf(target);
-        if (!before) at += 1;
-        rest.splice(at, 0, moved);
+    const drop = (e) => {
+      if (!d || e.pointerId !== d.id) return;
+      const { on, over, qi, li, raf } = d;
+      d = null;
+      cancelAnimationFrame(raf);
+      if (!on) return;
+      dragging = null;
+      li.classList.remove('cc-dragging'); li.style.transform = ''; unmark();
+      if (e.type === 'pointerup' && over && over.qi !== qi && queue[qi] && queue[over.qi]) {
+        const moved = queue[qi], target = queue[over.qi], rest = queue.filter((_, i) => i !== qi);
+        rest.splice(rest.indexOf(target) + (over.before ? 0 : 1), 0, moved);
         queue = rest;
         saveQueue();
-      }
-      endDrag();
-      tick(true);
-    });
-    body.addEventListener('dragend', () => { endDrag(); render(true); });
-  }
-  function endDrag() {
-    dragging = null;
-    body.querySelectorAll('.cc-dragging,.cc-before,.cc-after').forEach((x) => x.classList.remove('cc-dragging', 'cc-before', 'cc-after'));
+        tick(true);
+      } else render(true);
+    };
+    window.addEventListener('pointerup', drop);
+    window.addEventListener('pointercancel', drop);
   }
 
   // ---------- Queue: search to add ----------
@@ -3853,7 +3911,7 @@
       const left = items.last - r.cur;
       sum = !itemRoutes(ch).length ? t.itemNoRoute : items.last < 0 ? t.itemNone : left < 0 ? t.itemDone
         : `<b>${left === 0 ? t.itemHere : t.itemLast(items.last + 1, left)}</b>${end >= r.cur ? `<span class="cc-dim"> · ${t.replayAfter(Math.min(end, r.nodes.length - 1) + 1)}</span>` : ''}`;
-    } else if (kind === 'shiny') sum = !sh ? '' : sh.i < 0 ? t.shNotRun(sh.n) : `<b>${t.shStepHere(sh.n, sh.i + 1, sh.i - r.cur)}</b>`;
+    } else if (kind === 'shiny') sum = !sh ? '' : sh.away?.length ? t.shOnlyRun(sh.n, sh.away.map(regionName)) : sh.i < 0 ? t.shNotRun(sh.n) : `<b>${t.shStepHere(sh.n, sh.i + 1, sh.i - r.cur)}</b>`;
     else if (!targets.size) sum = kind === 'queue' ? t.qNoneHere : kind === 'roam' ? t.roamNoneHere : tab === 'chapter' ? t.noPicks : t.noTargets;
     else if (!targetNow) sum = solo != null && isRoamer(solo) ? esc(roamAwayText(solo)) : t.noneChapter;
     else if (r.last < 0) sum = solo != null && isRoamer(solo) ? t.roamNotRun(nameOf(solo)) : onlyPhenom(species, targets) ? t.noPhenom : t.noneAhead;
@@ -3928,7 +3986,7 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         } else if (isRoamer(id) && roamInfo(id).unlocked) { line = `<small>${t.roamMoving}</small>`; tip = t.roamMoving; }
         else { line = '<small>—</small>'; tip = t.qNowhere; }
       }
-      return `<li class="cc-qi${cls}" draggable="true" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
+      return `<li class="cc-qi${cls}" data-qi="${qi}" title="${esc(tip)}"><span class="cc-grip">⋮⋮</span><span class="cc-sp">${spr(id, 30, 28)}</span>
 <span class="cc-qn"><b>${nameOf(id)}</b>${line}</span><button class="cc-qx" data-qdel="${qi}" aria-label="remove">✕</button></li>`;
     }).join('');
     return card + `<div class="cc-sec"><ol class="cc-q">${rows}</ol></div>`;
@@ -4047,28 +4105,33 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       head += `<div class="cc-hero"><b class="cc-big">${num(k)}</b><span>${k ? t.shAhead(n) : t.shNextUp(n)}</span></div>`;
       if (pace) head += sub(`${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}`);
     }
-    let seq = '', eat = '';
+    const away1 = f.away[0];
+    if (away1 && (n == null || away1.n < n)) head += sub(esc(t.shAwayFirst(away1.n, num(away1.n - f.w), away1.away.map(regionName))));
+    let seq = '', eat = '', have = 0;
+    try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
     const EAT = { lasts: t.shEatLasts, at: t.shEatAt, soon: t.shEatSoon, none: t.shEatNone, failed: t.shEatFailed, nobag: t.shEatNoBag };
-    if (f.ahead.length) {
+    // The list for the region you are in, with the shinies only another opened region gives up to its last row
+    const list = new Map(f.ahead.map((h) => [h.n, h]));
+    for (const h of f.away) if (!f.ahead.length || h.n < f.ahead.at(-1).n) list.set(h.n, { ...list.get(h.n), ...(list.has(h.n) ? { away: h.away } : h) });
+    if (list.size) {
       const berry = f.top ? esc(itemName(f.top[0])) : '';
-      let have = 0;
-      try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
       const tip = (h) => {
         if (!pace) return '';
         const b = berryWhen(h, f, pace);
         return b.covered ? t.shBerryLasts : b.now ? t.shBerryNow : t.shBerryAt(b.at);
       };
       let at = null;
-      const rows = f.ahead.map((h) => {
+      const rows = [...list.values()].sort((a, b) => a.n - b.n).map((h) => {
         const k = h.n - f.w, gap = at != null && h.n > at ? `<li class="cc-fold">${t.shGap(num(h.n - at))}</li>` : '';
         at = h.n + 1;
         const more = h.plain ? (pace ? t.shAbout(hm(k / pace * HOUR)) : '') : tip(h);
         const pill = h.plain ? `<span class="cc-pill cc-shiny">${t.shShiny}</span>` : `<span class="cc-pill cc-gold" title="${t.shOnlyBerry(berry)}">${berry}</span>`;
+        const where = h.away?.length ? `<small class="cc-warn">${esc(t.shOnlyIn(h.away.map(regionName)))}</small>` : '';
         const c = choiceAt(h.n), pk = c?.id ? `<small class="cc-okc">${esc((c.auto ? t.shPickedAuto : t.shPicked)(rawName(c.id)))}</small>` : '';
-        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}${pk}</span>${pill}</li>`;
+        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}${where}${pk}</span>${pill}</li>`;
       }).join('');
       const state = f.active ? t.shBerryOn(esc(itemName(f.active)), Math.ceil(f.left / 60000)) : f.top ? t.shBerryHave(berry, num(have)) : '';
-      eat = f.top ? `<button class="cc-line cc-tog${berryAuto ? ' cc-on' : ''}" data-act="shberry" aria-pressed="${berryAuto}" title="${esc(t.shEatTip(itemName(f.top[0]), BERRY_BLIND))}"><span>${t.shEat(berry)}</span><span class="cc-switch"><i></i></span></button>${berryAuto && berryState ? sub(EAT[berryState.k](berry, berryState.n)) : ''}` : '';
+      eat = f.top ? `<button class="cc-line cc-tog${berryAuto ? ' cc-on' : ''}" data-act="shberry" aria-pressed="${berryAuto}" title="${esc(t.shEatTip(itemName(f.top[0]), BERRY_BLIND))}"><span>${t.shEat(berry)}</span><span class="cc-switch"><i></i></span></button>${berryState ? sub(EAT[berryState.k](berry, berryState.n)) : ''}` : '';
       seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
     }
     const chips = [...shinyPicks].map((id, i) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}">${shinyPicks.size > 1 ? `<b class="cc-chip-n">${i + 1}</b>` : ''}<span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
@@ -4080,11 +4143,15 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
     const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}</div>`;
     // What a shiny can be wherever steering can still put it, one row per evolution line, to pick from: steering goes
     // for a pick alone with that shiny, and for the targets otherwise. Lines worth catching by default, or all. Above
-    // it, the shinies steering plans for in turn: the next one, then the base-rate ones after it in the list ahead.
+    // it, the shinies to pick for: the next one, then the others in the list ahead, those only a shiny berry makes shiny
+    // while one is in the bag. A pick for one of those has steering eat a berry for it.
     let where = '', ln = null;
     try { normChoice(); ln = landNext(); } catch {}
     if (ln) {
-      const turns = [ln, ...f.ahead.filter((h) => h.plain && h.n > ln.n).map((h) => ({ n: h.n, mult: 1, berry: null }))].slice(0, SHINY_LIST);
+      const bm = f.top ? +f.top[1].mult || 1 : 1, more = new Map();
+      for (const h of f.ahead) if (h.plain || have > 0) more.set(h.n, h.plain ? { n: h.n, mult: 1, berry: null } : { n: h.n, mult: bm, berry: f.top[0] });
+      for (const h of f.away) more.set(h.n, { n: h.n, mult: 1, berry: null });
+      const turns = [ln, ...[...more.values()].filter((x) => x.n > ln.n).sort((a, b) => a.n - b.n)].slice(0, SHINY_TURNS);
       const sel = turns.find((x) => x.n === shinyOptN) || turns[0];
       const wn = sel.n, chosen = choiceFor(wn), d = wn - wildAfterMove();
       let r = { rows: [], opts: [], worth: 0, all: 0, pick: null };
@@ -4113,9 +4180,11 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
       const MISS = { draw: t.shMissDraw, rate: t.shMissRate, roam: t.shMissRoam, none: t.shMissNone, ball: t.shMissBall, late: t.shMissLate };
       const missLine = [...why].map(([k, names]) => `<div class="cc-preview-meta">${esc(MISS[k](wn, names))}</div>`).join('');
       const unpick = chosen != null && !r.rows.some((o) => o.base === r.pick) ? ` <button class="cc-radd" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>` : '';
-      const pick = chosen == null ? '' : sub(esc((choiceAt(wn).auto ? t.shChoiceAuto : t.shChoiceOn)(rawName(chosen))) + unpick) + (shinyAuto ? '' : sub(esc(t.shChoiceOff), ' cc-warn'));
-      const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (sel.berry ? t.shWhenBerry(esc(itemName(sel.berry))) : '');
-      const turnSeg = turns.length > 1 ? `<div class="cc-seg cc-wide">${turns.map((x) => `<button data-shopt-n="${x.n}"${x === sel ? ' class="cc-sel"' : ''}>#${x.n}${choiceFor(x.n) ? ' ✓' : ''}</button>`).join('')}</div>` : '';
+      const pick = chosen == null ? '' : sub(esc((choiceAt(wn).auto ? t.shChoiceAuto : t.shChoiceOn)(rawName(chosen))) + unpick) + (shinyAuto ? sel.berry ? sub(esc(t.shPickEat(itemName(sel.berry)))) : '' : sub(esc(t.shChoiceOff), ' cc-warn'));
+      const awayAt = shinyElsewhere(wn, sel.mult);
+      const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (sel.berry ? t.shWhenBerry(esc(itemName(sel.berry))) : '') + (awayAt ? esc(t.shWhenAway(awayAt.map(regionName))) : '');
+      const turnTip = (x) => { const a = shinyElsewhere(x.n, x.mult); return x.berry ? t.shOnlyBerry(itemName(x.berry)) : a ? t.shOnlyIn(a.map(regionName)) : ''; };
+      const turnSeg = turns.length > 1 ? `<div class="cc-seg cc-wide cc-turns">${turns.map((x) => `<button data-shopt-n="${x.n}"${x === sel ? ' class="cc-sel"' : ''} title="${esc(turnTip(x))}">#${x.n}${x.berry ? `<img src="${esc(itemSrc(x.berry))}" width="14" height="14" alt="">` : ''}${choiceFor(x.n) ? ' ✓' : ''}</button>`).join('')}</div>` : '';
       const seg = r.all ? `<div class="cc-seg cc-wide">${[[false, t.shOptWorth(r.worth)], [true, t.shOptAll(r.all)]].map(([v, l]) => `<button data-shopt-view="${v ? 'all' : 'worth'}"${v === shinyOptAll ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>` : '';
       const body = r.rows.length ? `<ol class="cc-q">${rows}</ol>${pager}` : r.all ? `<div class="cc-empty">${t.shOptNoWorth(r.all)}</div>` : '';
       where = `<div class="cc-sec"><div class="cc-label"><span>${label}</span></div>${turnSeg}${seg}${pick}${missLine}${body}</div>`;
