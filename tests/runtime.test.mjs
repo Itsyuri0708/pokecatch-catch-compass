@@ -1665,7 +1665,7 @@ test('shiny pick: the next shiny lists every species it can be where steering ca
   // 101 is this run's step 2 (species 1), or a fresh cave or forest run's second wild battle; chapter 1 holds a roamer
   assert.deepEqual(opts(), [[1, true, true, 'run', 2], [333, true, true, 'ch2', 1]]);
   g.run('chooseShiny(1, 101)');
-  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), { n: 101, id: 1, who: '1:7' });
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 1, who: '1:7' }]);
   // The pick keeps this run, where 101 is species 1, instead of moving to the target's forest
   g.run('tick()');
   assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：1/);
@@ -1675,7 +1675,7 @@ test('shiny pick: the next shiny lists every species it can be where steering ca
   g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
   // A pick is over once its battle has passed
   g.run('chooseShiny(333, 101)'); g.state.wildN = 102; g.run('tick()');
-  assert.equal(g.values.has('cc-shinyChoice'), false); assert.equal(g.run('shinyChoice'), null);
+  assert.equal(g.values.has('cc-shinyChoice'), false); assert.equal(g.run('shinyChoices.length'), 0);
 });
 test('shiny pick: what the next shiny can be comes one row per evolution line, worth catching by default, every line on request', () => {
   const g = shinyGame();
@@ -1694,6 +1694,36 @@ test('shiny pick: what the next shiny can be comes one row per evolution line, w
   // A pick comes first
   g.run('chooseShiny(1, 101)');
   assert.deepEqual(rows(false).map((r) => r[0]), [1, 333]);
+});
+test('shiny pick: later shinies can be picked ahead of time, each steered for once it is next', () => {
+  const g = shinyGame({ shiny: [101, 120] });
+  g.run('chooseShiny(1, 120); chooseShiny(333, 101)');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 333, who: '1:7' }, { n: 120, id: 1, who: '1:7' }]);
+  g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify([...landPlan().ids])')), [333]);
+  g.state.wildN = 102; g.run('tick()');
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify([...landPlan().ids])')), [1]);
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 120, id: 1, who: '1:7' }]);
+});
+test('shiny pick: with the automatic pick on, a near shiny with no pick and no target in reach gets the best-ranked recommendation; a cancel holds', () => {
+  const make = (stored = {}, shiny = [101]) => {
+    const g = shinyGame({ shiny, stored: { 'cc-shinyPicks': '[]', 'cc-shinyAutoPick': 'true', ...stored } });
+    g.run('shinyRecs = () => [{ target: 333, id: 333, rank: 9 }, { target: 1, id: 1, rank: 4 }]');
+    return g;
+  };
+  const g = make(); g.run('tick()');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 1, who: '1:7', auto: true }]);
+  assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：1/);
+  // Cancelled, that shiny gets no other pick
+  g.run('chooseShiny(1, 101)');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 0, who: '1:7' }]);
+  g.run('tick()'); assert.equal(g.run('choiceFor(101)'), null); assert.equal(g.timers.size, 0);
+  // A target in reach steers as before; a shiny still far gets nothing yet; the switch off drops what it picked
+  const t = make({ 'cc-shinyPicks': '[333]' }); t.run('tick()');
+  assert.equal(t.values.has('cc-shinyChoice'), false); t.fire(); assert.deepEqual(t.calls, [['go', 2]]);
+  const far = make({}, [141]); far.run('tick()'); assert.equal(far.values.has('cc-shinyChoice'), false);
+  const off = make(); off.run('tick()'); off.run('setShinyAutoPick(false)');
+  assert.equal(off.values.has('cc-shinyChoice'), false); assert.equal(off.values.get('cc-shinyAutoPick'), 'false');
 });
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));

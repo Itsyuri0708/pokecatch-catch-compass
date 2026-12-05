@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      4.1.5
+// @version      4.2.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '4.1.5';
+  window.__pcTools = '4.2.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -222,6 +222,8 @@
       shFresh: (a, b) => (a === b ? `重开后第 ${a} 场野生` : `重开后第 ${a}–${b} 场野生`), shFreshNow: '现在重开正好落在这里',
       shFar: (n, k, a, to) => `第 ${n} 场是异色，还要 ${k} 场；${to != null ? `剩 ${a} 场时去${to}守着` : `剩 ${a} 场以内才开始安排`}`, shFarBerry: (n, k, a, b, to) => `第 ${n} 场吃了${b}是异色，还要 ${k} 场；${to != null ? `剩 ${a} 场时去${to}守着` : `剩 ${a} 场以内才开始安排`}`,
       shChoose: '要这只', shUnchoose: '取消', shChoiceOn: (n) => `这一只异色只为${n}安排，过了这场恢复按目标`, shChoiceOff: '打开上面的「异色快到了自动去抓」才会去安排',
+      shChoiceAuto: (n) => `自动选了${n}：这一只异色只为它安排，可以改选或取消`, shPicked: (n) => `选了${n}`, shPickedAuto: (n) => `自动选了${n}`,
+      shAutoPick: '没选时自动选一只', shAutoPickTip: (a) => `开着卡异色时，下一只异色在 ${a} 场以内、你没为它选、异色目标也落不到时，在「值得抓」里选攻略推荐名次最高、那一个球抓得住的那只。可以改选；取消后这一只不再自动选`,
       shThisRun: (s) => `本轮第 ${s} 步`, shMorePlaces: (k) => `另有 ${k} 处`, shGotPick: (n) => `抓到了异色${n}！`,
       shStay: (n, s, who) => `第 ${n} 场在本轮第 ${s} 步：${who}`, shMove: (place, who) => `重开到${place}：${who}`,
       shGoWait: (place, who) => `去${place}守着这只异色：${who}`, shWait: (n, k, j, who) => `第 ${n} 场还要 ${k} 场，${j ? `到还差 ${j} 场时重开` : '到下一场就是它时重开'}：${who}`, shKeep: '这一轮的野生打完了，重开本章接着守',
@@ -341,6 +343,8 @@
       shFresh: (a, b) => (a === b ? `wild battle ${a} after a restart` : `wild battles ${a}–${b} after a restart`), shFreshNow: 'a restart now lands it here',
       shFar: (n, k, a, to) => `Battle ${n} is shiny, ${k} to go; ${to != null ? `moving to ${to} within ${a}` : `steering starts within ${a}`}`, shFarBerry: (n, k, a, b, to) => `Battle ${n} is shiny with a ${b}, ${k} to go; ${to != null ? `moving to ${to} within ${a}` : `steering starts within ${a}`}`,
       shChoose: 'This one', shUnchoose: 'Cancel', shChoiceOn: (n) => `This shiny is steered for ${n} alone; your targets take over after it`, shChoiceOff: 'Turn on Go catch it when a shiny is near above to steer for it',
+      shChoiceAuto: (n) => `Picked ${n} for you: this shiny is steered for it alone; change or cancel it`, shPicked: (n) => `Picked: ${n}`, shPickedAuto: (n) => `Picked for you: ${n}`,
+      shAutoPick: 'Pick one when I have not', shAutoPickTip: (a) => `With steering on, when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the best-ranked guide recommendation in Worth it whose one ball holds. Change it, or cancel it and that shiny gets no automatic pick`,
       shThisRun: (s) => `step ${s} of this run`, shMorePlaces: (k) => `${k} more place${k > 1 ? 's' : ''}`, shGotPick: (n) => `Caught a shiny ${n}!`,
       shStay: (n, s, who) => `Battle ${n} lands on step ${s} of this run: ${who}`, shMove: (place, who) => `Restarting at ${place}: ${who}`,
       shGoWait: (place, who) => `Moving to ${place} to wait for the shiny: ${who}`, shWait: (n, k, j, who) => `Battle ${n} in ${k}; ${j ? `restarting when ${j} remain` : 'restarting right before it'}: ${who}`, shKeep: "This run's wild battles are done; restarting the chapter to keep waiting",
@@ -403,10 +407,12 @@
   // Species whose wild shiny the landing steers to, and its switch
   let shinyPicks = new Set(idList(store.get('shinyPicks', [])));
   let shinyAuto = store.get('shinyAuto', false) === true;
-  // A pick from what one shiny battle can be: steering goes for it alone until that battle has passed. That list shows
-  // the lines worth catching, or all of them.
-  const choiceOf = (v) => (v && Number.isInteger(v.n) && v.n >= 0 && Number.isInteger(v.id) && v.id > 0 && typeof v.who === 'string' ? { n: v.n, id: v.id, who: v.who } : null);
-  let shinyChoice = choiceOf(store.get('shinyChoice', null)), shinyOptPage = 0, shinyOptAll = store.get('shinyOptAll', false) === true;
+  // Picks from what a shiny battle can be, one a battle, for the next few shinies: steering goes for a pick alone with
+  // that shiny. id 0 is a pick you cancelled, which the automatic pick leaves alone; auto marks one it made. The list
+  // shows the lines worth catching, or all of them, for the shiny chosen above it.
+  const choiceOf = (v) => (v && Number.isInteger(v.n) && v.n >= 0 && Number.isInteger(v.id) && v.id >= 0 && typeof v.who === 'string' ? { n: v.n, id: v.id, who: v.who, ...(v.auto === true && { auto: true }) } : null);
+  let shinyChoices = [store.get('shinyChoice', null)].flat().map(choiceOf).filter(Boolean);
+  let shinyAutoPick = store.get('shinyAutoPick', false) === true, shinyOptN = null, shinyOptPage = 0, shinyOptAll = store.get('shinyOptAll', false) === true;
   // The switch that eats a shiny berry for a battle only a berry makes shiny, its pending click, tries and state
   let berryAuto = store.get('berryAuto', false) === true, berryQueued = null, berryRun = { n: -1, tries: 0 }, berryState = null;
   let catchQueued = null, catchRun = { n: -1, tries: 0 }, catchState = null;   // the capture berry steering eats
@@ -1869,11 +1875,17 @@
   let landRun = { n: -1, moves: 0 };
   // The species steering goes for at battle n: the pick made for it, or the targets. A pick is over once its battle has
   // passed, or on another trainer's save.
-  const choiceFor = (n) => (shinyChoice && shinyChoice.n === n && shinyChoice.who === trainerKey() ? shinyChoice.id : null);
+  const choiceAt = (n) => shinyChoices.find((c) => c.n === n && c.who === trainerKey()) || null;
+  const choiceFor = (n) => choiceAt(n)?.id || null;
   const landIds = (n) => { const id = choiceFor(n); return id ? new Set([id]) : shinyPicks; };
+  function saveChoices(list) {
+    shinyChoices = list.sort((a, b) => a.n - b.n);
+    if (list.length) store.set('shinyChoice', list); else store.del('shinyChoice');
+  }
+  const setChoice = (n, c) => saveChoices([...shinyChoices.filter((x) => x.n !== n), ...(c ? [c] : [])]);
   function normChoice() {
-    const who = trainerKey();
-    if (shinyChoice && ((who && shinyChoice.who !== who) || shinyChoice.n < wildAfterMove())) { shinyChoice = null; store.del('shinyChoice'); }
+    const who = trainerKey(), w = wildAfterMove(), keep = shinyChoices.filter((c) => !(who && c.who !== who) && c.n >= w);
+    if (keep.length < shinyChoices.length) saveChoices(keep);
   }
   // A veiled draw (a ghost before the Silph Scope) cannot be caught
   const veiledOn = (node, id) => { try { return !!node?.veil?.some((k) => NS.Game.DEX[id].types.includes(k)) || !!node?.veilIds?.includes(id); } catch { return false; } };
@@ -1959,7 +1971,7 @@
   }
   function landPlan() {
     const adv = ADV();
-    if ((!shinyPicks.size && !shinyChoice) || !adv || special(adv)) return null;
+    if ((!shinyPicks.size && !shinyChoices.length) || !adv || special(adv)) return null;
     const w = wildNext(), b = adv.battle;
     const live = b?.kind === 'wild' && Number.isInteger(b.wk) && b.wk === w - 1 && b.enemies?.[0]?.shiny ? b.enemies[0] : null;
     const next = live ? { n: b.wk, mult: 1, berry: null } : landNext();
@@ -2033,6 +2045,7 @@
       if (mon && mon.id === picked) { announce(t.shGotPick(rawName(mon.id))); return; }
     }
     normChoice();
+    try { autoChoose(); } catch {}
     const plan = landPlan();
     if (!plan) return;
     if (landRun.n !== plan.n) landRun = { n: plan.n, moves: 0 };
@@ -2077,12 +2090,31 @@
     cancelQueued();
     tick(true);
   }
-  // Picking a species from what the next shiny can be steers for it alone with that shiny; picking it again drops it
+  // Picking a species from what a shiny can be steers for it alone with that shiny; picking it again cancels it
   function chooseShiny(id, n) {
     if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(n) || n < 0) return;
-    shinyChoice = choiceFor(n) === id ? null : { n, id, who: trainerKey() };
-    if (shinyChoice) store.set('shinyChoice', shinyChoice); else store.del('shinyChoice');
-    landRun = { n: -1, moves: 0 };
+    const who = trainerKey();
+    setChoice(n, choiceFor(n) !== id ? { n, id, who } : shinyAutoPick ? { n, id: 0, who } : null);
+    if (landRun.n === n) landRun = { n: -1, moves: 0 };
+    cancelQueued();
+    tick(true);
+  }
+  // With the switch on, the next shiny within LAND_AHEAD battles that has no pick and lands on no target gets one: of
+  // what it can be in reach whose one ball holds, or holds after a capture berry in the bag, the guide's best-ranked
+  // recommendation. It stays while it stays in reach; you can change or cancel it.
+  function autoChoose() {
+    const next = shinyAutoPick ? landNext() : null;
+    if (!next || next.n - wildNext() > LAND_AHEAD) return;
+    const c = choiceAt(next.n);
+    if (c && !c.auto) return;
+    const r = shinyRows(next.n, next.mult), can = r.rows.filter((o) => o.ok || o.eat);
+    if (c && can.some((o) => o.base === r.pick)) return;
+    const best = can.some((o) => o.target != null) ? null : can.filter((o) => o.rec).sort((a, b) => a.rec.rank - b.rec.rank)[0];
+    if (best || c) setChoice(next.n, best ? { n: next.n, id: best.id, who: trainerKey(), auto: true } : null);
+  }
+  function setShinyAutoPick(on) {
+    shinyAutoPick = on; store.set('shinyAutoPick', on);
+    if (!on) saveChoices(shinyChoices.filter((c) => c.id > 0 && !c.auto));
     cancelQueued();
     tick(true);
   }
@@ -3361,6 +3393,8 @@
       if (optPage) { shinyOptPage = Math.max(0, shinyOptPage + +optPage.dataset.shoptPage); render(true); return; }
       const optView = e.target.closest('[data-shopt-view]');
       if (optView) { shinyOptAll = optView.dataset.shoptView === 'all'; store.set('shinyOptAll', shinyOptAll); shinyOptPage = 0; render(true); return; }
+      const optN = e.target.closest('[data-shopt-n]');
+      if (optN) { shinyOptN = +optN.dataset.shoptN; shinyOptPage = 0; render(true); return; }
       if (e.target.closest('[data-preview-toggle]')) { previewOpen = !previewOpen; store.set('previewOpen', previewOpen); render(true); return; }
       if (e.target.closest('[data-drops-toggle]')) { dropsOpen = !dropsOpen; store.set('dropsOpen', dropsOpen); render(true); return; }
       if (e.target.closest('[data-drops-reset]')) { try { resetDrops(); } catch {} render(true); return; }
@@ -3369,6 +3403,7 @@
       const act = e.target.closest('[data-act]');
       if (act) {
         if (act.dataset.act === 'shauto') { setShinyAuto(!shinyAuto); return; }
+        if (act.dataset.act === 'shautopick') { setShinyAutoPick(!shinyAutoPick); return; }
         if (act.dataset.act === 'shberry') { setBerryAuto(!berryAuto); return; }
         if (act.dataset.act === 'dexbulk') {
           const n = enqueue(dexEntries().filter((r) => r.add != null && !r.queued).map((r) => r.add));
@@ -4029,26 +4064,31 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
         at = h.n + 1;
         const more = h.plain ? (pace ? t.shAbout(hm(k / pace * HOUR)) : '') : tip(h);
         const pill = h.plain ? `<span class="cc-pill cc-shiny">${t.shShiny}</span>` : `<span class="cc-pill cc-gold" title="${t.shOnlyBerry(berry)}">${berry}</span>`;
-        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}</span>${pill}</li>`;
+        const c = choiceAt(h.n), pk = c?.id ? `<small class="cc-okc">${esc((c.auto ? t.shPickedAuto : t.shPicked)(rawName(c.id)))}</small>` : '';
+        return `${gap}<li class="cc-qi cc-ri"><span class="cc-sp cc-star${h.plain ? '' : ' cc-maybe'}">✦</span><span class="cc-qn"><b>#${h.n}</b><small>${t.shToGo(num(k))}</small>${more ? `<small>${more}</small>` : ''}${pk}</span>${pill}</li>`;
       }).join('');
       const state = f.active ? t.shBerryOn(esc(itemName(f.active)), Math.ceil(f.left / 60000)) : f.top ? t.shBerryHave(berry, num(have)) : '';
       eat = f.top ? `<button class="cc-line cc-tog${berryAuto ? ' cc-on' : ''}" data-act="shberry" aria-pressed="${berryAuto}" title="${esc(t.shEatTip(itemName(f.top[0]), BERRY_BLIND))}"><span>${t.shEat(berry)}</span><span class="cc-switch"><i></i></span></button>${berryAuto && berryState ? sub(EAT[berryState.k](berry, berryState.n)) : ''}` : '';
       seq = `<div class="cc-sec"><div class="cc-label"><span>${t.shSeqLabel}</span><span>${state}</span></div><ol class="cc-q">${rows}</ol></div>`;
     }
     const chips = [...shinyPicks].map((id, i) => `<button class="cc-chip" data-shpick="${id}" title="${esc(rawName(id) + (shinyOwned(id) ? ' · ' + t.shOwned : ''))}">${shinyPicks.size > 1 ? `<b class="cc-chip-n">${i + 1}</b>` : ''}<span class="cc-sp">${spr(id, 22, 20, true)}</span>${nameOf(id)}<span class="cc-dim">✕</span></button>`).join('');
-    // The two switches side by side: steering, with the capture berry it eats, and the shiny berry
+    // The switches: steering, with the capture berry it eats; the automatic pick; and the shiny berry
     const cap = topBerry('capture');
-    const autoBtn = shinyPicks.size || shinyAuto || shinyChoice ? `<button class="cc-line cc-tog${shinyAuto ? ' cc-on' : ''}" data-act="shauto" aria-pressed="${shinyAuto}" title="${esc(t.shAutoTip(LAND_AHEAD, cap ? itemName(cap[0]) : ''))}"><span>${t.shAuto}</span><span class="cc-switch"><i></i></span></button>${shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : ''}` : '';
-    const switches = autoBtn || eat ? `<div class="cc-sec">${autoBtn}${eat}</div>` : '';
+    const autoBtn = `<button class="cc-line cc-tog${shinyAuto ? ' cc-on' : ''}" data-act="shauto" aria-pressed="${shinyAuto}" title="${esc(t.shAutoTip(LAND_AHEAD, cap ? itemName(cap[0]) : ''))}"><span>${t.shAuto}</span><span class="cc-switch"><i></i></span></button>${shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : ''}`;
+    const pickBtn = `<button class="cc-line cc-tog${shinyAutoPick ? ' cc-on' : ''}" data-act="shautopick" aria-pressed="${shinyAutoPick}" title="${esc(t.shAutoPickTip(LAND_AHEAD))}"><span>${t.shAutoPick}</span><span class="cc-switch"><i></i></span></button>`;
+    const switches = `<div class="cc-sec">${autoBtn}${pickBtn}${eat}</div>`;
     const targets = `<div class="cc-sec"><div class="cc-label"><span>${t.shTargets}</span></div>${chips ? `<div class="cc-chips">${chips}</div>` : `<div class="cc-empty">${t.shNoTargets}</div>`}</div>`;
-    // What the next shiny can be wherever steering can still put it, one row per evolution line, to pick from: steering
-    // goes for a pick alone with that shiny, and for the targets otherwise. Lines worth catching by default, or all.
+    // What a shiny can be wherever steering can still put it, one row per evolution line, to pick from: steering goes
+    // for a pick alone with that shiny, and for the targets otherwise. Lines worth catching by default, or all. Above
+    // it, the shinies steering plans for in turn: the next one, then the base-rate ones after it in the list ahead.
     let where = '', ln = null;
     try { normChoice(); ln = landNext(); } catch {}
     if (ln) {
-      const wn = ln.n, chosen = choiceFor(wn), d = wn - wildAfterMove();
+      const turns = [ln, ...f.ahead.filter((h) => h.plain && h.n > ln.n).map((h) => ({ n: h.n, mult: 1, berry: null }))].slice(0, SHINY_LIST);
+      const sel = turns.find((x) => x.n === shinyOptN) || turns[0];
+      const wn = sel.n, chosen = choiceFor(wn), d = wn - wildAfterMove();
       let r = { rows: [], opts: [], worth: 0, all: 0, pick: null };
-      try { r = shinyRows(wn, ln.mult, shinyOptAll); } catch {}
+      try { r = shinyRows(wn, sel.mult, shinyOptAll); } catch {}
       const pages = Math.ceil(r.rows.length / SHINY_REC);
       shinyOptPage = Math.max(0, Math.min(shinyOptPage, pages - 1));
       const rows = r.rows.slice(shinyOptPage * SHINY_REC, (shinyOptPage + 1) * SHINY_REC).map((o) => {
@@ -4066,18 +4106,19 @@ ${off.length ? `<div class="cc-mons cc-off" title="${esc(t.other)}">${off.map((s
           const o = r.opts.find((x) => x.id === id);
           if (o?.reach && (o.ok || o.berry)) continue;
           let k = o ? (o.reach ? 'ball' : 'late') : 'none';
-          if (!o) { try { k = shinyMiss(id, wn, ln.mult); } catch {} }
+          if (!o) { try { k = shinyMiss(id, wn, sel.mult); } catch {} }
           why.set(k, [...(why.get(k) || []), rawName(id)]);
         }
       }
       const MISS = { draw: t.shMissDraw, rate: t.shMissRate, roam: t.shMissRoam, none: t.shMissNone, ball: t.shMissBall, late: t.shMissLate };
       const missLine = [...why].map(([k, names]) => `<div class="cc-preview-meta">${esc(MISS[k](wn, names))}</div>`).join('');
       const unpick = chosen != null && !r.rows.some((o) => o.base === r.pick) ? ` <button class="cc-radd" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>` : '';
-      const pick = chosen == null ? '' : sub(esc(t.shChoiceOn(rawName(chosen))) + unpick) + (shinyAuto ? '' : sub(esc(t.shChoiceOff), ' cc-warn'));
-      const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (ln.berry ? t.shWhenBerry(esc(itemName(ln.berry))) : '');
+      const pick = chosen == null ? '' : sub(esc((choiceAt(wn).auto ? t.shChoiceAuto : t.shChoiceOn)(rawName(chosen))) + unpick) + (shinyAuto ? '' : sub(esc(t.shChoiceOff), ' cc-warn'));
+      const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (sel.berry ? t.shWhenBerry(esc(itemName(sel.berry))) : '');
+      const turnSeg = turns.length > 1 ? `<div class="cc-seg cc-wide">${turns.map((x) => `<button data-shopt-n="${x.n}"${x === sel ? ' class="cc-sel"' : ''}>#${x.n}${choiceFor(x.n) ? ' ✓' : ''}</button>`).join('')}</div>` : '';
       const seg = r.all ? `<div class="cc-seg cc-wide">${[[false, t.shOptWorth(r.worth)], [true, t.shOptAll(r.all)]].map(([v, l]) => `<button data-shopt-view="${v ? 'all' : 'worth'}"${v === shinyOptAll ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>` : '';
       const body = r.rows.length ? `<ol class="cc-q">${rows}</ol>${pager}` : r.all ? `<div class="cc-empty">${t.shOptNoWorth(r.all)}</div>` : '';
-      where = `<div class="cc-sec"><div class="cc-label"><span>${label}</span></div>${seg}${pick}${missLine}${body}</div>`;
+      where = `<div class="cc-sec"><div class="cc-label"><span>${label}</span></div>${turnSeg}${seg}${pick}${missLine}${body}</div>`;
     }
     return card + `<div class="cc-sec">${head}</div>` + seq + switches + where + targets;
   }
