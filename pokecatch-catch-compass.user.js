@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      4.1.1
+// @version      4.1.2
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -23,9 +23,8 @@
   'use strict';
   // Start only when the verified main script is inserted, before it executes.
   // BUILD and URL are deployment identifiers, not a digest of the response bytes.
-  const BUILD = '451b9f1a63';
-  // Both bundles carry this BUILD; the second only re-obfuscates the game's domain-lock code.
-  const MAINS = ['https://pokecatch-online.app/bundle/app.6cf4932077.js', 'https://pokecatch-online.app/bundle/app.d9070633e4.js'];
+  const BUILD = 'eb828bb48d';
+  const MAINS = ['https://pokecatch-online.app/bundle/app.79501d32e8.js'];
   const GAME_ORIGIN = 'https://pokecatch-online.app';
   // Covers slow CSS, vendor and language downloads plus boot.js's bounded waits.
   const MAX_WAIT_MS = 180000;
@@ -95,7 +94,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '4.1.1';
+  window.__pcTools = '4.1.2';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -451,7 +450,7 @@
   }
   const regCaught = (id, reg) => { try { return !!NS.Game.S.dex?.[id]?.regs?.[reg]; } catch { return false; } };
   const caughtHere = (id) => ownedIn(id);
-  // ---------- Berry buffs (game v0.5.21) ----------
+  // ---------- Berry buffs (game v0.5.212) ----------
   // The game keeps one buff per family in S.buffs[family] = { key, until, side }, working while `until` is ahead of its
   // clock. One eaten on the side an unfinished link leaves from (side "from") does nothing in the region the link
   // opened. A wild draw weighs a species by the rare berry when its tier is rare, and by the Pokédex berry while the
@@ -761,7 +760,7 @@
   // A run holds the targets catchable here now only by chance when all of them are such fixed encounters: the best chance
   const pickChance = (species, targets) => { const hit = species.filter((s) => s.on && targets.has(s.id)); return hit.length && hit.every((s) => s.chance < 1) ? Math.max(...hit.map((s) => s.chance)) : 1; };
 
-  // ---------- Read-only encounter forecast (game v0.5.21) ----------
+  // ---------- Read-only encounter forecast (game v0.5.212) ----------
   // zonePool sorts and merges entries for display. A roll needs the original order and level ranges.
   // Never call nextWild, random, simulate, step or a save-mutating initialization method here.
   const previewInRegion = (id, ch) => (NS.FORMS?.baseOf(id) ?? id) <= (NS.STORY.regionOf(ch)?.dex?.[1] ?? 151);
@@ -1682,7 +1681,7 @@
     });
   }
 
-  // ---------- Wild shinies (game v0.5.21) ----------
+  // ---------- Wild shinies (game v0.5.212) ----------
   // A wild battle of a chapter run takes the save's next number (S.wildN) as it starts; a free roamer, an event and a
   // legend zone take none. The number fixes the battle: fixedRoll('wild', n) under the region's shiny rate (doubled once
   // that region's Pokédex is complete) times the shiny berry makes it shiny, fixedRoll('wildsp', n, …) draws the species
@@ -2254,7 +2253,7 @@
     return shinyRecCache.list.filter((r) => !shinyHeld(r.target));
   }
 
-  // ---------- Game Corner slots (game v0.5.21) ----------
+  // ---------- Game Corner slots (game v0.5.212) ----------
   // A spin's three stops come from fixedRoll('slot', `${bet}x${tier}:${count}`, reel): one count per bet multiplier,
   // shared by every Game Corner and moved on only by a spin at that bet. The game always plays tier 3, all five lines:
   // its tier starts at 3 and the only call that sets it passes the current one. A reel shows its stop and the two
@@ -2314,7 +2313,7 @@
     return out;
   }
 
-  // ---------- Game Corner pachinko (game v0.5.21) ----------
+  // ---------- Game Corner pachinko (game v0.5.212) ----------
   // The hole in the middle sometimes keeps a ball and gives an item: fixedRoll('mys', balls it kept so far) on the game's
   // weighted table; a stone takes fixedRoll('mys', n, 1) among the shop's stones, and an EXP candy steps down to the
   // largest one the shop sells. Every kept ball counts, however it got there. Which ball the hole keeps is the physics
@@ -2368,7 +2367,7 @@
     return { ...pachiScan, shots };
   }
 
-  // ---------- Drop stats (game v0.5.21) ----------
+  // ---------- Drop stats (game v0.5.212) ----------
   // What the game's own counters gained since this chapter started here, or since a reset: battles, catches, eggs
   // hatched, prize money (Game.earn), coins, and every item into the bag, bought ones too. EXP has no counter: each
   // team member's level and progress is read every tick, with xpForNext for the levels in between, so EXP lost at the
@@ -2431,7 +2430,7 @@
   }
   const resetDrops = () => { drops = null; trackDrops(); };
 
-  // ---------- Eggs (game v0.5.21) ----------
+  // ---------- Eggs (game v0.5.212) ----------
   // Read-only daycare forecast (was Egg Stargazing). Egg #k is shiny when fixedRoll('egg', k) < rate;
   // fixedRoll('egg', k, 1) picks the laying parent. Tables are the game's PENSION config.
   const EGG_DITTO = 132;
@@ -2440,7 +2439,7 @@
   const EGG_PARENT_OLD = 0.1;   // eggs laid by older game versions
   const EGG_BERRY = 2;          // Ditto ate a Belue Berry: rate x2
   const EGG_NO_EGG = new Set([137, 233, 474, 442, 479, 47901, 47902, 47903, 47904, 47905, 556]);
-  // v0.5.21 QUEST_EGG exceptions, keyed by the HABITATS quest recorded in adv.gifts.
+  // v0.5.212 QUEST_EGG exceptions, keyed by the HABITATS quest recorded in adv.gifts.
   const EGG_QUEST_EGG = { 442: 'spiritomb', 479: 'rotom-tv', 47901: 'rotom-heat', 47902: 'rotom-wash', 47903: 'rotom-frost', 47904: 'rotom-fan', 47905: 'rotom-mow' };
   const EGG_LAYS = { 490: 489, 489: 489 };
   const EGG_FORM_EGG = { 41201: 41201, 41202: 41202, 41301: 41201, 41302: 41202, 47901: 47901, 47902: 47902, 47903: 47903, 47904: 47904, 47905: 47905, 58501: 58501, 58502: 58502, 58503: 58503, 58601: 58501, 58602: 58502, 58603: 58503 };
