@@ -132,7 +132,7 @@ A queued roamer is hunted like any other entry: the queue goes to its chapter, f
 
 - A zone entry holds the queue until it is caught, so put what you want first above it.
 - After 5 runs in a row without a single throw at the legendary, the queue leaves and skips it until you switch **Hunt the queue automatically** off and on.
-- Switching queue hunting off inside a zone leaves you there; the game keeps repeating it.
+- Switching queue hunting off inside a zone leaves you there and the game keeps repeating it, unless a chapter switch is on: then it takes you back to its chapter (see **Back to your chapter** under Automation).
 - A weekly-form zone such as Deoxys cannot give a form already in your historical Pokédex.
 - The game keeps each legendary's capture attempts (`legTries`) and your zone wins in the save, and when you are signed in it submits winning teams to the zone board, the same as for zones you play by hand.
 
@@ -196,7 +196,7 @@ Every switch is off until you turn it on.
 - **Timing.** Each move waits a random 1.5–4 seconds and happens on any screen while the game is not paused or catching up. After the last target or item step, or the set step, the run plays a random **N–M** more steps (**Keep going for**, at the bottom of the panel); an empty run skips them.
 - **Same controls.** On the Adventure screen, moves use the map's own button handlers; on other screens they make the same chapter or zone call without changing screens.
 - **Checks.** Before each move, the script rechecks the run, targets, mode and capture status. Editing targets or the queue cancels a pending move.
-- **After steering.** If steering moves to another chapter while a chapter switch is on, the switch goes back to the chapter it was on once steering lets go. Otherwise it would replay the chapter steering moved to, whose run then never ends for the game's ↻ loop to take you back. If the tab is hidden before it goes back, the game's loop is pointed at that chapter. A chapter you move to yourself is kept.
+- **Back to your chapter.** Steering and the queue move to other chapters for their own ends. Once steering lets go (its shiny has passed, the next is out of reach, or it gave up) and the queue is off, a chapter switch goes back to the chapter it was on, out of a legend zone the queue went into too. Otherwise it would replay wherever they left you, a run that never ends for the game's ↻ loop to take you back. Steering on its own goes back as well. While you are away, a run the game finishes and moves on from still counts as away, and a tab hidden before the move back hands the game's loop that chapter. A chapter you move to yourself, or a chapter switch turned on or off, keeps you where you are. The queue on its own keeps no chapter: with nothing to hunt it goes to the newest one.
 - **Auto capture.** The queue needs the game's own auto capture for everything except roamers and legend zones.
 - **Empty runs.** Target replay pauses after 5 runs in a row without a target (100 for phenomenon-only targets; for chance encounters, enough runs that bad luck alone trips it 1% of the time). Switch it off and on to resume.
 - **Berries.** The berry switch, and steering when it needs a capture berry, click that berry in the game's Consumables box, which the Adventure screen shows, and the game's own handler eats it. After two clicks the game does not take, they stop for that battle.

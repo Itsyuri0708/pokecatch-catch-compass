@@ -937,6 +937,27 @@ test('queue legend zone: disabling queue automation leaves the zone running even
   assert.equal(g.timers.size, 0); assert.equal(g.adv.zone.foe, 144);
   assert.deepEqual(g.calls, [['zone', 144]]);
 });
+test('back to the chapter: with a chapter switch under the queue, turning the queue off goes back to where the switch was, out of a legend zone too; the queue on its own keeps no chapter', () => {
+  const setup = (stored) => {
+    const g = game({ queueMode: true, stored }); g.adv.chapter = 2;
+    g.run('tick()'); g.fire(); assert.equal(g.calls.at(-1)[0], 'go'); assert.notEqual(g.adv.chapter, 2);
+    return g;
+  };
+  const g = setup({ 'cc-itemAuto': 'true' });
+  assert.deepEqual(JSON.parse(g.values.get('cc-landHome')), { ch: 2, to: g.adv.chapter, runs: 0, sw: 'items', who: '' });
+  g.run('qauto = false; tick()'); assert.match(g.frames.at(-1), /回到原来的/);
+  g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 2]);
+  g.run('tick()'); assert.equal(g.values.has('cc-landHome'), false);
+  // The item switch turned off and on again works where the queue left you
+  const re = setup({ 'cc-itemAuto': 'true' });
+  re.run('itemAuto = false; tick(); itemAuto = true; qauto = false; tick()');
+  assert.equal(re.values.has('cc-landHome'), false); assert.equal(re.timers.size, 0);
+  assert.equal(setup({}).values.has('cc-landHome'), false);
+  const z = zoneGame([144]); z.run('itemAuto = true; tick()'); z.fire();
+  assert.deepEqual(z.calls, [['zone', 144]]);
+  z.run('qauto = false; tick()'); z.fire();
+  assert.deepEqual(z.calls.at(-1), ['go', 2]); assert.equal(z.adv.zone, null);
+});
 test('Pokédex: a historical zone form is spent, but another form and repeatable zones remain huntable', () => {
   const g = zoneGame([386, 144], { foe: 386 });
   g.ns.STORY.REGIONS[0].dex = [1, 99999];
@@ -1520,6 +1541,8 @@ test('shiny landing: a shiny too far ahead is only named, capture off holds back
   const g = shinyGame();
   for (let i = 0; i < 10; i++) { g.run('tick()'); g.fire(); }
   assert.deepEqual(g.calls.slice(0, 2), [['go', 2], ['restart', 2]]); assert.equal(g.calls.length, 10);
+  // Given up, steering lets go: back to the chapter it left, where it names the miss
+  g.run('tick()'); assert.match(g.frames.at(-1), /回到原来的/); g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 0]);
   g.run('tick()'); assert.equal(g.timers.size, 0); assert.match(g.frames.at(-1), /已重开 10 次/);
 });
 test('shiny landing: a target caught with the planned shiny leaves the targets, even with no shiny after it', () => {
@@ -1535,24 +1558,34 @@ test('shiny landing: a server tool warning during the wait stops it with the oth
   g.values.set('seal-pc-off', new Date().toISOString()); g.fire();
   assert.deepEqual(g.calls, []); assert.equal(g.values.has('cc-shinyAuto'), false); assert.equal(g.run('shinyAuto'), false);
 });
-test('shiny landing: a chapter switch it took elsewhere goes back to its chapter once steering lets go, instead of replaying the one steering moved to', () => {
-  const setup = () => {
-    const g = shinyGame({ stored: { 'cc-itemAuto': 'true' } });
+test('back to the chapter: once steering lets go, a chapter switch, or steering on its own, goes back to the chapter it left, also after the game moved on; a move by hand or a switch turned off stays', () => {
+  const setup = (stored = {}) => {
+    const g = shinyGame({ stored });
     for (const ch of [0, 2]) g.ns.STORY.CHAPTERS[ch].steps[0].item = true;
     g.run('tick()'); g.fire(); assert.deepEqual(g.calls, [['go', 2]]);
-    assert.deepEqual(JSON.parse(g.values.get('cc-landHome')), { ch: 0, to: 2, who: '1:7' });
     g.state.wildN = 102;   // the shiny has passed, and no other is in reach
     return g;
   };
-  const g = setup();
-  g.run('tick()'); assert.match(g.frames.at(-1), /回到.*接着重玩/);
-  g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 0]);
-  g.run('tick()'); assert.equal(g.values.has('cc-landHome'), false);
+  for (const stored of [{ 'cc-itemAuto': 'true' }, {}]) {
+    const g = setup(stored);
+    assert.deepEqual(JSON.parse(g.values.get('cc-landHome')), { ch: 0, to: 2, runs: 0, sw: stored['cc-itemAuto'] ? 'items' : null, who: '1:7' });
+    g.run('tick()'); assert.match(g.frames.at(-1), /回到原来的/);
+    g.fire(); assert.deepEqual(g.calls.at(-1), ['go', 0]);
+    g.run('tick()'); assert.equal(g.values.has('cc-landHome'), false);
+  }
+  // The game finished that run and moved on to the next chapter: still away
+  const on = setup({ 'cc-itemAuto': 'true' }); on.adv.chapter = 1; on.adv.runs = 1;
+  on.run('tick()'); on.fire(); assert.deepEqual(on.calls.at(-1), ['go', 0]);
   // Hidden before going back, the game's loop is pointed at the chapter it goes back to
-  const bg = setup(); bg.run('onHide()'); assert.deepEqual(bg.adv.loops, [0]);
-  // Moved elsewhere by hand: the switch stays where you are
-  const hand = setup(); hand.adv.chapter = 1; hand.run('tick()');
-  assert.equal(hand.values.has('cc-landHome'), false); assert.equal(hand.timers.size, 0);
+  const bg = setup({ 'cc-itemAuto': 'true' }); bg.run('onHide()'); assert.deepEqual(bg.adv.loops, [0]);
+  for (const [stored, change] of [
+    [{ 'cc-itemAuto': 'true' }, g => { g.adv.chapter = 1; }],   // moved by hand
+    [{ 'cc-itemAuto': 'true' }, g => { g.run('itemAuto = false'); }],
+    [{}, g => { g.run('shinyAuto = false'); }],
+  ]) {
+    const g = setup(stored); change(g); g.run('tick()');
+    assert.equal(g.values.has('cc-landHome'), false); assert.equal(g.timers.size, 0);
+  }
 });
 test('shiny landing: with the berry switch on and a berry held, steering plans for a battle only the berry makes shiny when it comes first', () => {
   const make = (have, plan) => {
