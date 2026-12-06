@@ -1959,6 +1959,27 @@ test('names: language files are fetched only from the game origin, even when cac
     assert.equal(vm.runInContext('rawName(25)', ctx), fetches ? 'Pikachu' : '#25');
   }
 });
+test('names: a form goes by its own name as the game writes it, not by its species', () => {
+  const names = source.slice(source.indexOf('  // ---------- Pokémon names,'), source.indexOf('  // ---------- Static sprites'));
+  const pokemon = { 646: ['酋雷姆'], 641: ['龙卷云'], 648: ['美洛耶塔'], 493: ['阿尔宙斯'], 201: ['未知图腾'], 25: ['皮卡丘'] };
+  const ctx = vm.createContext({
+    lang: 'zh', T: () => ({ typeNames: { water: '水' } }),
+    window: { I18N_DATA: { 'zh-Hans': { pokemon } }, I18N: { 'zh-Hans': { 'Kyurem Noir': '暗黑酋雷姆', 'Forme Totémique': '灵兽形态' } } },
+    NS: {
+      FORMS: {
+        LIST: [{ id: 64601, base: 646, form: 'Kyurem Noir', full: true }, { id: 64101, base: 641, form: 'Forme Totémique' }, { id: 64801, base: 648, form: 'Forme Danse' }, { id: 49302, base: 493, form: 'Eau', plate: 'water' }],
+        // The game's own label, in the game's language: used when this language's pack has none
+        label: (id) => ({ 64801: '舞步形态' }[id] || null),
+      },
+      UNOWN: { letterOf: (id) => (id === 20102 ? 'C' : null) },
+      Game: { DEX: { 90025: { num: 25 } } },
+    },
+  });
+  vm.runInContext(names, ctx);
+  vm.runInContext('loadNames("zh")', ctx);
+  const name = (id) => vm.runInContext(`rawName(${id})`, ctx);
+  assert.deepEqual([646, 64601, 64101, 64801, 49302, 20102, 90025].map(name), ['酋雷姆', '暗黑酋雷姆', '龙卷云 (灵兽形态)', '美洛耶塔 (舞步形态)', '阿尔宙斯 (水)', '未知图腾 C', '皮卡丘']);
+});
 
 // ---------- Game Corner ----------
 // Reel stops (by reel) for each outcome; worked out by hand from the reel strips: lose pays on none of the five lines,
@@ -2315,11 +2336,11 @@ test("build check: any of the game's own bundles passes under the verified BUILD
   }
   window.BUILD = 'ffffffffff'; assert.equal(ok(`${base}f203bbb4dc.js`), false);
 });
-// Works an Underground plan out on a fake game, the game's simulate and fixedRoll faked; every wall roll that is not
-// money finds a geode of the given tier. Each simulation yields a turn to the page in between.
-async function ugPlanOf({ simulate, roll, geode, mons, ug = {}, under = {}, more = {}, dex = {} }) {
-  const g = game({ more: () => ({ ...more, Underground: { dayKey: () => 'd1', themeOf: (key) => ({ key }), arceusOut: () => false, progress: () => null, simulate } }) });
-  Object.assign(g.ns.Game, { fixedRoll: roll, statsOf: (mon) => ({ hp: mon.power }), can: () => null, DEX: dex });
+// The Underground on a fake game, the game's simulate and fixedRoll faked; every wall roll that is not money finds a
+// geode of the given tier. Each simulation yields a turn to the page in between.
+function ugGame({ simulate, roll = () => 0, geode = 0, mons = [], ug = {}, under = {}, dex = {}, stored = {} }) {
+  const g = game({ stored, more: () => ({ Underground: { dayKey: () => 'd1', themeOf: (key) => ({ key }), arceusOut: () => false, progress: () => null, simulate } }) });
+  Object.assign(g.ns.Game, { fixedRoll: roll, statsOf: (mon) => ({ hp: mon.power }), can: () => null, DEX: dex, getMon: (uid) => g.state.mons.find((m) => m.uid === uid) || null });
   Object.assign(g.ns.CONFIG, { UNDERGROUND: {
     OPEN_BADGE: 'Forêt', PER_DAY: 2, PER_BOUGHT: [1, 1, 2], SLOTS: 1, SLOT_BUY: [150, 500, 1000], STEP_MS: 2800, GUARD_EVERY: 0,
     START_FLOORS: [], START_BONUS: {}, MILESTONES: [], GEODE_UP: [], GEM_PRICE: [100, 170, 340, 1000], THEMES: [{ key: 'volcanic', name: 'Volcaniques', types: [] }],
@@ -2329,61 +2350,79 @@ async function ugPlanOf({ simulate, roll, geode, mons, ug = {}, under = {}, more
   } });
   g.state.under = { day: 'd1', sent: 0, used: {}, slots: [], next: {}, n: 0, best: 25, ...under };
   g.state.mons.push(...mons);
-  let plan = null;
-  g.run('ugCompute(ugState(), { done: 0, total: 0, stop: false })').then((p) => { plan = p; });
-  for (let i = 0; i < 200 && !plan; i++) {
+  return g;
+}
+// Works every tunnel's teams out, as the button does
+async function ugTeamsOf(g) {
+  let out = null;
+  g.run('ugFindTeams(ugState(), { done: 0, total: 0, stop: false }).then((r) => (ugBest = r))').then((r) => { out = r; });
+  for (let i = 0; i < 5000 && !out; i++) {
     await new Promise((resolve) => setImmediate(resolve));
     for (const [id, t] of [...g.timers]) { g.timers.delete(id); t.fn(); }
   }
-  assert.ok(plan, 'the plan was worked out');
-  return plan;
+  assert.ok(out, 'the teams were worked out');
+  return out;
 }
-const ugMons = (kind, id, power) => [1, 2, 3].map((i) => ({ uid: `${kind}${i}`, id, power }));
-test('underground plan: the strongest team is kept for the later expedition whose legendary geode it reaches, from a deeper start when it must; a weaker team takes the one without', async () => {
-  // From floor 1 the strong team gets 10 floors deep and the weak one 3; started at floor 25, the strong team gets to 32
-  // while the weak one falls on the first floor. Only expedition 1's wall roll on floor 30 finds a geode, a legendary one.
-  const plan = await ugPlanOf({
-    simulate: async (team, _theme, start) => ({ floors: team[0].uid.startsWith('strong') ? (start > 1 ? 32 : 10) : (start > 1 ? start - 1 : 3), lost: 'wild', at: [], steps: 10, end: 10 }),
-    roll: (_key, seed, i) => (seed === '1:30' && i === 2 ? 0.9 : 0), geode: 3, ug: { START_FLOORS: [25] },
-    mons: [...ugMons('strong', 1, 900), ...ugMons('weak', 2, 300)],
-  });
-  assert.deepEqual(Array.from(plan.steps, (s) => [s.n, Array.from(s.team, (m) => m.uid), s.start]), [[0, ['weak1', 'weak2', 'weak3'], 1], [1, ['strong1', 'strong2', 'strong3'], 25]]);
-  assert.deepEqual(Array.from(plan.steps, (s) => Array.from(s.legend)), [[], [30]]);
+// A team gets as deep as what each of its Pokémon gets alone in that tunnel, added up
+const ugDepths = (deep) => async (team, theme) => ({ floors: team.reduce((sum, m) => sum + deep[m.uid][theme.key], 0) });
+const ugMon = (uid, power) => ({ uid, id: 1, power });
+const ugUids = (team) => Array.from(team.mons, (m) => m.uid).sort();
+const UG_TWO = [{ key: 'volcanic', name: 'Volcaniques', types: [] }, { key: 'flooded', name: 'Inondées', types: [] }];
+test('underground teams: each tunnel gets the three going deepest in the simulation, not the strongest on paper, and a second team of the deepest of the rest', async () => {
+  // The highest stats are "paper"'s, but it gets nowhere; the a's dig Volcanic, the c's Flooded, the b's some of both
+  const deep = { paper: { volcanic: 0, flooded: 0 } };
+  for (const i of [1, 2, 3]) Object.assign(deep, { [`a${i}`]: { volcanic: 30, flooded: 5 }, [`b${i}`]: { volcanic: 10, flooded: 10 }, [`c${i}`]: { volcanic: 3, flooded: 20 } });
+  const g = ugGame({ simulate: ugDepths(deep), ug: { THEMES: UG_TWO }, mons: [ugMon('paper', 999), ...[1, 2, 3].flatMap((i) => [ugMon(`a${i}`, 300), ugMon(`b${i}`, 200), ugMon(`c${i}`, 100)])] });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(Array.from(out.rows, (r) => [r.th, Array.from(r.teams, (t) => [ugUids(t), t.floors, t.start])]), [
+    ['volcanic', [[['a1', 'a2', 'a3'], 90, 1], [['b1', 'b2', 'b3'], 30, 1]]],
+    ['flooded', [[['c1', 'c2', 'c3'], 60, 1], [['b1', 'b2', 'b3'], 30, 1]]],
+  ]);
 });
-test('underground plan: in a known tunnel a strong team of the wrong types stays back when a team suiting the tunnel finds the same geodes, and goes when it finds more', async () => {
-  // A Flooded tunnel (Water) next and one expedition a day; three strong Fire Pokémon and three weak Grass ones. Only
-  // expedition 0's wall roll on floor 10 finds a geode.
-  const run = (floors) => ugPlanOf({
-    simulate: async (team) => ({ floors: floors[team[0].uid.replace(/\d/, '')], lost: 'wild', at: [], steps: 10, end: 10 }),
-    roll: (_key, seed, i) => (seed === '0:10' && i === 2 ? 0.9 : 0), geode: 2,
-    ug: { PER_DAY: 1, THEMES: [{ key: 'flooded', name: 'Inondées', types: ['water'] }, { key: 'volcanic', name: 'Volcaniques', types: ['fire'] }] },
-    more: { TYPE_CHART: { fire: { water: 0.5, grass: 2 }, water: { fire: 2, grass: 0.5 }, grass: { water: 2, fire: 0.5 } } },
-    dex: { 1: { types: ['fire'] }, 2: { types: ['grass'] } }, under: { next: { 0: 'flooded' } },
-    mons: [...ugMons('fire', 1, 900), ...ugMons('grass', 2, 300)],
+test('underground teams: a team starts deeper when only from there it reaches a legendary geode, and from floor 1 when it falls on the floor it would start on', async () => {
+  // From floor 1 the strong three get 10 floors deep and any other team 3; started at floor 25 the strong three get to 32
+  // while the others fall on floor 25. Only the next expedition's wall roll on floor 30 finds a geode, a legendary one.
+  const g = ugGame({
+    simulate: async (team, _theme, start) => ({ floors: team.every((m) => m.uid.startsWith('strong')) ? (start > 1 ? 32 : 10) : (start > 1 ? start - 1 : 3) }),
+    roll: (_key, seed, i) => (seed === '0:30' && i === 2 ? 0.9 : 0), geode: 3, ug: { START_FLOORS: [25] },
+    mons: [1, 2, 3].flatMap((i) => [ugMon(`strong${i}`, 900), ugMon(`weak${i}`, 300)]),
   });
-  const sent = (plan) => Array.from(plan.steps[0].team, (m) => m.uid).sort();
-  // Both get past the geode, the Fire team deeper: the Grass team goes, the Fire one stays for a tunnel of its own
-  assert.deepEqual(sent(await run({ fire: 20, grass: 12 })), ['grass1', 'grass2', 'grass3']);
-  // Only the Fire team gets there: more geodes come first
-  assert.deepEqual(sent(await run({ fire: 20, grass: 5 })), ['fire1', 'fire2', 'fire3']);
+  const [row] = (await ugTeamsOf(g)).rows;
+  assert.deepEqual(Array.from(row.teams, (t) => [ugUids(t), t.start, t.floors]), [[['strong1', 'strong2', 'strong3'], 25, 32], [['weak1', 'weak2', 'weak3'], 1, 3]]);
 });
-test('underground plan: legendary geodes come first, so a team reaching a later one in one tunnel of three is kept for it, not spent on lesser geodes in a known tunnel', async () => {
-  // Three tunnels, the next one known (Flooded), and one expedition after it. The strong team gets 32 floors deep in
-  // Volcanic and 20 in the other two, the weak one 10 anywhere. Expedition 0 has a common geode on each of floors
-  // 11-20, expedition 1 a legendary one on floor 30.
-  const LOOT = { BANDS: [1], FIGHT: [100], MONEY: [100], SHARDS: [1], GUARD_SHARDS: [1], GUARD_MULT: 3, WALL_ROLLS: 1, GUARD_ROLLS: 0, PLATE_THEME: 4,
-    ITEMS: [{ id: 'money', kind: 'money', w: [1] }, { id: 'geode0', kind: 'geode', tier: 0, w: [1] }, { id: 'geode3', kind: 'geode', tier: 3, w: [1] }], PLATES: {}, FOSSILS: {}, GEODES: [] };
-  const deep = { flooded: 20, volcanic: 32, crystal: 20 };
-  const plan = await ugPlanOf({
-    simulate: async (team, theme) => ({ floors: team[0].uid.startsWith('strong') ? deep[theme.key] : 10, lost: 'wild', at: [], steps: 10, end: 10 }),
-    roll: (_key, seed, i) => (i !== 2 ? 0 : seed === '1:30' ? 0.9 : /^0:(1[1-9]|20)$/.test(seed) ? 0.5 : 0),
-    ug: { LOOT, THEMES: Object.keys(deep).map((key) => ({ key, name: key, types: [] })) },
-    under: { next: { 0: 'flooded' } },
-    mons: [...ugMons('strong', 1, 900), ...ugMons('weak', 2, 300)],
-  });
-  assert.deepEqual(Array.from(plan.steps, (s) => [s.n, Array.from(s.team, (m) => m.uid).sort()]), [[0, ['weak1', 'weak2', 'weak3']], [1, ['strong1', 'strong2', 'strong3']]]);
-  assert.deepEqual(Array.from(plan.steps[1].legend), [30]);
-  assert.equal(plan.steps[1].ways, 1);
+test("underground teams: free bays get their next tunnels' first or second teams, no Pokémon sent twice, the most floors in all", async () => {
+  // "star" goes deepest in both tunnels, so both first teams have it. Volcanic's second team (the x's) with Flooded's
+  // first brings the most; Flooded's second team shares x1 with Volcanic's, and either first team alone brings less.
+  const deep = { star: { volcanic: 50, flooded: 50 } };
+  for (const i of [1, 2]) Object.assign(deep, { [`v${i}`]: { volcanic: 20, flooded: 10 }, [`f${i}`]: { volcanic: 1, flooded: 20 } });
+  for (const i of [1, 2, 3]) deep[`x${i}`] = { volcanic: 5, flooded: 5 };
+  const g = ugGame({ simulate: ugDepths(deep), ug: { THEMES: UG_TWO }, under: { extra: 1, next: { 0: 'volcanic', 1: 'flooded' } }, mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)) });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(Array.from(out.rows, (r) => Array.from(r.teams, ugUids)), [[['star', 'v1', 'v2'], ['x1', 'x2', 'x3']], [['f1', 'f2', 'star'], ['v1', 'v2', 'x1']]]);
+  const sends = () => JSON.parse(g.run('JSON.stringify([...ugSends(ugState())].map(([bay, p]) => [bay, p.th, p.k]))'));
+  assert.deepEqual(sends(), [[0, 'volcanic', 1], [1, 'flooded', 0]]);
+  // Once star has gone, neither first team can: Flooded's second team goes, as Volcanic's shares x1 with it
+  g.state.under.used = { star: 1 };
+  assert.deepEqual(sends(), [[1, 'flooded', 1]]);
+});
+test('mining record: each expedition counts once; a team keeps its deepest run whatever order its Pokémon went in; a malformed record starts over', () => {
+  const g = ugGame({ simulate: async () => ({ floors: 0 }), stored: { 'cc-ugLog': '{"teams":5}' } });
+  const ids = { a: 289, b: 445, c: 149, d: 25 };
+  const slot = (id, order, floors, more = {}) => ({ id, bay: 0, theme: 'volcanic', from: 150, start: 1000, mons: order.map((uid) => ({ uid, id: ids[uid], level: 100, shiny: uid === 'b' })), res: { floors }, ...more });
+  const log = () => JSON.parse(g.values.get('cc-ugLog'));
+  g.state.under.slots = [slot('e1', ['a', 'b', 'c'], 190)];
+  g.run('ugRecord()'); g.run('ugRecord()');
+  assert.deepEqual(log().teams.map((e) => [e.k, e.best, e.runs, e.from, e.th]), [['a|b|c', 190, 1, 150, 'volcanic']]);
+  assert.deepEqual(log().teams[0].mons, [{ id: 289, s: false }, { id: 445, s: true }, { id: 149, s: false }]);
+  // The same three in another order, not as deep: one more run, the deepest kept
+  g.state.under.slots.push(slot('e2', ['c', 'a', 'b'], 150, { from: 1 }));
+  g.run('ugRecord()');
+  assert.deepEqual(log().teams.map((e) => [e.best, e.runs, e.from]), [[190, 2, 150]]);
+  // Deeper from floor 1, and another team
+  g.state.under.slots = [slot('e3', ['b', 'c', 'a'], 200, { from: 1 }), slot('e4', ['a', 'b', 'd'], 120)];
+  g.run('ugRecord()');
+  assert.deepEqual(log().teams.map((e) => [e.k, e.best, e.runs, e.from]), [['a|b|c', 200, 3, 1], ['a|b|d', 120, 1, 150]]);
+  assert.deepEqual(log().seen, ['e1', 'e2', 'e3', 'e4']);
 });
 
 // Battles on a fake game: its team rules as the game has them (one of each Pokémon, Reshiram and Zekrom kept apart from
