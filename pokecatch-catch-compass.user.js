@@ -2,9 +2,9 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.3.0
-// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with a plan for today's teams, and your odds in legend, Elite and gym fights with the best team from your PC.
-// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案、传说/精英/道馆对战的胜率和 PC 里的最佳队伍。
+// @version      5.4.0
+// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with a plan for today's teams, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss and the Candy Factory worked out.
+// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领和糖果工厂的模拟。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.3.0';
+  window.__pcTools = '5.4.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -215,6 +215,8 @@
       shCanBe: (n) => `第 ${n} 场可捕获`, shCanBeNone: (n) => `第 ${n} 场在可安排的范围内无可捕获的宝可梦`, shWhenBerry: (b) => `（需${b}）`,
       shOptWorth: (k) => `推荐 ${k}`, shOptAll: (k) => `全部 ${k}`, shOptNoWorth: (k) => `本场没有目标或推荐的宝可梦；「全部」中有 ${k} 种`,
       shOptRec: (k, to) => `攻略推荐第 ${k} 名${to ? `，进化为${to}` : ''}`,
+      shOptRare: '稀有', shOptRareTip: '集图鉴：游戏里的「稀有」宝可梦，你还没有它的异色',
+      shOptShare: (p) => `出现 ${p}`, shOptShareTip: (n) => `这一场在这里遇到的是这条进化链，哪一阶段每次重开重新抽：以${n}出现的机会。捕获由场次固定，遇到就抓得住（有果子图标的要先吃捕获果子）`,
       shMissDraw: (n, names) => `${names.join('、')}：第 ${n} 场在其出没处都是别的宝可梦`, shMissRate: (n, names) => `${names.join('、')}：第 ${n} 场在其地区不是异色`,
       shMissRoam: (n, names) => `${names.join('、')}：所在章节有游荡宝可梦，无法安排`, shMissNone: (n, names) => `${names.join('、')}：当前没有道路能遇到`,
       shMissBall: (n, names) => `${names.join('、')}：第 ${n} 场投球无法捕获`, shMissLate: (n, names) => `${names.join('、')}：第 ${n} 场已来不及安排`,
@@ -222,13 +224,14 @@
       shFar: (n, k, a, to) => `第 ${n} 场是异色，还要 ${k} 场；${to != null ? `剩 ${a} 场时去${to}守着` : `剩 ${a} 场以内才开始安排`}`, shFarBerry: (n, k, a, b, to) => `第 ${n} 场吃了${b}是异色，还要 ${k} 场；${to != null ? `剩 ${a} 场时去${to}守着` : `剩 ${a} 场以内才开始安排`}`,
       shChoose: '选定', shUnchoose: '取消', shChoiceOff: '开启「异色定位」后生效',
       shPicked: (n) => `已选定${n}`, shPickedAuto: (n) => `已自动选定${n}`,
+      shPickDead: '失效', shPickDeadTip: '这一场先按异色目标安排；条件恢复后自动换回，也可以改选或取消',
       shThisRun: (s) => `本轮第 ${s} 步`, shMorePlaces: (k) => `另 ${k} 处`, shGotPick: (n) => `抓到了异色${n}！`,
       shStay: (n, s, who) => `第 ${n} 场在本轮第 ${s} 步：${who}`, shMove: (place, who) => `重开到${place}：${who}`,
       shGoWait: (place, who) => `去${place}守着这只异色：${who}`, shWait: (n, k, j, who) => `第 ${n} 场还要 ${k} 场，${j ? `到还差 ${j} 场时重开` : '到下一场就是它时重开'}：${who}`, shKeep: '这一轮的野生打完了，重开本章接着守',
       shReroll: (n, place) => `这只异色是${n}，不是目标；重开到${place}再遇一次`, shHere: (n) => `异色${n}出现了，交给游戏捕捉`,
       shNoWay: (n) => `第 ${n} 场在已解锁的地图里出不了抓得到的目标，照常进行`, shGaveUp: (n, k) => `第 ${n} 场已重开 ${k} 次仍没对上，这一只不再安排`,
       shGot: (n) => `抓到了异色${n}！已从异色目标里移除`, shCapOff: '游戏的自动捕捉没开，异色出现了也不会抓',
-      shRecSrc: '「攻略推荐」的名次来自 PokeCatch Online 攻略站的「异色推荐」（作者 EEEEEEEEdison）',
+      shRecSrc: '「攻略推荐」的名次来自 PokeCatch Online 攻略站「异色推荐」的「全部终局」排名（作者 EEEEEEEEdison）',
       shinyWild: '野生', shinyEggs: '孵蛋',
       slWallet: (m, c) => `${m} ₽ · ${c} 币`, slCost: (c) => `每转 ${c} ₽`, slTabCost: (c) => `每转 ${c} ₽ × 倍率`, slSpins: () => '转', slSmall: '小奖', slAfford: (n) => `可转 ${n} 次`, slAffordH: '可转',
       csSlots: '老虎机', csPachi: '弹珠台',
@@ -258,7 +261,7 @@
       ugLost: { guard: '倒在守卫前', wild: '倒在野生宝可梦前' }, ugTime: (d) => `约 ${d}`,
       ugLegend: (g, fs) => `${g}：第 ${fs.join('、')} 层`, ugMissed: (g, fs) => `再深一点还有${g}：第 ${fs.join('、')} 层`, ugMile: (fs) => `含第 ${fs.join('、')} 层的里程碑奖励`,
       ugInParty: '在队伍中', ugBuddy: '伙伴', ugOrder: '按此顺序选',
-      ugKeep: (n, g, fs, s) => `留给 ${n} 号：第 ${fs.join('、')} 层的${g}${s > 1 ? `，从第 ${s} 层出发` : ''}`, ugLater: (n) => `其余 ${n} 次等通道抽出后再算`,
+      ugKeep: (n, g, fs, s, w) => `留给 ${n} 号：第 ${fs.join('、')} 层的${g}${w ? `（${w}）` : ''}${s > 1 ? `，从第 ${s} 层出发` : ''}`, ugWays: (w, of) => `${of} 种通道里 ${w} 种打得到`, ugLater: (n) => `其余 ${n} 次等通道抽出后再算`,
       ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
@@ -266,9 +269,16 @@
       btWorking: (n) => `模拟中，已打 ${n} 场`, btRuns: (n) => `各模拟 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
       btIn: (s) => `换上 ${s}`, btOut: (s) => `换下 ${s}`, btSame: '当前队伍就是找到的最佳队伍', btApplied: '已应用并存档',
       btNoWin: 'PC 里找不到能赢的队伍', btFar: (p) => `平均打到全程的 ${p}%`,
+      btAwayIn: (s, d) => `${s} 在地下探险，${d}后回来，领取后才能应用`, btAwayBack: (s) => `${s} 已探险回来，领取后才能应用`, btAwayTag: '探险中',
       btNoMons: '没有能在这里出战的宝可梦', btFail: '计算失败，请重试。', btNone: '现在没有可以计算的对战。',
       btOpenNow: '开放中', btSealed: '封印未解', btTier: (r) => `精英 ${r}`, btLeagueName: (r) => `${r}联盟`,
       btHere: '本章', btFurthest: '最远章节', btFighting: '这场对战正在进行，打完再应用', btStale: '队伍里有宝可梦已不能上场，请重新计算。',
+      btDaily: '每日挑战', btBloc: '宝可方块首领', btCandy: '糖果工厂', btPlayed: '今天已打过',
+      btTastes: { atk: '辣', def: '酸', spa: '涩', spd: '苦', spe: '甜', all: '全部口味' },
+      btCandySub: (type, best) => `今日属性：${type}${best ? ` · 记录第 ${best} 层` : ''}`,
+      btNoDay: '游戏还没载入今天的数据，先在游戏里打开它一次。', btRunning: '糖果工厂正在进行，这一局结束后再计算和应用。',
+      btStep: (lv, r) => (r ? `${r} 阶` : `Lv.${lv}`), btBar: (p) => `最后一条血打掉 ${p}%`,
+      btExact: '同一天、同样的队伍和顺序，实际进攻就是这个结果', btFloor: (n) => `第 ${n} 层`, btFloors: (mean, top) => `平均到第 ${mean} 层，最远第 ${top} 层`,
       help: {
         route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
         mons: '点击设为目标，再次点击取消；绿点表示未收录。自动模式选「目标」后，越过最后一个目标即重玩本章。',
@@ -280,14 +290,14 @@
         shNext: '野生战斗按顺序编号：编号决定是否异色、遇到哪只，以及投球能否捕获。战斗中途重开或换章，编号会退回。',
         shList: '亮星为异色；暗星需果子生效才是异色。右侧为该场选定的宝可梦。',
         shTargets: '异色临近时，排在前面的目标优先；下方还可为单场另选一只。',
-        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序。「推荐」只含异色目标与攻略推荐，奖牌数字为攻略名次。果子图标表示需要捕获果子，灰色表示届时不会自动使用。',
+        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序；选定的宝可梦因时段、天气、进度等变化这一场抓不到时标为「失效」并写明原因，期间按异色目标安排，能抓时自动换回。「推荐」含异色目标、攻略推荐（奖牌数字为攻略名次）和你还没有异色的游戏「稀有」宝可梦（集图鉴用，不会自动选定）。名字后的「出现」是这一场异色以该形态出现的机会，形态每次重开重新抽；捕获由场次固定，列出的都抓得住。果子图标表示需要捕获果子，灰色表示届时不会自动使用。',
         eggs: '根据存档推算孵化器、下一颗蛋与异色蛋。',
         slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
         pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
-        ugPlan: '可派的宝可梦按「能力值总和 × 属性系数」排名，每三只一队。属性系数按游戏的相克表：它的属性打这条通道的属性、通道的属性打它，各是几倍；通道未知时取六条通道的平均。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：深层有好晶洞的那一次留给打得到的队，够不着的几次派较弱的队。通道已知的几次再按这条通道挑队：晶洞多的优先，一样多就选属性更合适的，属性不对的强队留给别的通道；再按自己的编号试遍三只的六种顺序。为后面的传说晶洞留下的队伍写在「留给」里。只按晶洞计分（按开出宝石的碎片价加权），晶洞一样时选打得更多层的。',
+        ugPlan: '可派的宝可梦按「能力值总和 × 属性系数」排名，每三只一队。属性系数按游戏的相克表：它的属性打这条通道的属性、通道的属性打它，各是几倍；通道未知时取六条通道的平均。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：传说晶洞优先，先让今天拿到的传说晶洞尽量多，再比其他晶洞（按开出宝石的碎片价加权），最后比打的层数。通道还没抽出的几次按六条通道估：六条里有两条打得到，就算三分之一个。哪队在任一条通道里够得着后面那次的传说晶洞，就留给那一次，写在「留给」里并注明几条通道打得到，通道已知的几次不会拆走它。通道已知的几次再按这条通道挑队：传说晶洞、晶洞多的优先，一样多就选属性更合适的，属性不对的强队留给别的通道；再按自己的编号试遍三只的六种顺序。各队能到几层是在下一次的编号上模拟的，别的编号战斗不同，深度会有出入。',
         ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 250 层内各种晶洞在第几层。',
-        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。胜率按另外 60 场模拟估计，50% 附近最多可能差约 13 个百分点；哪支队伍都赢不了时，给出打得最远的那支。',
+        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。胜率按另外 60 场模拟估计，50% 附近最多可能差约 13 个百分点；哪支队伍都赢不了时，给出打得最远的那支。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。',
       },
     },
     en: {
@@ -378,6 +388,8 @@
       shCanBe: (n) => `What battle ${n} can catch`, shCanBeNone: (n) => `Battle ${n} catches nothing anywhere still in reach`, shWhenBerry: (b) => ` (with a ${b})`,
       shOptWorth: (k) => `Worth it ${k}`, shOptAll: (k) => `All ${k}`, shOptNoWorth: (k) => `No target or guide pick at this battle; All has ${k}`,
       shOptRec: (k, to) => `Guide rank ${k}${to ? `, evolves into ${to}` : ''}`,
+      shOptRare: 'Rare', shOptRareTip: 'For the Pokédex: a Pokémon the game ranks Rare, whose shiny you do not have yet',
+      shOptShare: (p) => `${p} chance`, shOptShareTip: (n) => `This battle here meets this evolution line, its stage drawn anew on each restart: the chance it shows as ${n}. The capture is fixed by the battle: met is caught (with a berry icon, after a capture berry)`,
       shMissDraw: (n, names) => `${names.join(', ')}: battle ${n} is another Pokémon wherever it appears`, shMissRate: (n, names) => `${names.join(', ')}: battle ${n} is no shiny in its region`,
       shMissRoam: (n, names) => `${names.join(', ')}: a roamer holds its chapters, so it cannot be steered there`, shMissNone: (n, names) => `${names.join(', ')}: no route gives it now`,
       shMissBall: (n, names) => `${names.join(', ')}: the one ball does not hold at battle ${n}`, shMissLate: (n, names) => `${names.join(', ')}: battle ${n} is too close to steer`,
@@ -385,13 +397,14 @@
       shFar: (n, k, a, to) => `Battle ${n} is shiny, ${k} to go; ${to != null ? `moving to ${to} within ${a}` : `steering starts within ${a}`}`, shFarBerry: (n, k, a, b, to) => `Battle ${n} is shiny with a ${b}, ${k} to go; ${to != null ? `moving to ${to} within ${a}` : `steering starts within ${a}`}`,
       shChoose: 'Pick', shUnchoose: 'Cancel', shChoiceOff: 'Takes effect with Steer to shinies on',
       shPicked: (n) => `Picked: ${n}`, shPickedAuto: (n) => `Picked for you: ${n}`,
+      shPickDead: 'not catchable now', shPickDeadTip: 'Meanwhile steering goes for your targets; the pick takes over again once conditions allow, or pick another, or cancel',
       shThisRun: (s) => `step ${s} of this run`, shMorePlaces: (k) => `+${k} more`, shGotPick: (n) => `Caught a shiny ${n}!`,
       shStay: (n, s, who) => `Battle ${n} lands on step ${s} of this run: ${who}`, shMove: (place, who) => `Restarting at ${place}: ${who}`,
       shGoWait: (place, who) => `Moving to ${place} to wait for the shiny: ${who}`, shWait: (n, k, j, who) => `Battle ${n} in ${k}; ${j ? `restarting when ${j} remain` : 'restarting right before it'}: ${who}`, shKeep: "This run's wild battles are done; restarting the chapter to keep waiting",
       shReroll: (n, place) => `This shiny is ${n}, not a target; restarting at ${place} to meet it again`, shHere: (n) => `A shiny ${n} is here; the game's capture takes over`,
       shNoWay: (n) => `Battle ${n} gives no catchable target in any unlocked chapter; the run carries on`, shGaveUp: (n, k) => `Battle ${n} still missed after ${k} restarts; leaving this one`,
       shGot: (n) => `Caught a shiny ${n}! Removed from the shiny targets`, shCapOff: "The game's auto capture is off, so a shiny would not be caught",
-      shRecSrc: "Guide ranks come from the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
+      shRecSrc: "Guide ranks come from the All Endgame ranking of the PokeCatch Online guide's shiny priority page (by EEEEEEEEdison)",
       shinyWild: 'Wild', shinyEggs: 'Eggs',
       slWallet: (m, c) => `${m} ₽ · ${c} coins`, slCost: (c) => `${c} ₽/spin`, slTabCost: (c) => `${c} ₽ × bet per spin`, slSpins: (n) => (n === 1 ? 'spin' : 'spins'), slSmall: 'Small', slAfford: (n) => `can afford ${n}`, slAffordH: 'Afford',
       csSlots: 'Slots', csPachi: 'Pachinko',
@@ -421,7 +434,7 @@
       ugLost: { guard: 'stopped by a guard', wild: 'stopped by a wild Pokémon' }, ugTime: (d) => `about ${d}`,
       ugLegend: (g, fs) => `${g}: floor ${fs.join(', ')}`, ugMissed: (g, fs) => `A little deeper, another ${g}: floor ${fs.join(', ')}`, ugMile: (fs) => `with the floor ${fs.join(', ')} milestone`,
       ugInParty: 'In party', ugBuddy: 'Buddy', ugOrder: 'Pick them in this order',
-      ugKeep: (n, g, fs, s) => `Kept for #${n}: the ${g} on floor ${fs.join(', ')}${s > 1 ? `, from floor ${s}` : ''}`, ugLater: (n) => `${n} more once their tunnels are drawn`,
+      ugKeep: (n, g, fs, s, w) => `Kept for #${n}: the ${g} on floor ${fs.join(', ')}${w ? ` (${w})` : ''}${s > 1 ? `, from floor ${s}` : ''}`, ugWays: (w, of) => `reached in ${w} of ${of} tunnels`, ugLater: (n) => `${n} more once their tunnels are drawn`,
       ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
@@ -429,9 +442,16 @@
       btWorking: (n) => `Playing it out: ${n} fights`, btRuns: (n) => `${n} fights each`, btWon: (w, n) => `Won ${w} of ${n}`,
       btIn: (s) => `In: ${s}`, btOut: (s) => `Out: ${s}`, btSame: 'The current team is the best found', btApplied: 'Applied and saved',
       btNoWin: 'No team in the PC wins this', btFar: (p) => `gets ${p}% of the way on average`,
+      btAwayIn: (s, d) => `${s} out on an expedition, back in ${d}; Apply once collected`, btAwayBack: (s) => `${s} back from the expedition; Apply once collected`, btAwayTag: 'On an expedition',
       btNoMons: 'No Pokémon can fight here', btFail: 'Could not work it out; try again.', btNone: 'No fight to work out right now.',
       btOpenNow: 'Open now', btSealed: 'Still sealed', btTier: (r) => `Elite ${r}`, btLeagueName: (r) => `${r} League`,
       btHere: 'This chapter', btFurthest: 'Furthest chapter', btFighting: 'This fight is under way; apply once it is over', btStale: 'A Pokémon of this team can no longer fight here; work it out again.',
+      btDaily: 'Daily', btBloc: 'Pokéblock boss', btCandy: 'Candy Factory', btPlayed: 'Done today',
+      btTastes: { atk: 'Spicy', def: 'Sour', spa: 'Dry', spd: 'Bitter', spe: 'Sweet', all: 'All flavors' },
+      btCandySub: (type, best) => `Type of the day: ${type}${best ? ` · record: floor ${best}` : ''}`,
+      btNoDay: 'The game has not loaded today’s yet: open it in the game once.', btRunning: 'A Candy Factory run is under way; work it out and apply once it ends.',
+      btStep: (lv, r) => (r ? `Rank ${r}` : `Lv.${lv}`), btBar: (p) => `${p}% of its last bar`,
+      btExact: 'On the same day, this team in this order attacks just so', btFloor: (n) => `Floor ${n}`, btFloors: (mean, top) => `floor ${mean} on average, ${top} at best`,
       help: {
         route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
         mons: 'Click a Pokémon to target it, again to drop it; a green dot means not caught yet. With Auto on Targets, the chapter replays after the last one.',
@@ -443,14 +463,14 @@
         shNext: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
         shList: 'A bright star is a shiny; a dim one is shiny only while a berry is active. On the right, the Pokémon picked for that battle.',
         shTargets: 'When a shiny is near, earlier targets go first; below you can also pick one for a single battle.',
-        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. Worth it lists shiny targets and guide picks; the medal number is the guide rank. A berry icon means it needs a capture berry; greyed, it will not be eaten for you.',
+        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. A pick this battle can no longer catch (time of day, weather, progress…) is marked not catchable now, with why; meanwhile steering goes for your targets, and the pick takes over again once it can be caught. Worth it lists shiny targets, guide picks (the medal number is the guide rank) and, for the Pokédex, Pokémon the game ranks Rare whose shiny you do not have (never picked for you). The chance after the name is how often the shiny shows as that form, drawn anew on each restart; the capture is fixed by the battle, so each one listed is caught. A berry icon means it needs a capture berry; greyed, it will not be eaten for you.',
         eggs: 'The incubator, the next egg and the next shiny egg, worked out from your save.',
         slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
         pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
-        ugPlan: "Pokémon that can go are ranked by the sum of their stats times a type factor, three to a team. The factor follows the game's type chart: how its types hit the tunnel's and how the tunnel's hit it, averaged over the six tunnels when the tunnel is unknown. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor; then an expedition with good geodes deep is kept for a team that gets that deep, and the ones out of reach get weaker teams. An expedition with a known tunnel then takes the team suiting it: more geodes first, then the better types, so a strong team of the wrong types stays for another tunnel; it is played again on its own number in all six orders. A team kept for a later legendary geode says so. Only geodes count, weighted by the shard price of the gem they open into; with equal geodes, the team clearing more floors.",
+        ugPlan: "Pokémon that can go are ranked by the sum of their stats times a type factor, three to a team. The factor follows the game's type chart: how its types hit the tunnel's and how the tunnel's hit it, averaged over the six tunnels when the tunnel is unknown. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor; then the expeditions get their teams legendary geodes first: as many of today's as can be had, then the other geodes (weighted by the shard price of the gem they open into), then the floors cleared. An expedition whose tunnel is not drawn yet counts over the six: a legendary geode a team reaches in two of them counts as a third of one. A team reaching a later expedition's legendary geode in any tunnel is kept for it, under Kept for with how many tunnels get there, and the expeditions with a known tunnel do not take its Pokémon. Those then take the team suiting their tunnel: legendary geodes and more geodes first, then the better types, so a strong team of the wrong types stays for another tunnel; it is played again on its own number in all six orders. How deep a team gets is played on the next expedition's number; other numbers' fights differ, so depths can be off.",
         ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 250 floors.',
-        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Chances come from 60 more runs and can be up to about 13 points off near 50%; when no team wins, the one getting furthest is shown.",
+        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Chances come from 60 more runs and can be up to about 13 points off near 50%; when no team wins, the one getting furthest is shown. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there.",
       },
     },
   };
@@ -1881,15 +1901,16 @@
     const a = paceLog[0], b = paceLog.at(-1);
     return a && b.t - a.t >= 10 * 60000 && b.n - a.n >= 10 ? (b.n - a.n) / (b.t - a.t) * HOUR : 0;
   }
-  // The wild shinies ahead up to the SHINY_LIST-th at the base rate, with every battle in between that the strongest
-  // shiny berry makes shiny: under the base rate a battle is shiny whatever the berries, under base × berry only while
-  // one is active. A scan carries on as the save moves, and starts over when a number is handed back or for another
-  // trainer; one is kept for each rate.
-  const SHINY_LIST = 3, SHINY_TURNS = 6;   // the base-rate shinies listed; the most shinies offered to pick for
+  // The wild shinies ahead up to the SHINY_LIST-th that every opened region gives (floor: the lowest of their rates, at
+  // most base), with every battle in between shiny here (plain) or that the strongest shiny berry makes shiny here
+  // (under wide). So the list reaches the same battle wherever you are, and moving to a region whose complete Pokédex
+  // doubles its rate never drops the later shinies, or the picks made for them. A scan carries on as the save moves, and
+  // starts over when a number is handed back or for another trainer; one is kept for each pair of rates.
+  const SHINY_LIST = 3, SHINY_TURNS = 6;   // the shinies every opened region gives listed; the most shinies offered to pick for
   const shinyRuns = new Map();
-  function shinyAhead(w, base, wide) {
-    if (!(base > 0) || !Number.isInteger(w)) return [];
-    const key = `${trainerKey()}|${base}|${wide}`;
+  function shinyAhead(w, base, wide, floor = base) {
+    if (!(floor > 0) || !Number.isInteger(w)) return [];
+    const key = `${trainerKey()}|${wide}|${floor}`;
     let run = shinyRuns.get(key);
     if (!run || w < run.from) {
       if (shinyRuns.size >= 8) shinyRuns.clear();
@@ -1898,14 +1919,14 @@
     }
     run.from = w;
     run.hits = run.hits.filter((h) => h.n >= w);
-    let plain = run.hits.filter((h) => h.plain).length;
-    for (let k = Math.max(run.end, w); plain < SHINY_LIST && k < w + SHINY_SCAN; k++) {
+    let low = run.hits.filter((h) => h.roll < floor).length;
+    for (let k = Math.max(run.end, w); low < SHINY_LIST && k < w + SHINY_SCAN; k++) {
       const roll = NS.Game.fixedRoll('wild', k);
-      if (roll < wide) { run.hits.push({ n: k, plain: roll < base }); if (roll < base) plain++; }
+      if (roll < wide) { run.hits.push({ n: k, roll }); if (roll < floor) low++; }
       run.end = k + 1;
     }
     let seen = 0;
-    return run.hits.filter((h) => seen < SHINY_LIST && (!h.plain || ++seen));
+    return run.hits.filter((h) => seen < SHINY_LIST && (h.roll >= floor || ++seen)).map((h) => ({ n: h.n, plain: h.roll < base }));
   }
   // The opened regions where battle n is shiny at the rate now when it is not shiny in the region you are in, or null.
   // A region whose Pokédex is complete doubles its own rate, so some battles are shiny there only.
@@ -1917,11 +1938,13 @@
   }
   // The next shiny number at the rate now, the list of shinies ahead (both for the region you are in, which the berries
   // plan for), and over the same battles the shinies only another opened region gives (away): at its rate now, or only
-  // with the strongest shiny berry (plain false), a complete Pokédex doubling a region's own rate
+  // with the strongest shiny berry (plain false), a complete Pokédex doubling a region's own rate. The list reaches as
+  // far in every opened region.
   function shinyForecast() {
     const adv = ADV(), reg = curRegion(), w = wildNext(), base = shinyBase(reg), mult = berryMult('shiny', reg), b = adv.battle;
     const live = !special(adv) && b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny ? { n: b.wk, id: b.enemies[0].id } : null;
     const top = topBerry('shiny'), tm = top ? +top[1].mult || 1 : 1, regs = openRegions();
+    const floor = Math.min(base, ...regs.map(shinyBase).filter((r) => r > 0));
     const any = Math.max(0, ...regs.map(shinyRate)), wide = Math.min(1, base * Math.max(mult, tm));
     const anyWide = Math.max(any, ...regs.map((r) => Math.min(1, shinyBase(r) * Math.max(berryMult('shiny', r), berryFits(r) ? tm : 1))));
     const away = (h) => {
@@ -1930,9 +1953,15 @@
     };
     return {
       w, base, live, top, now: nextShiny(w, Math.min(1, base * mult)), active: mult > 1 ? berryKey('shiny') : null, left: berryLeft('shiny', reg),
-      ahead: shinyAhead(w, base, wide),
-      away: any > shinyRate(reg) || anyWide > wide ? shinyAhead(w, base, anyWide).map(away).filter(Boolean) : [],
+      ahead: shinyAhead(w, base, wide, floor),
+      away: any > shinyRate(reg) || anyWide > wide ? shinyAhead(w, base, anyWide, floor).map(away).filter(Boolean) : [],
     };
+  }
+  // The shiny list: the shinies ahead here, with those only another opened region gives up to its last row
+  function shinyList(f) {
+    const list = new Map(f.ahead.map((h) => [h.n, h]));
+    for (const h of f.away) if (!f.ahead.length || h.n < f.ahead.at(-1).n) list.set(h.n, { ...list.get(h.n), ...(list.has(h.n) ? { away: h.away } : h) });
+    return [...list.values()].sort((a, b) => a.n - b.n);
   }
   // When to eat the strongest shiny berry for battle h, which only a berry makes shiny. The active berry covers it when it
   // makes that battle shiny and, at the recent pace, lasts until then. Otherwise eat late, so the berry's time runs on
@@ -1992,7 +2021,9 @@
   // passed, or on another trainer's save.
   const choiceAt = (n) => shinyChoices.find((c) => c.n === n && c.who === trainerKey()) || null;
   const choiceFor = (n) => choiceAt(n)?.id || null;
-  const landIds = (n) => { const id = choiceFor(n); return id ? new Set([id]) : shinyPicks; };
+  // A pick steering found no place for this tick gives way to the targets (pickOff: its battle)
+  let pickOff = -1;
+  const landIds = (n) => { const id = n === pickOff ? null : choiceFor(n); return id ? new Set([id]) : shinyPicks; };
   function saveChoices(list) {
     shinyChoices = list.sort((a, b) => a.n - b.n);
     if (list.length) store.set('shinyChoice', list); else store.del('shinyChoice');
@@ -2161,7 +2192,8 @@
     }
     normChoice();
     try { autoChoose(); } catch {}
-    const plan = landPlan();
+    pickOff = -1;
+    let plan = landPlan();
     if (!plan) return;
     if (landRun.n !== plan.n) landRun = { n: plan.n, moves: 0 };
     if (plan.far) {
@@ -2171,7 +2203,13 @@
     }
     if (ADV().capture?.on === false) { status = t.shCapOff; return; }
     if (landRun.moves >= LAND_TRIES) { status = t.shGaveUp(plan.n, landRun.moves); return; }
-    const a = landAct(plan);
+    let a = landAct(plan);
+    // A pick no place can catch now gives way to the targets, and takes over again as soon as it can be caught
+    if (a.kind === 'none' && choiceFor(plan.n) && shinyPicks.size) {
+      pickOff = plan.n;
+      const alt = landPlan();
+      if (alt && !alt.far) { plan = alt; a = landAct(alt); }
+    }
     if (a.kind === 'none') { status = t.shNoWay(plan.n); return; }
     landing = plan;
     try { catchTick(plan, a.o); } catch { catchState = null; }
@@ -2344,7 +2382,8 @@
     return [...out.values()];
   }
   // What a battle can be, one row per evolution line: the stage to catch (in reach, the one ball holding, the larger
-  // share, then the lower stage), with the line's target number and its best guide recommendation
+  // share, then the lower stage), with the line's target number, its best guide recommendation, and for the Pokédex
+  // whether that stage is one the game ranks Rare or above whose shiny the save lacks (dex)
   function shinyLines(opts) {
     const score = (x) => (x.reach ? 4 : 0) + (x.ok ? 2 : x.berry ? 1 : 0);
     const best = new Map(), target = new Map(), rec = new Map();
@@ -2354,16 +2393,18 @@
     }
     [...shinyPicks].forEach((id, i) => { const b = lineBase(id); if (!target.has(b)) target.set(b, i); });
     try { for (const r of shinyRecs()) { const b = lineBase(r.target); if (!rec.has(b)) rec.set(b, r); } } catch {}
-    return [...best.values()].map((x) => ({ ...x, target: target.has(x.base) ? target.get(x.base) : null, rec: rec.get(x.base) || null }));
+    return [...best.values()].map((x) => ({ ...x, target: target.has(x.base) ? target.get(x.base) : null, rec: rec.get(x.base) || null, dex: rareTier(x.id) && !shinyOwned(x.id) }));
   }
-  // The rows of what battle n can catch: those worth catching (the pick, the targets in order, then the guide's
-  // recommendations by rank) or, with all, every line after them; with both counts
+  // The game's own rarity tiers: Rare, Legendary and Unique, those it gives an Ultra or Master Ball
+  const rareTier = (id) => { try { return ['rare', 'legendary', 'unique'].includes(NS.Game.tierOf(id)?.key); } catch { return false; } };
+  // The rows of what battle n can catch: those worth catching (the pick, the targets in order, the guide's
+  // recommendations by rank, then the Rare ones for the Pokédex) or, with all, every line after them; with both counts
   function shinyRows(n, mult = 1, all = false) {
     const opts = shinyOptions(n, mult), id = choiceFor(n), pick = id == null ? null : lineBase(id);
     const lines = shinyLines(opts.filter((o) => o.reach && (o.ok || o.berry)));
-    const worth = lines.filter((x) => x.target != null || x.rec || x.base === pick);
+    const worth = lines.filter((x) => x.target != null || x.rec || x.dex || x.base === pick);
     const rows = (all ? lines : worth).sort((a, b) => (b.base === pick) - (a.base === pick)
-      || (a.target ?? 1e9) - (b.target ?? 1e9) || (a.rec?.rank ?? 1e9) - (b.rec?.rank ?? 1e9)
+      || (a.target ?? 1e9) - (b.target ?? 1e9) || (a.rec?.rank ?? 1e9) - (b.rec?.rank ?? 1e9) || b.dex - a.dex
       || shinyOwned(a.id) - shinyOwned(b.id) || b.ok - a.ok || b.p - a.p || a.id - b.id);
     return { rows, opts, worth: worth.length, all: lines.length, pick };
   }
@@ -2386,10 +2427,11 @@
   }
 
   // ---------- Recommended shinies ----------
-  // The PokeCatch Online guide's shiny priority (EEEEEEEEdison/pokecatch-online-guide: the "start/shiny" scores of
-  // docs/.vitepress/data/marginal-axis.json at 7c6b083, in the order its shiny page ranks them), as national number and
-  // combined score, best first. Its page lists at most the first SHINY_GUIDE_TOP.
-  const SHINY_GUIDE = '289:100 445:87 589:69 609:68 530:65 464:64 409:64 635:62 526:60 373:60 248:59 598:58 103:55 475:54 637:53 214:52 473:52 534:52 628:51 376:51 623:49 130:48 31:46 471:44 68:44 80:44 212:43 561:43 462:42 149:41 59:41 465:40 45:38 620:36 348:36 169:35 389:35 286:34 62:34 503:34 321:34 579:34 134:34 606:33 297:33 196:32 539:32 282:32 521:31 625:29 549:29 518:29 369:28 567:27 442:27 395:26 3:26 461:26 448:25 626:25 47903:25 556:24 6:24 430:24 476:23 365:23 332:23 106:23 450:23 500:23 42301:22 435:22 398:22 470:22 181:22 76:21 423:21 272:21 142:21 555:20 584:20 192:20 85:20 18:20 560:20 65:20 359:20 254:19 210:19 407:19 553:19 354:19 227:19 185:19 477:19 136:19 615:19 131:18 257:18 47904:18 614:17 47905:17 368:17 124:17 565:17 208:17 334:16 537:16 139:16 630:16 135:16 472:16 601:16 49:16 260:16 230:16 632:16 545:16 107:15 89:15 143:15 631:15 581:15 279:15 612:15 26:15 122:15 460:15 469:15 154:15 302:15 468:15 306:14 336:14 199:14 182:14 127:14 160:14 275:14 232:14 358:14 538:14 467:14 101:14 203:14 319:14 337:14 219:14 416:14 91:14 323:14 454:14 9:14 36:14 229:14 303:14 593:13 514:13 22:13 621:13 310:13 591:13 28:13 452:13 330:13 455:13 497:13 604:13 437:13 340:13 224:13 189:13 73:13 178:13 171:13 576:13 226:12 618:12 99:12 405:12 528:12 350:12 508:12 392:12 478:12 141:12 78:12 338:12 466:12 411:12 24:12 291:12 419:12 569:12 51:11 47:11 523:11 342:11 237:11 47901:11 550:11 357:11 413:11 284:11 510:11 474:11 34:11 558:11 205:10 571:10 87:10 563:10 55:10 41302:10 157:10 38:10 344:10 457:10 71:10 97:10 197:10 57:10 110:10 225:10 168:10 596:10 326:10 362:10 335:10 164:10 12:10 421:10 128:10 217:10 211:9 587:9 346:9 47902:9 241:9 542:9 233:9 512:9 352:9 35101:9 115:9 324:9 195:9 586:9 58601:9 58602:9 58603:9 400:8 20:8 479:8 262:8 83:8 121:8 367:8 234:8 94:8 402:8 40:8 132:8 295:8 441:8 414:8 573:7 184:7 428:7 463:7 429:7 35102:7 312:7 426:7 314:7 267:7 617:7 202:6 15:6 516:6 301:6 105:6 313:6 547:6 162:6 308:6 119:6 277:6 186:6 269:5 317:5 206:5 137:5 424:5 417:4 505:4 222:4 53:4 35103:4 351:4 292:4 370:4 594:3 327:3 531:3 264:3 311:3 213:3 432:2 242:2 41301:1 166:1 235:1';
+  // The PokeCatch Online guide's shiny priority, its "All Endgame" view (EEEEEEEEdison/pokecatch-online-guide: the
+  // systems.shiny endgame scores of docs/.vitepress/data/priority-2d.json at bff2cfc, in the order that view ranks
+  // them: endgame score, then resource score, then number), as the game's number and endgame score, best first: the
+  // SHINY_GUIDE_TOP its page lists.
+  const SHINY_GUIDE = '589:100 289:98 530:80 475:80 464:79 248:72 445:69 462:68 609:67 365:66 373:64 409:64 149:62 555:57 130:55 103:54 534:51 45:50 560:50 350:47 214:46 68:43 465:40 59:37 637:32 623:29 376:29 212:29 471:28 620:28 286:28 526:27 625:26 369:26 297:25 448:24 442:23 606:23 389:23 539:22 473:21 76:21 196:20 395:20 521:19 567:19 282:19 476:19 106:19 549:19 579:19 635:19 628:19 181:18 461:17 500:16 260:16 6:16 272:16 556:15 185:15 131:15 598:15 192:14 615:14 584:14 169:14 136:13 423:13 3:12 42301:12 142:12 435:12 254:11 407:11 398:10 614:10 332:10 354:10 470:10 135:10 430:10 359:10 468:9 47903:9 85:9 604:9 553:9 62:8 160:8 80:8 302:8 321:7 230:7 257:7 91:7 157:7 467:6 26:6 279:6';
   const SHINY_GUIDE_TOP = 100, SHINY_REC = 5;   // the guide's longest list; rows a page
   // Species met on a route in an opened region, the only places steering lands a shiny; kept a minute
   let routeWildCache = { key: '', ids: new Set() };
@@ -2945,10 +2987,12 @@
     ugCache.map.set(id, f);
     return f;
   }
-  // What a run to a floor brings: its geodes, then (in ugGain, below any geode) the floors it clears, as the rest of
-  // the loot comes with depth
+  // What a run to a floor brings: its legendary geodes before anything else, then its geodes, then (in ugGain, below
+  // any geode) the floors it clears, as the rest of the loot comes with depth
+  const UG_LEGEND = 1e12;
   const ugGeo = (f, floors) => (floors >= f.start ? f.geodes[Math.min(floors, f.geodes.length) - 1] || 0 : 0);
-  const ugGain = (f, floors) => (floors >= f.start ? ugGeo(f, floors) * 1e4 + floors - f.start + 1 : 0);
+  const ugLegends = (f, floors) => (floors >= f.start ? f.legend.filter((x) => x <= floors).length : 0);
+  const ugGain = (f, floors) => (floors >= f.start ? ugLegends(f, floors) * UG_LEGEND + ugGeo(f, floors) * 1e4 + floors - f.start + 1 : 0);
   // The loot of floors from..to added up as the game pays it out
   function ugTally(floors, to) {
     const sum = { money: 0, shards: 0, items: {}, geodes: [0, 0, 0, 0], fossils: [], plates: [] };
@@ -3026,9 +3070,11 @@
   }
   // ---- Today's plan: which team goes on which coming expedition, into which bay and from which floor ----
   // Each team is played through every tunnel from every start it can use, on the next expedition's number; the coming
-  // expeditions then get the teams bringing the most geodes (ugAssign): a known tunnel for the bays sending first, the
-  // average of the six for the rest. Those with a known tunnel then take the team suiting that tunnel best, played again
-  // on their own numbers in all six orders of the team, which changes how the fights go.
+  // expeditions then get the teams bringing the most (ugAssign): legendary geodes first, then the other geodes. A known
+  // tunnel counts for the bays sending first, the six for the rest: a legendary geode a team reaches in two of six
+  // tunnels counts as a third of one. A team with a way to a later legendary geode is kept for it; those with a known
+  // tunnel then take the team suiting that tunnel best of the rest, played again on their own numbers in all six orders
+  // of the team, which changes how the fights go.
   let ugPlan = null, ugJob = null;
   const UG_ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   async function ugSim(team, themeKey, start, n, job) {
@@ -3079,19 +3125,20 @@
       for (const s of starts) {
         const rs = themes.map((th) => (ref[t][th][s] ? reach(t, th, s) : -1));
         if (rs.some((r) => r < 0)) continue;
-        const v = rs.reduce((sum, r) => sum + ugGain(ugForecast(st.n + k, s), r), 0) / rs.length;
-        if (v > best.value) best = { value: v, reach: [...rs].sort((a, b) => a - b)[rs.length >> 1], start: s, low: Math.min(...rs), high: Math.max(...rs) };
+        const f = ugForecast(st.n + k, s), v = rs.reduce((sum, r) => sum + ugGain(f, r), 0) / rs.length;
+        if (v > best.value) best = { value: v, reach: [...rs].sort((a, b) => a - b)[rs.length >> 1], start: s, low: Math.min(...rs), high: Math.max(...rs), ways: rs.filter((r) => ugLegends(f, r) > 0).length };
       }
       return best;
     };
     const gains = teams.map((_, t) => Array.from({ length: K }, (__, k) => [gainAny(t, k), ...first.slice(0, F).map((b) => gainIn(t, k, b.next))]));
     const steps = ugAssign(gains, T, K, F, milestones).path.map(({ team: t, bay: b }, k) => {
       const g = gains[t][k][b + 1];
-      return { k, n: st.n + k, team: teams[t], tier: t, bay: b >= 0 ? first[b].bay : null, theme: b >= 0 ? first[b].next : null, start: g.start, reach: g.reach, low: g.low, high: g.high, exact: false };
+      return { k, n: st.n + k, team: teams[t], tier: t, bay: b >= 0 ? first[b].bay : null, theme: b >= 0 ? first[b].next : null, start: g.start, reach: g.reach, low: g.low, high: g.high, ways: g.ways ?? 0, exact: false };
     });
-    // A team kept for a later expedition's legendary geode stays out of the ones sent first
+    // A team kept for a later expedition's legendary geode, which it reaches in any tunnel it may get there, stays out
+    // of the ones sent first
     const busy = new Set();
-    for (const s of steps) if (s.bay == null && ugForecast(s.n, s.start).legend.some((x) => x <= s.reach)) for (const m of s.team) busy.add(m.uid);
+    for (const s of steps) if (s.bay == null && s.ways > 0) for (const m of s.team) busy.add(m.uid);
     const byUid = new Map(pool.map((p) => [p.mon.uid, p]));
     const suits = (team, th) => team.reduce((sum, m) => { const p = byUid.get(m.uid); return sum + (p ? p.fit[th] / p.mean : 1); }, 0);
     for (const step of steps) {
@@ -3112,9 +3159,9 @@
       job.done += 3 - cands.length;
       let pick = null;
       for (const team of cands) {
-        const r = await ugSim(team, th, step.start, step.n, job);
-        const c = { team, geo: ugGeo(ugForecast(step.n, step.start, th), r.floors), fit: suits(team, th), floors: r.floors };
-        if (!pick || c.geo > pick.geo || (c.geo === pick.geo && (c.fit > pick.fit || (c.fit === pick.fit && c.floors > pick.floors)))) pick = c;
+        const r = await ugSim(team, th, step.start, step.n, job), f = ugForecast(step.n, step.start, th);
+        const c = { team, leg: ugLegends(f, r.floors), geo: ugGeo(f, r.floors), fit: suits(team, th), floors: r.floors };
+        if (!pick || c.leg > pick.leg || (c.leg === pick.leg && (c.geo > pick.geo || (c.geo === pick.geo && (c.fit > pick.fit || (c.fit === pick.fit && c.floors > pick.floors)))))) pick = c;
       }
       // Then in every order, from each start while it still clears the floor it starts on
       let best = null;
@@ -3129,10 +3176,11 @@
       Object.assign(step, { team: best.team, start: best.start, reach: best.floors, lost: best.lost, ms: best.ms, exact: true });
       for (const m of best.team) busy.add(m.uid);
     }
+    // The legendary geodes a step gets: within its reach in its tunnel, or with the tunnel unknown, in any it may get
     for (const step of steps) {
-      const f = ugForecast(step.n, step.start, step.theme);
-      step.legend = f.legend.filter((x) => x <= step.reach);
-      step.missed = f.legend.filter((x) => x > step.reach && x <= step.reach + 30);
+      const f = ugForecast(step.n, step.start, step.theme), far = step.exact ? step.reach : step.high ?? step.reach;
+      step.legend = f.legend.filter((x) => x <= far);
+      step.missed = f.legend.filter((x) => x > far && x <= far + 30);
     }
     // Milestones go to the first expedition reaching them
     for (const m of milestones) { const s = steps.find((x) => x.reach >= m.floor); if (s) (s.miles ||= []).push(m.floor); }
@@ -3160,6 +3208,8 @@
   // expeditions (Game.sandbox: the game's save does nothing in there, and the real save stays as it was). Each run seeds
   // the game's dice, so on the same run two teams meet the same rolls and the better one shows in fewer runs.
   const BT_SCREEN = 8, BT_FINAL = 60, BT_MS = 15000;
+  // A Candy Factory run goes on until the team falls, so fewer of them; its floors count out of BT_TOP
+  const BT_CANDY_SCREEN = 3, BT_CANDY_FINAL = 12, BT_TOP = 1000;
   const BT_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   let btRes = {}, btJob = null;
   const btZone = (f) => f.kind === 'zone' || f.kind === 'elite';
@@ -3189,22 +3239,41 @@
       const gym = NS.STORY.CHAPTERS[ch]?.steps?.find((s) => s.kind === 'gym'), reg = regionOfCh(ch);
       if (gym && reg && regionOpen(reg)) list.push({ kind: 'gym', key: `gym:${ch}`, ch, reg, gym, here: ch === (adv.chapter | 0) });
     }
+    // The Pokéblock boss and the Candy Factory once open, with today's boss or type as the game loaded it (none before
+    // it has); whether it was played today and the record read from the save
+    try {
+      const BB = NS.BlocBoss;
+      if (BB?.unlocked()) { const day = BB.today(); list.push({ kind: 'bloc', key: `bloc:${day?.day || ''}`, team: BB.TEAM_KEY, day, played: !!day && NS.Game.S.bloc?.played === day.day }); }
+    } catch {}
+    try {
+      const CR = NS.CandyRun, S = NS.Game.S;
+      if (CR?.unlocked()) { const day = CR.today(); list.push({ kind: 'candy', key: `candy:${day?.day || ''}`, team: CR.TEAM_KEY, day, from: 1, played: !!day && S.candy?.played === day.day, best: +S.candy?.best || 0 }); }
+    } catch {}
     return list;
   }
-  // Who may fight here: the game's link rule for the zone, or for the region
-  const btCan = (f, m) => { try { return NS.Game.can(m, btZone(f) ? 'zone' : 'region', btZone(f) ? f.id : f.reg) == null; } catch { return false; } };
+  // Who may fight here: a daily mode's own rule, else the game's link rule for the zone or for the region
+  const btDaily = (f) => f.kind === 'bloc' || f.kind === 'candy';
+  const btCan = (f, m) => { try { return btDaily(f) ? !!(f.kind === 'bloc' ? NS.BlocBoss : NS.CandyRun).allowed(m) : NS.Game.can(m, btZone(f) ? 'zone' : 'region', btZone(f) ? f.id : f.reg) == null; } catch { return false; } };
+  const btSize = (f) => (f.kind === 'bloc' ? NS.CONFIG.BLOC_BOSS?.TEAM : f.kind === 'candy' ? NS.CONFIG.CANDY_RUN?.TEAM : 0) || NS.CONFIG.TEAM_SIZE || 6;
   // The game's team rules, asked of its own functions: one of each Pokémon (of each species in Elite and league
-  // fights), no pair it keeps apart (Reshiram or Zekrom with Kyurem), and in Elite one legendary or mythical at most
+  // fights), no pair it keeps apart (Reshiram or Zekrom with Kyurem), and in Elite one legendary or mythical at most.
+  // The daily modes' pickers ask only who may go.
   function btFits(f, uids) {
-    const G = NS.Game;
-    if (f.kind === 'elite') return G.eliteTeam(uids).length === uids.length;
-    if (f.kind === 'league') return G.oneSpecies(uids).length === uids.length;
-    return uids.every((u, i) => !G.holdsOne(uids.slice(0, i), G.getMon(u)));
+    if (btDaily(f)) return true;
+    const G = NS.Game, check = () => (f.kind === 'elite' ? G.eliteTeam(uids).length === uids.length
+      : f.kind === 'league' ? G.oneSpecies(uids).length === uids.length
+      : uids.every((u, i) => !G.holdsOne(uids.slice(0, i), G.getMon(u))));
+    if (uids.every((u) => G.getMon(u))) return check();
+    // The rules look their Pokémon up in the box: with one out on an expedition they are asked in the game's sandbox, on
+    // a copy of the save holding those out too
+    const S = G.S;
+    return G.sandbox({ ...S, mons: [...S.mons, ...btAwayMons()] }, check);
   }
   // The team the game sends now, picked as it picks it: the fight's own team or else the main one, cut down by the
-  // fight's rules, then without the Pokémon the region does not let in
+  // fight's rules, then without the Pokémon the region does not let in; for a daily mode its own team, as many as go
   function btTeamNow(f) {
     const G = NS.Game, S = G.S, has = (u) => !!G.getMon(u);
+    if (btDaily(f)) return (S.eventTeams?.[f.team] || []).filter((u) => has(u) && btCan(f, G.getMon(u))).slice(0, btSize(f));
     const own = f.kind === 'gym' ? [] : (S.eventTeams?.[f.team] || []).filter((u) => has(u) && (!btZone(f) || btCan(f, G.getMon(u))));
     const list = own.length ? own : [...(S.team || [])];
     return (f.kind === 'elite' ? G.eliteTeam(list) : f.kind === 'league' ? G.oneSpecies(list) : list).filter((u) => has(u) && btCan(f, G.getMon(u)));
@@ -3247,9 +3316,12 @@
     while (from > 0 && adv.nodes[from - 1].type === 'trainer' && (adv.nodes[from - 1].gymTrainer || adv.nodes[from - 1].name === adv.nodes[to].name)) from--;
     return { from, to };
   }
-  // The Pokémon met, for the game's matchup reckoning: the legend, or every trainer's and leader's Pokémon on the way
+  // The Pokémon met, for the game's matchup reckoning: the legend, or every trainer's and leader's Pokémon on the way;
+  // the Pokéblock boss; for the Candy Factory, some of the day's type, at 100 as past its first floors
   function btFoes(f) {
     const C = NS.CONFIG, G = NS.Game;
+    if (f.kind === 'bloc') return [{ id: f.day.boss, level: 100, boss: true }];
+    if (f.kind === 'candy') return NS.CandyRun.poolOf(f.day.type).slice(0, 12).map((d) => ({ id: d.id, level: 100, boss: false }));
     if (btZone(f)) return [{ id: f.foe, level: f.kind === 'elite' ? C.MAX_LEVEL : NS.LegendZones.get(f.id).level, boss: true, ...(f.kind === 'elite' ? { rank: f.tier, elite: f.tier } : {}) }];
     const seen = new Map();
     G.sandbox(JSON.parse(JSON.stringify(G.S)), () => {
@@ -3292,33 +3364,60 @@
     });
     return r;
   }
-  // The box for this fight, each with the game's matchup reckoning against its foes (the one its Optimiser sorts by; on
-  // average for gyms and leagues), strongest first; of each kind its rules count once, the strongest kept
+  // One Candy Factory run in the game's engine, on a copy of the save holding only the team: a fresh run of today's
+  // from floor 1, started as the game starts it and played until the team falls, the game's own end of the run. Scored
+  // by the floor reached. The game's Candy module keeps a run's Pokémon in a cache of its own, which the run's end
+  // empties; so none is worked out while a real run is under way.
+  function btCandyTrial(f, state, seed) {
+    const G = NS.Game, A = NS.Adventure;
+    let r = { win: false, prog: 0, floor: 0 };
+    G.sandbox(state, () => {
+      G.setDice(G.awayDice(`cc|${f.key}|${seed}`));
+      try {
+        const adv = A.ensure();
+        Object.assign(adv, { event: null, tower: null, league: null, zone: null, battle: null, pending: null });
+        if (!A.startTower(false, 'candy', f.from)) return;
+        for (let i = 0; i < 500000 && adv.tower; i++) {
+          const end = (A.step() || []).find((e) => e?.type === 'towerEnd');
+          if (end) { const floor = Math.max(0, +end.floor || 0); r = { win: false, prog: floor / BT_TOP, floor }; return; }
+        }
+      } finally { G.setDice(null); }
+    });
+    return r;
+  }
+  // Pokémon out on an expedition are the box's too: the search may pick them, the game fields them once collected
+  const btAwayMons = () => { try { return NS.Game.underMons() || []; } catch { return []; } };
+  const btAwaySlot = (uid) => (NS.Game.S.under?.slots || []).find((s) => Array.isArray(s?.mons) && s.mons.some((m) => m?.uid === uid)) || null;
+  const btMon = (uid) => NS.Game.getMon(uid) || btAwayMons().find((m) => m?.uid === uid) || null;
+  // The box for this fight, expeditions included, each with the game's matchup reckoning against its foes (the one its
+  // Optimiser sorts by; on average for gyms and leagues), strongest first; of each kind its rules count once, the
+  // strongest kept, apart for those out
   async function btPool(f, foes, job) {
     const G = NS.Game, A = NS.Adventure, kind = f.kind === 'elite' || f.kind === 'league' ? G.speciesOf : G.beingOf;
-    // Pokémon out on an expedition are not in the box
-    const away = new Set((G.S.under?.slots || []).flatMap((s) => (Array.isArray(s?.mons) ? s.mons.map((m) => m?.uid) : [])));
-    const out = [];
+    const away = new Set(btAwayMons()), uids = new Set(), out = [];
     let slice = Date.now();
-    for (const m of G.allMons()) {
+    for (const m of [...G.allMons(), ...away]) {
       if (job.stop) throw new Error('stopped');
-      if (away.has(m.uid) || !btCan(f, m)) continue;
+      if (!m || uids.has(m.uid) || !btCan(f, m)) continue;
+      uids.add(m.uid);
       let p = {};
       try { p = foes.length === 1 ? A.counterParts(m, foes[0]) : { value: foes.reduce((s, x) => s + (+A.counterParts(m, x).value || 0), 0) / Math.max(1, foes.length) }; } catch {}
-      out.push({ mon: m, value: +p.value || 0, dot: +p.dot || 0, para: +p.para || 0, legend: !!G.isLegend(m.id) });
+      out.push({ mon: m, out: away.has(m), value: +p.value || 0, dot: +p.dot || 0, para: +p.para || 0, legend: !!G.isLegend(m.id) });
       if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
     }
+    // Of each kind the strongest in the box and the strongest out, so one out never hides one that can fight now
     const seen = new Set();
-    return out.sort((a, b) => b.value - a.value).filter((p) => { const k = kind(p.mon); return !k || (!seen.has(k) && !!seen.add(k)); });
+    return out.sort((a, b) => b.value - a.value).filter((p) => { const k = kind(p.mon), key = k && k + (p.out ? '|out' : ''); return !key || (!seen.has(key) && !!seen.add(key)); });
   }
-  // The best team. The one in place, the game's Optimiser pick and the strongest by matchup are played on the same
-  // runs; then each place in turn takes each of the strongest here, kept when it does better on those runs (more runs
-  // once a team wins them all). Last, the team in place and the best are played on 60 runs not used to pick, the chances
-  // shown; the best must win more of them to be shown.
+  // The best team. The one in place, the game's Optimiser pick, the strongest by matchup and the strongest in the box
+  // alone are played on the same runs; then each place in turn takes each of the strongest here, kept when it does
+  // better on those runs (more runs once a team wins them all). Of two doing as well, the one with fewer Pokémon out on
+  // an expedition, so it can go in now. Last, the team in place and the best are played on 60 runs not used to pick, the
+  // chances shown; the best must win more of them to be shown.
   async function btSearch(f, job) {
     const G = NS.Game, A = NS.Adventure, base = JSON.parse(JSON.stringify(G.S));
-    const mons = new Map((base.mons || []).map((m) => [m.uid, m]));
-    const pool = await btPool(f, btFoes(f), job), size = Math.min(NS.CONFIG.TEAM_SIZE || 6, pool.length);
+    const mons = new Map([...(base.mons || []), ...(base.under?.slots || []).flatMap((s) => (Array.isArray(s?.mons) ? s.mons : []))].filter(Boolean).map((m) => [m.uid, m]));
+    const pool = await btPool(f, btFoes(f), job), size = Math.min(btSize(f), pool.length);
     const now = btTeamNow(f).filter((u) => mons.has(u));
     if (!size) return { none: true, at: Date.now() };
     const runs = new Map();
@@ -3329,27 +3428,31 @@
       for (let i = from; i < from + n; i++) {
         if (rs[i]) continue;
         if (job.stop) throw new Error('stopped');
-        state ||= JSON.stringify({ ...base, mons: team.map((u) => { const m = { ...mons.get(u) }; delete m.hp; delete m.status; return m; }), team, road: null, eventTeams: {}, muted: true });
+        state ||= JSON.stringify({ ...base, mons: team.map((u) => { const m = { ...mons.get(u) }; delete m.hp; delete m.status; return m; }), team, road: null, muted: true,
+          ...(f.kind === 'candy' ? { eventTeams: { [f.team]: team }, candy: { ...base.candy, run: null, played: null } } : { eventTeams: {} }) });
         const t = Date.now();
-        rs[i] = btTrial(f, JSON.parse(state), i);
+        rs[i] = (f.kind === 'candy' ? btCandyTrial : btTrial)(f, JSON.parse(state), i);
         spent += Date.now() - t; played++; job.runs++;
         if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
       }
       return rs.slice(from, from + n);
     };
     const score = async (team, n) => (await play(team, 0, n)).reduce((s, r) => s + (r.win ? 1 : r.prog / 2), 0) / n;
-    // Filled up to a full team with the strongest that fit the rules, the given ones first while they fit
-    const fill = (start) => {
+    // Filled up to a full team with the strongest that fit the rules, the given ones first while they fit; with home,
+    // none out on an expedition
+    const away = new Set(pool.filter((p) => p.out).map((p) => p.mon.uid)), outN = (team) => team.filter((u) => away.has(u)).length;
+    const fill = (start, home = false) => {
       const team = [];
-      for (const u of [...start, ...pool.map((p) => p.mon.uid)]) if (team.length < size && !team.includes(u) && btFits(f, [...team, u])) team.push(u);
+      for (const u of [...start, ...pool.filter((p) => !(home && p.out)).map((p) => p.mon.uid)]) if (team.length < size && !team.includes(u) && btFits(f, [...team, u])) team.push(u);
       return team;
     };
     let opt = [];
     try { opt = A.counterTeam(pool.map((p) => ({ uid: p.mon.uid, value: p.value, dot: p.dot, para: p.para, legend: p.legend })), size, f.kind === 'elite' ? NS.CONFIG.ELITE.LEGENDS : Infinity) || []; } catch {}
     const starts = [];
-    for (const t of [now, fill(now), fill(opt), fill([])]) if (t.length && !starts.some((s) => s.join() === t.join())) starts.push(t);
-    let n = BT_SCREEN, best = null;
-    for (const team of starts) { const s = await score(team, n); if (!best || s > best.s) best = { team, s }; }
+    for (const t of [now, fill(now), fill(opt), fill([]), fill(now, true)]) if (t.length && !starts.some((s) => s.join() === t.join())) starts.push(t);
+    let n = f.kind === 'candy' ? BT_CANDY_SCREEN : BT_SCREEN, best = null;
+    const better = (team, s) => !best || s > best.s || (s === best.s && outN(team) < outN(best.team));
+    for (const team of starts) { const s = await score(team, n); if (better(team, s)) best = { team, s }; }
     while (best.s === 1 && n < 32) { n *= 2; best.s = await score(best.team, n); }
     // As many of the strongest as the time allows, at least 4
     const t0 = Date.now(), k = Math.max(4, Math.min(16, Math.floor(BT_MS / (2 * size * n * Math.max(0.5, spent / Math.max(1, played))))));
@@ -3362,26 +3465,80 @@
           const team = best.team.map((x, j) => (j === i ? u : x));
           if (!btFits(f, team)) continue;
           const s = await score(team, n);
-          if (s > best.s) { best = { team, s }; moved = true; }
+          if (better(team, s)) { best = { team, s }; moved = true; }
           if (best.s === 1 || Date.now() - t0 > BT_MS) break search;
         }
       }
       if (!moved) break;
     }
-    // Ranked by wins, then by how far the runs get, so a fight no team wins still gets the team going furthest
-    const final = async (team) => { const rs = await play(team, 1000, BT_FINAL); return { uids: team, wins: rs.filter((r) => r.win).length, n: BT_FINAL, prog: rs.reduce((s, r) => s + r.prog, 0) / BT_FINAL }; };
+    // Ranked by wins, then by how far the runs get, so a fight no team wins still gets the team going furthest; the
+    // Candy Factory's with the floor reached on average and at best
+    const nf = f.kind === 'candy' ? BT_CANDY_FINAL : BT_FINAL;
+    const final = async (team) => {
+      const rs = await play(team, 1000, nf);
+      return { uids: team, wins: rs.filter((r) => r.win).length, n: nf, prog: rs.reduce((s, r) => s + r.prog, 0) / nf, floor: rs.reduce((s, r) => s + (r.floor || 0), 0) / nf, top: Math.max(0, ...rs.map((r) => r.floor || 0)) };
+    };
     const cur = now.length ? await final(now) : null;
     let top = await final(best.team);
     if (cur && (top.wins < cur.wins || (top.wins === cur.wins && top.prog <= cur.prog))) top = cur;
     return { now: cur, best: top, pool: pool.length, at: Date.now() };
   }
-  // A fight under way keeps its team
-  const btBusy = (f) => { const adv = ADV(); return btZone(f) ? adv?.zone?.id === f.id : f.kind === 'league' ? adv?.league?.reg === f.reg : false; };
+  // The Pokéblock boss: the game settles its attack from the day and the team in order (BlocBoss.plan, which its attack
+  // plays), so a team is worked out once, exactly. Ranked by how far the boss is taken (bars emptied, then the share of
+  // the last one), then fewer out on an expedition, then damage. Each place takes each of the strongest by matchup and
+  // the places swap, as the order sets when each strikes and the attack's dice.
+  async function btBlocSearch(f, job) {
+    const BB = NS.BlocBoss, pool = await btPool(f, btFoes(f), job), size = Math.min(btSize(f), pool.length), now = btTeamNow(f);
+    if (!size) return { none: true, at: Date.now() };
+    const done = new Map();
+    let slice = Date.now();
+    const play = async (team) => {
+      const key = team.join();
+      if (!done.has(key)) {
+        if (job.stop) throw new Error('stopped');
+        const r = BB.plan(team.map(btMon), f.day);
+        done.set(key, { uids: team, step: r.step, pct: r.pct, dmg: r.dmg, items: r.items || {} });
+        job.runs++;
+        if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
+      }
+      return done.get(key);
+    };
+    const away = new Set(pool.filter((p) => p.out).map((p) => p.mon.uid)), outN = (team) => team.filter((u) => away.has(u)).length;
+    const far = (x) => x.step + 1 - x.pct;
+    const better = (x, y) => !y || far(x) > far(y) + 1e-9 || (far(x) > far(y) - 1e-9 && (outN(x.uids) < outN(y.uids) || (outN(x.uids) === outN(y.uids) && x.dmg > y.dmg)));
+    const fill = (start, home = false) => {
+      const team = [];
+      for (const u of [...start, ...pool.filter((p) => !(home && p.out)).map((p) => p.mon.uid)]) if (team.length < size && !team.includes(u)) team.push(u);
+      return team;
+    };
+    let best = null;
+    for (const t of [now, fill(now), fill([]), fill(now, true)]) if (t.length) { const x = await play(t); if (better(x, best)) best = x; }
+    const t0 = Date.now(), short = pool.slice(0, 24).map((p) => p.mon.uid);
+    search: for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      const tries = [];
+      for (let i = 0; i < best.uids.length; i++) for (const u of short) tries.push({ i, u });
+      for (let i = 0; i < best.uids.length; i++) for (let j = i + 1; j < best.uids.length; j++) tries.push({ i, j });
+      for (const m of tries) {
+        const t = best.uids;
+        if (m.u != null && t.includes(m.u)) continue;
+        const x = await play(m.u != null ? t.map((v, k) => (k === m.i ? m.u : v)) : t.map((v, k) => (k === m.i ? t[m.j] : k === m.j ? t[m.i] : v)));
+        if (better(x, best)) { best = x; moved = true; }
+        if (Date.now() - t0 > BT_MS) break search;
+      }
+      if (!moved) break;
+    }
+    const cur = now.length ? await play(now) : null;
+    return { now: cur, best: cur && !better(best, cur) ? cur : best, pool: pool.length, at: Date.now() };
+  }
+  // A fight under way keeps its team, as does a Candy Factory run
+  const btBusy = (f) => { const adv = ADV(); return btZone(f) ? adv?.zone?.id === f.id : f.kind === 'league' ? adv?.league?.reg === f.reg : f.kind === 'candy' ? !!NS.Game.S.candy?.run : false; };
   // Puts the best team in as the game's own team pickers do: the fight's team in place (the main team for a gym), saved
   function btApply(key) {
     const G = NS.Game, f = btFights().find((x) => x.key === key), r = btRes[key];
     if (!f || !r?.best || btJob || btBusy(f)) return false;
     const uids = r.best.uids;
+    if (uids.some((u) => !G.getMon(u) && btAwaySlot(u))) return false;
     if (!uids.every((u) => { const m = G.getMon(u); return m && btCan(f, m); }) || !btFits(f, uids)) { r.stale = true; return false; }
     const list = f.kind === 'gym' ? G.S.team : G.eventTeam(f.team);
     list.splice(0, list.length, ...uids);
@@ -3393,10 +3550,10 @@
   }
   async function btCompute(key) {
     const f = btFights().find((x) => x.key === key);
-    if (btJob || !f) return;
+    if (btJob || !f || (btDaily(f) && !f.day) || (f.kind === 'candy' && btBusy(f))) return;
     const job = btJob = { key, runs: 0, t0: Date.now(), stop: false };
     const beat = setInterval(() => render(), 500);
-    try { btRes[key] = await btSearch(f, job); } catch { if (!job.stop) btRes[key] = { failed: true }; }
+    try { btRes[key] = await (f.kind === 'bloc' ? btBlocSearch : btSearch)(f, job); } catch { if (!job.stop) btRes[key] = { failed: true }; }
     finally { clearInterval(beat); btJob = null; render(true); }
   }
 
@@ -3978,6 +4135,7 @@
 #cc-panel .cc-chip.cc-add.cc-on{border-style:solid;border-color:var(--acc);color:var(--acc)}
 #cc-panel .cc-chip-n{display:inline-grid;place-items:center;min-width:16px;height:16px;margin-left:3px;border-radius:8px;background:var(--line2);font-size:10.5px;font-weight:700}
 #cc-panel .cc-rk{display:inline-flex;align-items:center;gap:2px;height:16px;margin-right:6px;padding:0 5px 0 3px;border:1px solid rgba(246,196,69,.45);border-radius:8px;color:var(--acc);font-size:10.5px;font-weight:700;line-height:1;vertical-align:-3px}
+#cc-panel .cc-rk.cc-rare{padding:0 5px;border-color:rgba(168,85,247,.55);color:#c084fc}
 #cc-panel .cc-qn small .cc-rk .cc-ico{width:11px;height:11px;margin:0;vertical-align:0}
 #cc-panel .cc-bi{width:16px;height:16px;margin-right:5px;vertical-align:-4px}
 #cc-panel .cc-bi.cc-need{opacity:.45;filter:grayscale(1)}
@@ -4082,10 +4240,14 @@
 #cc-panel .cc-btname b,#cc-panel .cc-btname small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cc-panel .cc-btname b{font-weight:600}
 #cc-panel .cc-btname small{font-size:11.5px;color:var(--dim)}
-#cc-panel .cc-btr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;font-size:12px}
-#cc-panel .cc-btl{flex:none;min-width:56px;color:var(--dim)}
-#cc-panel .cc-btp{flex:none;min-width:40px;font-size:14px;font-variant-numeric:tabular-nums}
-#cc-panel .cc-btr .cc-ugsp{flex:1;min-width:0}
+#cc-panel .cc-btg{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px 10px;min-width:0;font-size:12px}
+#cc-panel .cc-btk{display:flex;flex-direction:column;line-height:1.25}
+#cc-panel .cc-btl{color:var(--dim)}
+#cc-panel .cc-btp{font-size:14px;font-variant-numeric:tabular-nums}
+#cc-panel .cc-btg .cc-ugsp{flex-wrap:wrap;min-width:0}
+#cc-panel .cc-btout{opacity:.45}
+#cc-panel .cc-btf{display:flex;align-items:center;gap:8px}
+#cc-panel .cc-btf .cc-btc{flex:1;min-width:0}
 #cc-panel .cc-btc{font-size:11.5px;color:var(--dim)}
 #cc-panel .cc-btlo{color:var(--bad)}
 #cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -5008,17 +5170,16 @@
     const tog = (act, on, label) => `<button class="cc-tog${on ? ' cc-on' : ''}" type="button" data-act="${act}" aria-pressed="${on}"><span>${label}</span><span class="cc-switch"><i></i></span></button>`;
     let steer = tog('shauto', shinyAuto, t.shAuto) + (shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : '') + tog('shautopick', shinyAutoPick, t.shAutoPick);
     // The list for the region you are in, with the shinies only another opened region gives up to its last row
-    const list = new Map(f.ahead.map((h) => [h.n, h]));
-    for (const h of f.away) if (!f.ahead.length || h.n < f.ahead.at(-1).n) list.set(h.n, { ...list.get(h.n), ...(list.has(h.n) ? { away: h.away } : h) });
+    const list = shinyList(f);
     let seq = '';
-    if (list.size) {
+    if (list.length) {
       const tip = (h) => {
         if (!pace) return '';
         const b = berryWhen(h, f, pace);
         return b.covered ? t.shBerryLasts : b.now ? t.shBerryNow : t.shBerryAt(b.at);
       };
       let at = null;
-      const rows = [...list.values()].sort((a, b) => a.n - b.n).map((h) => {
+      const rows = list.map((h) => {
         const k = h.n - f.w, gap = at != null && h.n > at ? `<li class="cc-fold">${t.shGap(num(h.n - at))}</li>` : '';
         at = h.n + 1;
         const more = h.plain ? (pace ? t.shAbout(hm(k / pace * HOUR)) : '') : tip(h);
@@ -5062,28 +5223,39 @@
         const place = o.stay != null ? nw(when) : `${nw(esc(placeName(o.ch)))} · ${nw(when)}${d >= o.from && d <= o.to ? ` · ${nw(`<span class="cc-okc">${t.shFreshNow}</span>`)}` : ''}`;
         const full = o.stay != null ? when : `${placeName(o.ch)} · ${tr(o.step.name || '')} · ${when}`;
         const to = o.rec && lineDepth(o.rec.target) > lineDepth(o.id) ? rawName(o.rec.target) : '';
-        const rank = o.rec ? `<span class="cc-rk" title="${esc(t.shOptRec(o.rec.rank, to))}">${ico('medal')}${o.rec.rank}</span>` : '';
+        const rank = o.rec ? `<span class="cc-rk" title="${esc(t.shOptRec(o.rec.rank, to))}">${ico('medal')}${o.rec.rank}</span>`
+          : o.dex ? `<span class="cc-rk cc-rare" title="${esc(t.shOptRareTip)}">${t.shOptRare}</span>` : '';
         const berry = o.ok ? '' : `<img class="cc-bi${o.eat ? '' : ' cc-need'}" src="${esc(itemSrc(o.berry))}" width="16" height="16" alt="" title="${esc(o.eat ? t.shCatchEat(itemName(o.berry)) : t.shCatchBerry(itemName(o.berry)))}">`;
         const owned = shinyOwned(o.id) ? `<span class="cc-shown" title="${esc(t.shOwned)}">${spark(true)}</span>` : '';
-        return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 32, 28, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim">${pctText(o.p)}</span></b><small class="cc-wrap" title="${esc(full)}">${rank}${berry}${owned}${place}${o.places > 1 ? ` · ${nw(t.shMorePlaces(o.places - 1))}` : ''}</small></span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" type="button" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}" title="${label}">${ico(on ? 'x' : 'check')}<span>${label}</span></button></li>`;
+        return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 32, 28, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim" title="${esc(t.shOptShareTip(rawName(o.id)))}">${t.shOptShare(pctText(o.p))}</span></b><small class="cc-wrap" title="${esc(full)}">${rank}${berry}${owned}${place}${o.places > 1 ? ` · ${nw(t.shMorePlaces(o.places - 1))}` : ''}</small></span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" type="button" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}" title="${label}">${ico(on ? 'x' : 'check')}<span>${label}</span></button></li>`;
       }).join('');
       const pager = pages > 1 ? `<div class="cc-pages"><button class="cc-radd" type="button" data-shopt-page="-1"${shinyOptPage ? '' : ' disabled'} aria-label="${t.dexPrev}">${ico('left')}</button><span>${t.dexPage(shinyOptPage + 1, pages)}</span><button class="cc-radd" type="button" data-shopt-page="1"${shinyOptPage < pages - 1 ? '' : ' disabled'} aria-label="${t.dexNext}">${ico('right')}</button></div>` : '';
+      // Why this battle cannot land a species anywhere in reach: a place gives it too late or not to the one ball, or
+      // shinyMiss says why; null when it can
+      const missOf = (id) => {
+        const o = r.opts.find((x) => x.id === id);
+        if (o?.reach && (o.ok || o.berry)) return null;
+        if (o) return o.reach ? 'ball' : 'late';
+        try { return shinyMiss(id, wn, sel.mult); } catch { return 'none'; }
+      };
+      // A pick this battle cannot catch now is marked, with why. It is judged again on every look and counts again once
+      // it can be caught; meanwhile steering goes for the targets.
+      const dead = chosen != null ? missOf(chosen) : null;
       // Each target this battle cannot be anywhere in reach, by why, so steering cannot land it this time
       const why = new Map();
-      if (chosen == null) {
+      if (chosen == null || dead) {
         for (const id of shinyPicks) {
-          const o = r.opts.find((x) => x.id === id);
-          if (o?.reach && (o.ok || o.berry)) continue;
-          let k = o ? (o.reach ? 'ball' : 'late') : 'none';
-          if (!o) { try { k = shinyMiss(id, wn, sel.mult); } catch {} }
-          why.set(k, [...(why.get(k) || []), rawName(id)]);
+          const k = missOf(id);
+          if (k) why.set(k, [...(why.get(k) || []), rawName(id)]);
         }
       }
       const MISS = { draw: t.shMissDraw, rate: t.shMissRate, roam: t.shMissRoam, none: t.shMissNone, ball: t.shMissBall, late: t.shMissLate };
       const missLine = [...why].map(([k, names]) => `<div class="cc-missline">${esc(MISS[k](wn, names))}</div>`).join('');
-      // The pick shows as its row; a line names it, to cancel, only while that row is on another page or not listed
+      // The pick shows as its row; a line names it, to cancel, while that row is on another page or not listed
       const offPage = chosen != null && !pageRows.some((o) => o.base === r.pick);
-      const pick = (offPage ? sub(`${esc((choiceAt(wn)?.auto ? t.shPickedAuto : t.shPicked)(rawName(chosen)))} <button class="cc-link" type="button" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>`) : '') + (chosen != null && !shinyAuto ? sub(esc(t.shChoiceOff), ' cc-warn') : '');
+      const pick = (offPage ? sub(`${esc((choiceAt(wn)?.auto ? t.shPickedAuto : t.shPicked)(rawName(chosen)))}${dead ? ` · <b class="cc-warn">${t.shPickDead}</b>` : ''} <button class="cc-link" type="button" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>`) : '')
+        + (dead ? `<div class="cc-missline">${esc(MISS[dead](wn, [rawName(chosen)]))}</div>${sub(esc(t.shPickDeadTip))}` : '')
+        + (chosen != null && !shinyAuto ? sub(esc(t.shChoiceOff), ' cc-warn') : '');
       const awayAt = shinyElsewhere(wn, sel.mult);
       const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (sel.berry ? t.shWhenBerry(esc(itemName(sel.berry))) : '') + (awayAt ? esc(t.shWhenAway(awayAt.map(regionName))) : '');
       const turnTip = (x) => { const a = shinyElsewhere(x.n, x.mult); return [x.berry ? t.shOnlyBerry(itemName(x.berry)) : '', a ? t.shOnlyIn(a.map(regionName)) : ''].filter(Boolean).join(' · '); };
@@ -5196,8 +5368,10 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     }).join('');
     return `<div class="cc-sec"><div class="cc-label"><span>${t.ugToday}</span><span class="cc-meta">${t.ugLeft(st.left, st.perDay)} · ${t.ugNextNo(st.n)}</span>${helpBtn('ugToday')}</div>${rows}</div>`;
   }
+  // With the tunnel unknown, in how many of the six it gets to its legendary geodes, when not in all
+  const ugWaysText = (s) => { const of = UGC().THEMES.length; return !s.exact && s.ways < of ? T().ugWays(s.ways, of) : ''; };
   function ugStepHTML(s, first, bays) {
-    const t = T(), f = ugForecast(s.n, s.start, s.theme), g = ugGeodeName(3);
+    const t = T(), f = ugForecast(s.n, s.start, s.theme), g = ugGeodeName(3), ways = ugWaysText(s);
     const where = s.bay != null ? `${t.ugBay(s.bay + 1)} · ${esc(ugThemeName(s.theme))}` : t.ugUnknownTheme;
     const reach = !s.reach && !s.high ? t.ugNoFloor : s.exact ? [t.ugReach(s.reach), s.lost && t.ugLost[s.lost]].filter(Boolean).join(lang === 'zh' ? '，' : ', ') : t.ugReachAbout(s.low ?? s.reach, s.high ?? s.reach);
     // Its bay still out, or back with loot to collect first
@@ -5205,7 +5379,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     const wait = bay?.slot ? (bay.prog?.done ? t.ugCollect(t.ugBay(s.bay + 1)) : t.ugWait(t.ugBay(s.bay + 1), ugHM(bay.slot.end - NS.Game.time()))) : '';
     const notes = [
       wait && `<div class="cc-ugn">${wait}</div>`,
-      s.legend.length && `<div class="cc-ugn cc-ugy">${esc(t.ugLegend(g, s.legend))}</div>`,
+      s.legend.length && `<div class="cc-ugn cc-ugy">${esc(t.ugLegend(g, s.legend))}${ways ? ` · ${esc(ways)}` : ''}</div>`,
       s.miles?.length && `<div class="cc-ugn cc-ugy">${esc(t.ugMile(s.miles))}</div>`,
       s.missed.length && `<div class="cc-ugn">${esc(t.ugMissed(g, s.missed))}</div>`,
     ].filter(Boolean).join('');
@@ -5230,7 +5404,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       const rest = ugPlan.steps.slice(from), bays = ugBays(st), redo = !rest[0].exact && bays.some((b) => b.next), g = ugGeodeName(3);
       const exact = rest.filter((s) => s.exact), shown = exact.length ? exact : redo ? [] : rest.slice(0, 1), later = rest.slice(shown.length);
       const keep = later.filter((s) => s.legend.length).map((s) => `<div class="cc-ugkeep"><span class="cc-ugsp">${s.team.map((m) => spr(m.id, 30, 26, !!m.shiny)).join('')}</span>
-<span class="cc-ugnames"><span>${s.team.map((m) => nameOf(m.id)).join(lang === 'zh' ? '、' : ', ')}</span><small>${esc(t.ugKeep(s.n, g, s.legend, s.start))}</small></span></div>`).join('');
+<span class="cc-ugnames"><span>${s.team.map((m) => nameOf(m.id)).join(lang === 'zh' ? '、' : ', ')}</span><small>${esc(t.ugKeep(s.n, g, s.legend, s.start, ugWaysText(s)))}</small></span></div>`).join('');
       body = (redo ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugRedo}</div>` : '') + shown.map((s, i) => ugStepHTML(s, i === 0, bays)).join('')
         + keep + (later.length && shown.length ? `<div class="cc-ugfoot">${t.ugLater(later.length)}</div>` : '');
     }
@@ -5288,17 +5462,41 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
 
   // Battles: each fight with the chance of the team the game sends now and of the best team found, worked out on demand
   function btTeamHTML(uids) {
-    const G = NS.Game;
-    return `<span class="cc-ugsp">${uids.map((u) => G.getMon(u)).filter(Boolean).map((m) => `<span title="${esc(`${rawName(m.id)} Lv.${+m.level || 1}`)}">${spr(m.id, 30, 26, !!m.shiny)}</span>`).join('')}</span>`;
+    const t = T();
+    return `<span class="cc-ugsp">${uids.map((u) => [u, btMon(u)]).filter(([, m]) => m).map(([u, m]) => {
+      const out = !NS.Game.getMon(u);
+      return `<span${out ? ' class="cc-btout"' : ''} title="${esc(`${rawName(m.id)} Lv.${+m.level || 1}${out ? ` · ${t.btAwayTag}` : ''}`)}">${spr(m.id, 30, 26, !!m.shiny)}</span>`;
+    }).join('')}</span>`;
   }
-  function btPctHTML(r) {
-    const p = Math.round((100 * r.wins) / Math.max(1, r.n));
-    return `<b class="cc-btp ${p >= 90 ? 'cc-okc' : p >= 60 ? 'cc-ugy' : 'cc-btlo'}" title="${esc(T().btWon(r.wins, r.n))}">${p}%</b>`;
+  // Of a team, those out on an expedition and when they are back: the last of their expeditions to end, or back already
+  function btAwayNote(uids) {
+    const t = T(), out = uids.filter((u) => !NS.Game.getMon(u) && btAwaySlot(u));
+    if (!out.length) return '';
+    const names = out.map((u) => rawName(btMon(u).id)).join(lang === 'zh' ? '、' : ', '), now = NS.Game.time();
+    let ms = -1;
+    for (const s of new Set(out.map(btAwaySlot))) {
+      let p = null;
+      try { p = NS.Underground.progress(s); } catch {}
+      if (!p?.done) ms = Math.max(ms, (+s.end || 0) - now);
+    }
+    return ms < 0 ? t.btAwayBack(names) : t.btAwayIn(names, ugHM(ms));
+  }
+  // A team's result: its chance to win; for the Pokéblock boss the step the boss is raised to, the share of its last bar
+  // on hover; for the Candy Factory the floor reached on average
+  function btScoreHTML(f, x) {
+    const t = T();
+    if (f.kind === 'bloc') {
+      const s = NS.BlocBoss.stepsOf(f.day.taste)?.[x.step] || {};
+      return `<b class="cc-btp cc-okc" title="${esc(t.btBar(Math.round(100 * (1 - x.pct))))}">${esc(t.btStep(s.lv, s.r ? BT_ROMAN[s.r - 1] || s.r : 0))}</b>`;
+    }
+    if (f.kind === 'candy') return `<b class="cc-btp cc-okc" title="${esc(t.btFloors(Math.round(x.floor), x.top))}">${esc(t.btFloor(Math.round(x.floor)))}</b>`;
+    const p = Math.round((100 * x.wins) / Math.max(1, x.n));
+    return `<b class="cc-btp ${p >= 90 ? 'cc-okc' : p >= 60 ? 'cc-ugy' : 'cc-btlo'}" title="${esc(t.btWon(x.wins, x.n))}">${p}%</b>`;
   }
   function btRowHTML(f) {
     const t = T(), LZ = NS.LegendZones, ST = NS.STORY, r = btRes[f.key], job = btJob?.key === f.key ? btJob : null, sep = lang === 'zh' ? '、' : ', ';
     const tier = () => t.btTier(BT_ROMAN[f.tier - 1] || f.tier);
-    let icon = null, name = '', sub = '';
+    let icon = null, name = '', sub = '', img = '';
     if (btZone(f)) {
       const when = () => { try { return esc(LZ.whenText(LZ.get(f.id)) || ''); } catch { return ''; } };
       icon = f.foe; name = nameOf(f.foe);
@@ -5308,40 +5506,58 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       const last = ST.chaptersOf(f.reg).filter((ch) => ST.CHAPTERS[ch]?.league).pop();
       icon = ST.CHAPTERS[last]?.steps?.find((s) => s.kind === 'gym')?.team?.at(-1)?.[0];
       name = esc(t.btLeagueName(regionName(f.reg))); sub = tier();
+    } else if (f.kind === 'bloc') {
+      icon = f.day?.boss; name = f.day ? nameOf(f.day.boss) : esc(t.btBloc);
+      sub = f.day ? [t.btBloc, t.btTastes[f.day.taste] || esc(f.day.taste), f.played ? t.btPlayed : ''].filter(Boolean).join(' · ') : '';
+    } else if (f.kind === 'candy') {
+      img = itemSrc('rare-candy'); name = esc(t.btCandy);
+      sub = [f.day ? esc(t.btCandySub(t.typeNames[f.day.type] || f.day.type, f.best)) : '', f.played ? t.btPlayed : ''].filter(Boolean).join(' · ');
     } else {
       icon = f.gym.team?.at(-1)?.[0]; name = esc(tr(f.gym.leader || f.gym.name)); sub = `${esc(chapterName(f.ch))} · ${f.here ? t.btHere : t.btFurthest}`;
     }
+    // A daily mode waits for the game to load today's, and the Candy Factory for a run under way to end
+    const busy = btBusy(f), off = btDaily(f) && (!f.day || (f.kind === 'candy' && busy));
     const btn = job ? `<button type="button" class="cc-radd" data-bt-stop>${t.btStop}</button>`
-      : `<button type="button" class="cc-radd" data-bt-calc="${esc(f.key)}"${btJob ? ' disabled' : ''}>${r && !r.failed ? t.btRecalc : t.btCalc}</button>`;
+      : `<button type="button" class="cc-radd" data-bt-calc="${esc(f.key)}"${btJob || off ? ' disabled' : ''}>${r && !r.failed ? t.btRecalc : t.btCalc}</button>`;
     let body = '';
     if (job) body = `<div class="cc-btc">${t.btWorking(job.runs)}</div><div class="cc-bar"><i style="width:${Math.min(95, Math.round((100 * (Date.now() - job.t0)) / (BT_MS + 5000)))}%"></i></div>`;
+    else if (btDaily(f) && !f.day) body = `<div class="cc-btc">${t.btNoDay}</div>`;
+    else if (f.kind === 'candy' && busy && !r) body = `<div class="cc-btc">${t.btRunning}</div>`;
     else if (r?.failed) body = `<div class="cc-btc">${t.btFail}</div>`;
     else if (r?.none) body = `<div class="cc-btc">${t.btNoMons}</div>`;
     else if (r) {
-      const names = (list) => list.map((u) => NS.Game.getMon(u)).filter(Boolean).map((m) => nameOf(m.id)).join(sep);
-      const nowRow = r.now ? `<div class="cc-btr"><span class="cc-btl">${t.btNow}</span>${btPctHTML(r.now)}${btTeamHTML(r.now.uids)}</div>` : '';
-      const far = (x) => (x.wins ? '' : `${t.btNoWin} · ${t.btFar(Math.round(100 * (x.prog || 0)))}`);
-      if (r.now && r.best.uids.join() === r.now.uids.join()) body = `${nowRow}<div class="cc-btc">${[r.applied ? t.btApplied : r.now.wins ? t.btSame : '', far(r.now), t.btRuns(r.now.n)].filter(Boolean).join(' · ')}</div>`;
+      const names = (list) => list.map(btMon).filter(Boolean).map((m) => nameOf(m.id)).join(sep);
+      // Each team its label and chance on the left, its Pokémon on the right, the two teams' Pokémon aligned
+      const line = (label, x) => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x)}</span>${btTeamHTML(x.uids)}`;
+      // Under the teams: how far a fight no team wins gets; the boss's last bar and the Pokéblocks; the floors reached
+      const items = (x) => Object.entries(x.items || {}).filter(([, n]) => n > 0).map(([id, n]) => `${esc(itemName(id))} ×${n}`).join(sep);
+      const note = (x) => (f.kind === 'bloc' ? [t.btBar(Math.round(100 * (1 - x.pct))), items(x)].filter(Boolean).join(' · ')
+        : f.kind === 'candy' ? t.btFloors(Math.round(x.floor), x.top)
+        : x.wins ? '' : `${t.btNoWin} · ${t.btFar(Math.round(100 * (x.prog || 0)))}`);
+      const runs = (x) => (f.kind === 'bloc' ? t.btExact : t.btRuns(x.n));
+      if (r.now && r.best.uids.join() === r.now.uids.join()) body = `<div class="cc-btg">${line(t.btNow, r.now)}</div><div class="cc-btc">${[r.applied ? t.btApplied : r.now.wins || btDaily(f) ? t.btSame : '', note(r.now), runs(r.now)].filter(Boolean).join(' · ')}</div>`;
       else {
-        const busy = btBusy(f), inn = r.best.uids.filter((u) => !r.now?.uids.includes(u)), out = (r.now?.uids || []).filter((u) => !r.best.uids.includes(u));
-        const apply = `<button type="button" class="cc-radd" data-bt-apply="${esc(f.key)}"${busy || btJob ? ' disabled' : ''}${busy ? ` title="${esc(t.btFighting)}"` : ''}>${t.btApply}</button>`;
-        const notes = [r.stale ? `<span class="cc-btlo">${t.btStale}</span>` : '', inn.length ? t.btIn(names(inn)) : '', out.length ? t.btOut(names(out)) : '', far(r.best), t.btRuns(r.best.n)];
-        body = `${nowRow}<div class="cc-btr"><span class="cc-btl">${t.btBest}</span>${btPctHTML(r.best)}${btTeamHTML(r.best.uids)}${apply}</div><div class="cc-btc">${notes.filter(Boolean).join(' · ')}</div>`;
+        const away = btAwayNote(r.best.uids), why = busy ? (f.kind === 'candy' ? t.btRunning : t.btFighting) : away;
+        const inn = r.best.uids.filter((u) => !r.now?.uids.includes(u)), out = (r.now?.uids || []).filter((u) => !r.best.uids.includes(u));
+        const apply = `<button type="button" class="cc-radd" data-bt-apply="${esc(f.key)}"${busy || away || btJob ? ' disabled' : ''}${why ? ` title="${esc(why)}"` : ''}>${t.btApply}</button>`;
+        const swaps = [inn.length ? t.btIn(names(inn)) : '', out.length ? t.btOut(names(out)) : ''].filter(Boolean).join(' · ');
+        const info = [r.stale ? `<span class="cc-btlo">${t.btStale}</span>` : '', away ? `<span class="cc-ugy">${esc(away)}</span>` : '', note(r.best), runs(r.best)].filter(Boolean).join(' · ');
+        body = `<div class="cc-btg">${r.now ? line(t.btNow, r.now) : ''}${line(t.btBest, r.best)}</div><div class="cc-btf"><div class="cc-btc">${swaps ? `<div>${swaps}</div>` : ''}<div>${info}</div></div>${apply}</div>`;
       }
     }
-    return `<div class="cc-bt"><div class="cc-bth"><span class="cc-sp">${icon ? spr(icon, 32, 28) : ''}</span><span class="cc-btname"><b>${name}</b><small>${sub}</small></span>${btn}</div>${body}</div>`;
+    return `<div class="cc-bt"><div class="cc-bth"><span class="cc-sp">${img ? `<img src="${esc(img)}" width="28" height="28" alt="">` : icon ? spr(icon, 32, 28) : ''}</span><span class="cc-btname"><b>${name}</b><small>${sub}</small></span>${btn}</div>${body}</div>`;
   }
   function battleHTML() {
     const t = T(), fights = btFights();
     let help = helpBtn('battle');
-    const part = (kind, title) => {
-      const list = fights.filter((f) => f.kind === kind);
+    const part = (kinds, title) => {
+      const list = fights.filter((f) => kinds.includes(f.kind));
       if (!list.length) return '';
       const h = help;
       help = '';
       return `<div class="cc-sec"><div class="cc-label"><span>${title}</span>${h}</div>${list.map(btRowHTML).join('')}</div>`;
     };
-    return part('zone', t.btLegends) + part('elite', t.btElite) + part('league', t.btLeague) + part('gym', t.btGyms) || `<div class="cc-sec cc-empty">${t.btNone}</div>`;
+    return part(['bloc', 'candy'], t.btDaily) + part(['zone'], t.btLegends) + part(['elite'], t.btElite) + part(['league'], t.btLeague) + part(['gym'], t.btGyms) || `<div class="cc-sec cc-empty">${t.btNone}</div>`;
   }
 
   // Eggs: the incubator, the next egg and the next shiny egg, and the next 20

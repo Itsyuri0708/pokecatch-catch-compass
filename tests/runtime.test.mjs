@@ -1466,6 +1466,18 @@ test('shiny: a battle shiny only in a region whose Pokédex is complete is liste
   const s = u.run('shinyStep()');
   assert.deepEqual([s.i, s.n, Array.from(s.away)], [-1, 101, ['kanto']]);
 });
+test('shiny list: reaches the same battle in every opened region, so moving where a complete Pokédex doubles the rate keeps the later shinies listed', () => {
+  // Unova at 0.01 is shiny at 110, 120 and 140; Kanto, its Pokédex complete, at 0.02 at 105, 115, 125 and 135 as well
+  const g = completeGame([333]);
+  const roll = { 105: 0.015, 110: 0.005, 115: 0.015, 120: 0.005, 125: 0.015, 135: 0.015, 140: 0.005 };
+  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? roll[n] ?? 0.9 : key === 'wildcatch' ? 0.1 : 0.4);
+  const listed = () => Array.from(g.run('shinyList(shinyForecast())'), (h) => [h.n, h.away ? Array.from(h.away) : []]);
+  // In Unova those only Kanto gives are marked as Kanto's
+  assert.deepEqual(listed(), [[105, ['kanto']], [110, []], [115, ['kanto']], [120, []], [125, ['kanto']], [135, ['kanto']], [140, []]]);
+  // In Kanto every one is shiny here, and the list runs as far
+  g.adv.chapter = 2;
+  assert.deepEqual(listed(), [[105, []], [110, []], [115, []], [120, []], [125, []], [135, []], [140, []]]);
+});
 test('shiny: a battle only the shiny berry makes shiny in a region whose Pokédex is complete is listed with that region, and steering alone goes there and eats one for it', () => {
   // With a berry doubling the rate, 115 (rolling 0.03) is shiny in Kanto (0.04) and not in Unova (0.02)
   const berried = (stored) => {
@@ -1513,7 +1525,7 @@ test('shiny recommendations: the guide order, the wild form whose one ball lands
   g.run(`spotIndex = () => new Map([[287, [{ ch: 1 }]], [288, [{ ch: 0 }]], [443, [{ ch: 0 }]], [444, [{ ch: 1 }]],
     [589, [{ ch: 0, st: {} }]], [609, [{ ch: 1, ph: 'dust' }]], [530, [{ ch: 2 }]], [235, [{ ch: 0 }]]])`);
   const recs = g.run('shinyRecs()');
-  assert.deepEqual(Array.from(recs, (r) => [r.rank, r.target, r.id, r.score, +r.p.toFixed(4)]), [[1, 289, 287, 100, 0.6], [2, 445, 443, 87, 0.1059]]);
+  assert.deepEqual(Array.from(recs, (r) => [r.rank, r.target, r.id, r.score, +r.p.toFixed(4)]), [[2, 289, 287, 98, 0.6], [7, 445, 443, 69, 0.1059]]);
   assert.deepEqual(Array.from(recs[0].steps, (s) => s.level), [18, 36]);
   // 589 only as a fixed encounter, 609 only from a phenomenon and 530 only in a league chapter are left out, and 235
   // on a route all the same: the guide ranks it past its first 100
@@ -1801,6 +1813,36 @@ test('shiny pick: with the automatic pick on, a near shiny with no pick and no t
   const far = make({}, [141]); far.run('tick()'); assert.equal(far.values.has('cc-shinyChoice'), false);
   const off = make(); off.run('tick()'); off.run('setShinyAutoPick(false)');
   assert.equal(off.values.has('cc-shinyChoice'), false); assert.equal(off.values.get('cc-shinyAutoPick'), 'false');
+});
+test('shiny pick: a pick no place can catch now gives way to the targets, kept, and takes over again once it can be caught', () => {
+  // At 101 the one ball needs 0.85 ** 4: the target holds alone, the pick only after a capture berry
+  const g = shinyGame();
+  g.rolls.catch = [0.2, 0.85, 0.3, 0.1];
+  g.ns.Game.DEX[333].captureRate = 255;   // 0.6
+  g.ns.Game.DEX[1].captureRate = 200;     // 0.47, and 0.71 with the berry
+  g.ns.CONFIG.BUFF_BERRIES['golden-razz'] = { family: 'capture', mult: 1.5 };
+  let have = 0;
+  g.ns.Game.itemCount = (key) => (key === 'golden-razz' ? have : 0);
+  g.document.querySelector = () => ({ click() {} });
+  g.run('chooseShiny(1, 101)');
+  // No berry held: steering goes for the target instead, the pick kept
+  g.run('tick()');
+  assert.match(g.frames.at(-1), /重开到.*333/);
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 1, who: '1:7' }]);
+  // One held, the pick takes over: this run's step 2 is species 1
+  have = 1;
+  g.run('cancelQueued(); tick()');
+  assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：1/);
+});
+test('shiny pick: a stage the game ranks Rare whose shiny the save lacks is worth catching for the Pokédex, after the guide picks', () => {
+  const g = shinyGame({ stored: { 'cc-shinyPicks': '[]' } });
+  g.run('shinyRecs = () => [{ target: 333, id: 333, rank: 9 }]');
+  g.ns.Game.tierOf = (id) => ({ key: id === 1 ? 'rare' : 'common' });
+  const rows = () => JSON.parse(g.run('JSON.stringify(shinyRows(101, 1, false).rows.map((r) => [r.id, r.rec ? r.rec.rank : null, r.dex]))'));
+  assert.deepEqual(rows(), [[333, 9, false], [1, null, true]]);
+  // Its shiny caught, it is not
+  g.ns.Game.dexState = (id, shiny) => (shiny && id === 1 ? 'caught' : 'seen');
+  assert.deepEqual(rows(), [[333, 9, false]]);
 });
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -2325,6 +2367,24 @@ test('underground plan: in a known tunnel a strong team of the wrong types stays
   // Only the Fire team gets there: more geodes come first
   assert.deepEqual(sent(await run({ fire: 20, grass: 5 })), ['fire1', 'fire2', 'fire3']);
 });
+test('underground plan: legendary geodes come first, so a team reaching a later one in one tunnel of three is kept for it, not spent on lesser geodes in a known tunnel', async () => {
+  // Three tunnels, the next one known (Flooded), and one expedition after it. The strong team gets 32 floors deep in
+  // Volcanic and 20 in the other two, the weak one 10 anywhere. Expedition 0 has a common geode on each of floors
+  // 11-20, expedition 1 a legendary one on floor 30.
+  const LOOT = { BANDS: [1], FIGHT: [100], MONEY: [100], SHARDS: [1], GUARD_SHARDS: [1], GUARD_MULT: 3, WALL_ROLLS: 1, GUARD_ROLLS: 0, PLATE_THEME: 4,
+    ITEMS: [{ id: 'money', kind: 'money', w: [1] }, { id: 'geode0', kind: 'geode', tier: 0, w: [1] }, { id: 'geode3', kind: 'geode', tier: 3, w: [1] }], PLATES: {}, FOSSILS: {}, GEODES: [] };
+  const deep = { flooded: 20, volcanic: 32, crystal: 20 };
+  const plan = await ugPlanOf({
+    simulate: async (team, theme) => ({ floors: team[0].uid.startsWith('strong') ? deep[theme.key] : 10, lost: 'wild', at: [], steps: 10, end: 10 }),
+    roll: (_key, seed, i) => (i !== 2 ? 0 : seed === '1:30' ? 0.9 : /^0:(1[1-9]|20)$/.test(seed) ? 0.5 : 0),
+    ug: { LOOT, THEMES: Object.keys(deep).map((key) => ({ key, name: key, types: [] })) },
+    under: { next: { 0: 'flooded' } },
+    mons: [...ugMons('strong', 1, 900), ...ugMons('weak', 2, 300)],
+  });
+  assert.deepEqual(Array.from(plan.steps, (s) => [s.n, Array.from(s.team, (m) => m.uid).sort()]), [[0, ['weak1', 'weak2', 'weak3']], [1, ['strong1', 'strong2', 'strong3']]]);
+  assert.deepEqual(Array.from(plan.steps[1].legend), [30]);
+  assert.equal(plan.steps[1].ways, 1);
+});
 
 // Battles on a fake game: its team rules as the game has them (one of each Pokémon, Reshiram and Zekrom kept apart from
 // Kyurem, one legendary in Elite), and an engine where a run is won when the team's power reaches what that run's seed
@@ -2345,10 +2405,10 @@ function battleGame({ mons, need, zoneTeam = null, elite = false }) {
   };
   let dice = null;
   Object.assign(G, {
-    sandbox: (state, fn) => { const real = G.S; G.S = state; try { fn(); } finally { G.S = real; } },
+    sandbox: (state, fn) => { const real = G.S; G.S = state; try { return fn(); } finally { G.S = real; } },
     awayDice: (seed) => ({ seed: +String(seed).split('|').pop() }), setDice: (d) => { dice = d; },
     enterRegion: () => false, healTeam: () => {}, activeTeam: () => G.S.team, maxHp: () => 100, can: () => null,
-    getMon, allMons: () => [...G.S.mons], isLegend, speciesOf: species, beingOf: being, oneSpecies,
+    getMon, allMons: () => [...G.S.mons], underMons: () => (G.S.under?.slots || []).flatMap((s) => s.mons || []), isLegend, speciesOf: species, beingOf: being, oneSpecies,
     eliteTeam: (list) => { let n = 0; return oneSpecies(list).filter((u) => !isLegend(getMon(u)?.id) || n++ < 1); },
     holdsOne: (list, m) => list.some((u) => being(getMon(u)) === being(m) || apart(m, getMon(u))),
     eventTeam: (key) => (G.S.eventTeams[key] ||= []),
@@ -2368,10 +2428,11 @@ function battleGame({ mons, need, zoneTeam = null, elite = false }) {
   g.state.eventTeams = zoneTeam ? { 'zone:145': zoneTeam } : {};
   return g;
 }
-// Works the listed fight out, yielding to the page in between as on the page, and keeps the result for Apply
-async function battleOf(g) {
+// Works a listed fight out (the first, or the first of a kind), yielding to the page in between as on the page, and
+// keeps the result for Apply
+async function battleOf(g, kind = null) {
   let res = null;
-  g.run('(() => { const f = btFights()[0]; return btSearch(f, { runs: 0, stop: false }).then((r) => { btRes[f.key] = r; return r; }); })()').then((r) => { res = r; });
+  g.run(`(() => { const f = btFights().find((x) => ${kind ? `x.kind === '${kind}'` : 'true'}); return (f.kind === 'bloc' ? btBlocSearch : btSearch)(f, { runs: 0, stop: false }).then((r) => { btRes[f.key] = r; return r; }); })()`).then((r) => { res = r; });
   for (let i = 0; i < 2000 && !res; i++) {
     await new Promise((resolve) => setImmediate(resolve));
     for (const [id, t] of [...g.timers]) { g.timers.delete(id); t.fn(); }
@@ -2400,4 +2461,107 @@ test('battles: the chances count the runs won past the fight\'s last step, the c
   assert.equal(g.run('btApply("zone:145")'), true);
   assert.deepEqual(Array.from(g.state.eventTeams['zone:145']), strong.map((m) => m.uid));
   assert.ok(g.calls.some((c) => c[0] === 'save'));
+});
+test('battles: Pokémon out on an expedition count as the box\'s, under the game\'s rules; Apply waits until they are collected', async () => {
+  // Every run asks 140 power. The Kyurem out on an expedition with five others gets there; the weaker one in the box does
+  // not, and both Kyurems together, which the rules forbid, would
+  const g = battleGame({ need: () => 140, mons: [{ uid: 'kyurem2', id: 646, power: 60 }, ...fillers()] });
+  g.state.under = { slots: [{ mons: [{ uid: 'kyurem', id: 646, power: 100 }], end: Date.now() + 3600000 }] };
+  const res = await battleOf(g);
+  assert.deepEqual(Array.from(res.best.uids), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
+  assert.equal(res.best.wins, 60);
+  // Out, the game would drop it from the team: nothing is written, and the team is not called unfit
+  assert.equal(g.run('btApply("zone:145")'), false);
+  assert.equal(g.state.eventTeams['zone:145'], undefined);
+  assert.ok(!g.run('btRes["zone:145"].stale'));
+  // Collected, it is back in the box
+  g.state.mons.push(...g.state.under.slots[0].mons);
+  g.state.under.slots = [];
+  assert.equal(g.run('btApply("zone:145")'), true);
+  assert.deepEqual(Array.from(g.state.eventTeams['zone:145']), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
+});
+test('battles: of two teams doing as well, the one without Pokémon out on an expedition, so it can go in now', async () => {
+  // Every run asks 140 power: the Kyurem out on an expedition (150 with five others) and the one in the box (145) both
+  // get there
+  const g = battleGame({ need: () => 140, mons: [{ uid: 'kyurem2', id: 646, power: 95 }, ...fillers()] });
+  g.state.under = { slots: [{ mons: [{ uid: 'kyurem', id: 646, power: 100 }], end: Date.now() + 3600000 }] };
+  const res = await battleOf(g);
+  assert.deepEqual(Array.from(res.best.uids), ['kyurem2', 'f1', 'f2', 'f3', 'f4', 'f5']);
+  assert.equal(g.run('btApply("zone:145")'), true);
+});
+
+// The daily modes on a fake game. The Pokéblock boss's attack comes from a stand-in for the game's plan, worked out from
+// the team in order and the day: later places strike more often, and each of its four steps is a bar of 100. A Candy
+// Factory run, started as the game's newRun starts one (once a day, with the mode's own team), reaches a floor set by
+// the team's power and the run's seed. Pokémon with id 999 come from across a link, which neither mode lets in.
+function dailyGame({ mons, teams = {}, played = false }) {
+  const day = { day: '2026-03-01', boss: 143, taste: 'atk', type: 'fire' }, days = [];
+  const STEPS = [{ lv: 50 }, { lv: 70 }, { lv: 85 }, { lv: 100 }];
+  const plan = (team, d) => {
+    days.push(d?.day);
+    const dmg = d ? team.reduce((s, m, i) => s + m.power * (i + 1), 0) : 0, step = Math.min(STEPS.length - 1, Math.floor(dmg / 100));
+    return { step, pct: Math.max(0, 1 - (dmg - 100 * step) / 100), dmg, items: { 'taste-spicy': step } };
+  };
+  const g = game({ more: () => ({
+    LegendZones: { ZONES: [], ROAM_ZONES: [], leagueOpen: () => false, leagueBest: () => 0 },
+    BlocBoss: { TEAM_KEY: 'bloc', unlocked: () => true, today: () => day, allowed: (m) => m.id !== 999, stepsOf: () => STEPS, plan },
+    CandyRun: { TEAM_KEY: 'candy', unlocked: () => true, today: () => day, allowed: (m) => m.id !== 999, poolOf: () => [{ id: 4 }] },
+  }) });
+  const G = g.ns.Game, getMon = (u) => G.S.mons.find((m) => m.uid === u);
+  let dice = null;
+  Object.assign(G, {
+    sandbox: (state, fn) => { const real = G.S; G.S = state; try { return fn(); } finally { G.S = real; } },
+    awayDice: (seed) => ({ seed: +String(seed).split('|').pop() }), setDice: (d) => { dice = d; },
+    getMon, allMons: () => [...G.S.mons], underMons: () => [], isLegend: () => false, beingOf: (m) => m && `mon:${m.id}`, speciesOf: (m) => m && `sp:${m.id}`,
+    eventTeam: (key) => (G.S.eventTeams[key] ||= []),
+  });
+  Object.assign(g.ns.Adventure, {
+    ensure: () => G.S.adv, counterParts: (m) => ({ value: m.power, dot: 0, para: 0 }),
+    startTower: (_ignore, kind, from) => {
+      const S = G.S;
+      if (kind !== 'candy' || S.candy?.run || S.candy?.played === day.day) return false;
+      S.candy = { ...S.candy, played: day.day, run: { floor: from, team: [...S.eventTeams.candy] } };
+      S.adv.tower = { kind };
+      return true;
+    },
+    step: () => {
+      const S = G.S, power = S.candy.run.team.reduce((s, u) => s + (getMon(u)?.power || 0), 0);
+      S.adv.tower = null;
+      S.candy.run = null;
+      return [{ type: 'towerEnd', floor: Math.floor(power / 10) + (dice.seed % 3) }];
+    },
+  });
+  Object.assign(g.ns.CONFIG, { TEAM_SIZE: 6, BLOC_BOSS: { TEAM: 10 }, CANDY_RUN: { TEAM: 6 } });
+  g.state.mons.push(...mons);
+  g.state.team = [];
+  g.state.eventTeams = teams;
+  g.state.candy = { played: played ? day.day : null, run: null, best: 0 };
+  return { ...g, days };
+}
+test('battles: the Pokéblock boss is worked out exactly from today\'s boss, the best team found with its order, which Apply keeps', async () => {
+  // Ten that may go, the strongest striking last does most; the strongest of all comes from across a link
+  const mons = [...Array.from({ length: 10 }, (_, i) => ({ uid: `b${i + 1}`, id: 101 + i, power: i + 1 })), { uid: 'x', id: 999, power: 50 }];
+  const g = dailyGame({ mons, teams: { bloc: ['b1', 'b2', 'b3', 'b4', 'b5'] } });
+  const res = await battleOf(g, 'bloc');
+  assert.deepEqual(Array.from(res.best.uids), ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'b10']);
+  assert.deepEqual([res.best.step, Math.round(100 * res.best.pct), res.now.step, Math.round(100 * res.now.pct)], [3, 15, 0, 45]);
+  assert.ok(g.days.length && g.days.every((d) => d === '2026-03-01'));
+  assert.equal(g.run('btApply("bloc:2026-03-01")'), true);
+  assert.deepEqual(Array.from(g.state.eventTeams.bloc), Array.from(res.best.uids));
+});
+test('battles: Candy Factory runs start fresh from floor 1 even after today\'s, teams ranked by the floor reached; Apply waits while a run is under way', async () => {
+  // Eight that may go, 10 to 80 power, and a far stronger one from across a link; a run gets a floor per 10 power, and
+  // 0 to 2 more by its seed
+  const mons = [...Array.from({ length: 8 }, (_, i) => ({ uid: `c${i + 1}`, id: 201 + i, power: 10 * (i + 1) })), { uid: 'x', id: 999, power: 500 }];
+  const g = dailyGame({ mons, teams: { candy: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'] }, played: true });
+  const res = await battleOf(g, 'candy');
+  assert.deepEqual(Array.from(res.best.uids).sort(), ['c3', 'c4', 'c5', 'c6', 'c7', 'c8']);
+  assert.deepEqual([res.now.floor, res.now.top, res.best.floor, res.best.top, res.best.n], [22, 23, 34, 35, 12]);
+  assert.deepEqual([g.state.candy.played, g.state.candy.run], ['2026-03-01', null]);
+  g.state.candy.run = { floor: 5 };
+  assert.equal(g.run('btApply("candy:2026-03-01")'), false);
+  assert.deepEqual(Array.from(g.state.eventTeams.candy), ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']);
+  g.state.candy.run = null;
+  assert.equal(g.run('btApply("candy:2026-03-01")'), true);
+  assert.deepEqual(Array.from(g.state.eventTeams.candy), Array.from(res.best.uids));
 });
