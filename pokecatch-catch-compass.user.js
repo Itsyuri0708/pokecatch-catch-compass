@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.6.2
+// @version      5.6.3
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss and the Candy Factory worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领和糖果工厂的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.6.2';
+  const VERSION = '5.6.3';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -136,8 +136,9 @@
       autoLabel: '自动', modes: { off: '关', chapter: '目标', items: '道具', queue: '队列' }, modeSteps: (n) => `第${n}步`, modeShiny: '异色定位',
       modeTips: { off: '不自动操作', chapter: '越过本章最后一个目标后重玩', items: '取完本轮道具点后重玩', steps: (n) => `第 ${n} 步后重玩`, queue: '按追捕页的队列跨章节捕捉' },
       stepAutoA: '第', stepAutoB: '步后重玩', setTitle: '设置', setLang: '语言', extra: '重玩前追加', extraUnit: '步',
-      setUpd: '检查新版本', setVer: '版本', updOn: '开', updOff: '关', updLatest: '已是最新', updNotes: '更新内容',
+      setUpd: '自动检查更新', setVer: '版本', updOn: '开', updOff: '关', updLatest: '已是最新', updNotes: '更新内容', updNow: '检查更新', updAsking: '检查中…',
       updChip: (v) => `新版本 ${v}`, updGo: '更新', updTip: (v, cur) => `有新版本 ${v}（当前 ${cur}）：点击打开安装链接，脚本管理器会提示更新`,
+      updToast: (v) => `PokeCatch 工具箱有新版本 ${v}：打开面板，点右上角的「新版本 ${v}」即可更新`, updUpToDate: (v) => `已是最新版本 ${v}`, updFail: '检查更新失败，请稍后再试',
       willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
       special: '活动、联盟、塔和传说区域里不计算',
       loading: '等待游戏加载…', noHook: '未能连接游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
@@ -311,8 +312,9 @@
       autoLabel: 'Auto', modes: { off: 'Off', chapter: 'Targets', items: 'Items', queue: 'Queue' }, modeSteps: (n) => `Step ${n}`, modeShiny: 'Shiny',
       modeTips: { off: 'No automatic moves', chapter: 'Replay the chapter after its last target', items: 'Replay the chapter after this run’s item steps', steps: (n) => `Replay the chapter after step ${n}`, queue: 'Hunt the Hunt tab’s queue across chapters' },
       stepAutoA: 'Replay after step', stepAutoB: '', setTitle: 'Settings', setLang: 'Language', extra: 'Extra steps before a replay', extraUnit: '',
-      setUpd: 'Check for updates', setVer: 'Version', updOn: 'On', updOff: 'Off', updLatest: 'Up to date', updNotes: "What's new",
+      setUpd: 'Auto update check', setVer: 'Version', updOn: 'On', updOff: 'Off', updLatest: 'Up to date', updNotes: "What's new", updNow: 'Check now', updAsking: 'Checking…',
       updChip: (v) => `Update ${v}`, updGo: 'Update', updTip: (v, cur) => `Version ${v} is out (you have ${cur}): click to open the install link, where your userscript manager offers the update`,
+      updToast: (v) => `PokeCatch Tools ${v} is out: open the panel and click "Update ${v}" at the top to update`, updUpToDate: (v) => `Up to date: ${v}`, updFail: 'Could not check for updates; try again later',
       willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
       special: 'Not tracked in events, leagues, the tower or legend zones',
       loading: 'Waiting for the game…', noHook: 'Could not attach to the game. Reload the page.', paused: 'Several runs in a row had no targets, so auto replay is paused',
@@ -4386,9 +4388,11 @@
   let shSearchOpen = false;   // the shiny tab's search, opened by its Add chip
   const els = {};
   const MODES = ['off', 'chapter', 'items', 'steps', 'queue'];
-  // A newer release on GitHub, while Check for updates is on: the latest release's tag, asked at most every
-  // UPDATE_EVERY (a failed ask waits as long) without cookies or referrer, and kept in the store. The head's chip opens
-  // the install link, where the userscript manager offers the update.
+  // A newer release on GitHub: the latest release's tag, asked without cookies or referrer and kept in the store. While
+  // Auto update check is on, asked at most every UPDATE_EVERY (a failed ask waits as long); Check now asks at once,
+  // whatever the switch, its answer shown until the page reloads. A newer version is told once in a toast, the first
+  // time it is seen, and stays in the head's chip, which opens the install link where the userscript manager offers the
+  // update.
   const REPO = 'SeaL773/pokecatch-catch-compass', UPDATE_EVERY = 6 * 3600e3;
   const INSTALL_URL = `https://raw.githubusercontent.com/${REPO}/main/pokecatch-catch-compass.user.js`;
   const VER_TAG = /^v?\d{1,4}(\.\d{1,4}){0,3}$/;
@@ -4400,15 +4404,29 @@
   }
   const updateOf = (v) => (v && Number.isFinite(v.at) && (v.tag === null || (typeof v.tag === 'string' && VER_TAG.test(v.tag))) ? { at: v.at, tag: v.tag } : null);
   let updateCheck = store.get('updateCheck', true) !== false, update = updateOf(store.get('update', null)), updateAsking = false;
-  const newVersion = () => (updateCheck && update?.tag && isNewer(update.tag, VERSION) ? update.tag.replace(/^v/i, '') : null);
-  function checkUpdate() {
-    if (!updateCheck || updateAsking || (update && Math.abs(Date.now() - update.at) < UPDATE_EVERY)) return;
+  let updateAsked = false, updateFailed = false;   // Check now used on this page, and whether its last ask failed
+  const newVersion = () => (update?.tag && (updateCheck || updateAsked) && isNewer(update.tag, VERSION) ? update.tag.replace(/^v/i, '') : null);
+  function checkUpdate(now = false) {
+    if (updateAsking || (!now && (!updateCheck || (update && Math.abs(Date.now() - update.at) < UPDATE_EVERY)))) return;
     updateAsking = true;
+    let ok = false;
     const keep = (tag) => { update = { at: Date.now(), tag }; store.set('update', update); };
     fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => keep(typeof j?.tag_name === 'string' && VER_TAG.test(j.tag_name) ? j.tag_name : update?.tag ?? null), () => keep(update?.tag ?? null))
-      .finally(() => { updateAsking = false; render(); });
+      .then((j) => { ok = typeof j?.tag_name === 'string' && VER_TAG.test(j.tag_name); keep(ok ? j.tag_name : update?.tag ?? null); }, () => keep(update?.tag ?? null))
+      .finally(() => {
+        updateAsking = false;
+        if (now) { updateAsked = true; updateFailed = !ok; }
+        tellUpdate(now);
+        render();
+      });
+  }
+  // The toast: a newer version the first time it is seen; to Check now, its answer whatever it is
+  function tellUpdate(now) {
+    const t = T(), nv = newVersion();
+    if (now && updateFailed) showToast(t.updFail);
+    else if (nv && (now || store.get('updateTold', '') !== nv)) { store.set('updateTold', nv); showToast(t.updToast(nv)); }
+    else if (now) showToast(t.updUpToDate(VERSION));
   }
   function mountUI(root) {
     if (btn) return;
@@ -4435,7 +4453,7 @@
   <div class="cc-poprow"><span data-t="setLang"></span><span class="cc-seg"><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></span></div>
   <div class="cc-poprow"><span data-t="extra"></span><span><input class="cc-num" type="number" min="0" max="20" data-min><span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></span></div>
   <div class="cc-poprow"><span data-t="setUpd"></span><span class="cc-seg"><button type="button" data-updchk="1"></button><button type="button" data-updchk="0"></button></span></div>
-  <div class="cc-poprow"><span data-t="setVer"></span><span data-ver></span></div>
+  <div class="cc-poprow"><span data-t="setVer"></span><span><span data-ver></span><button type="button" class="cc-link" data-updnow></button></span></div>
   <div class="cc-poprow" data-updrow hidden><span></span><span><a class="cc-link" href="${INSTALL_URL}" target="_blank" rel="noopener" data-t="updGo"></a><a class="cc-link" target="_blank" rel="noopener" data-updnotes data-t="updNotes"></a></span></div>
 </div>
 <div class="cc-tip" data-tip role="tooltip" hidden></div>
@@ -4454,6 +4472,7 @@
     els.ver = panel.querySelector('[data-ver]');
     els.updRow = panel.querySelector('[data-updrow]');
     els.updNotes = panel.querySelector('[data-updnotes]');
+    els.updNow = panel.querySelector('[data-updnow]');
     els.modes = [...panel.querySelectorAll('[data-mode]')];
     els.stepRow = panel.querySelector('[data-steprow]');
     els.stepAt = panel.querySelector('[data-stepat]');
@@ -4546,6 +4565,7 @@
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
     }));
     els.upd.onclick = () => window.open(INSTALL_URL, '_blank', 'noopener');
+    els.updNow.onclick = () => { checkUpdate(true); render(); };
     panel.querySelectorAll('[data-updchk]').forEach((b) => (b.onclick = () => {
       updateCheck = b.dataset.updchk === '1'; store.set('updateCheck', updateCheck); checkUpdate(); render(true);
     }));
@@ -5748,13 +5768,16 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     els.run.title = [mode && (mode === 'steps' ? t.modeTips.steps(stepAt) : t.modeTips[mode]), shinyAuto && t.shAuto].filter(Boolean).join(' · ');
     els.set.title = t.setTitle;
     els.set.setAttribute('aria-label', t.setTitle);
-    // A newer version: the head's chip, and in the settings the version with links to update and to what's new
+    // A newer version: the head's chip, and in the settings the version with links to update and to what's new; Check
+    // now says so while it asks
     checkUpdate();
     const nv = newVersion();
     els.upd.hidden = !nv;
     if (nv) { els.upd.textContent = t.updChip(nv); els.upd.title = t.updTip(nv, VERSION); }
     panel.querySelectorAll('[data-updchk]').forEach((b) => { const on = b.dataset.updchk === '1'; b.textContent = on ? t.updOn : t.updOff; b.classList.toggle('cc-sel', on === updateCheck); });
-    els.ver.textContent = nv ? `${VERSION} → ${nv}` : `${VERSION}${updateCheck && update?.tag ? ` · ${t.updLatest}` : ''}`;
+    els.ver.textContent = nv ? `${VERSION} → ${nv}` : `${VERSION}${(updateCheck || updateAsked) && update?.tag && !updateFailed ? ` · ${t.updLatest}` : ''}`;
+    els.updNow.textContent = updateAsking ? t.updAsking : t.updNow;
+    els.updNow.disabled = updateAsking;
     els.updRow.hidden = !nv;
     if (nv) els.updNotes.href = `https://github.com/${REPO}/releases/tag/${encodeURIComponent(update.tag)}`;
     qtop.hidden = !(tab === 'queue' || (tab === 'shiny' && shinyView === 'wild' && shSearchOpen));
