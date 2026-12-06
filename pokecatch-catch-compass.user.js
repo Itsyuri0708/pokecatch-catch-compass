@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.4.1
+// @version      5.5.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with a plan for today's teams, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss and the Candy Factory worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领和糖果工厂的模拟。
 // @license      MIT
@@ -96,7 +96,8 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.4.1';
+  const VERSION = '5.5.0';
+  window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -135,6 +136,8 @@
       autoLabel: '自动', modes: { off: '关', chapter: '目标', items: '道具', queue: '队列' }, modeSteps: (n) => `第${n}步`, modeShiny: '异色定位',
       modeTips: { off: '不自动操作', chapter: '越过本章最后一个目标后重玩', items: '取完本轮道具点后重玩', steps: (n) => `第 ${n} 步后重玩`, queue: '按追捕页的队列跨章节捕捉' },
       stepAutoA: '第', stepAutoB: '步后重玩', setTitle: '设置', setLang: '语言', extra: '重玩前追加', extraUnit: '步',
+      setUpd: '检查新版本', setVer: '版本', updOn: '开', updOff: '关', updLatest: '已是最新', updNotes: '更新内容',
+      updChip: (v) => `新版本 ${v}`, updGo: '更新', updTip: (v, cur) => `有新版本 ${v}（当前 ${cur}）：点击打开安装链接，脚本管理器会提示更新`,
       willReplay: (s) => `本轮会在第 ${s} 步之后重玩`, restarted: (n) => `已自动操作 ${n} 次`,
       special: '活动、联盟、塔和传说区域里不计算',
       loading: '等待游戏加载…', noHook: '未能连接游戏，请刷新页面', paused: '连续几轮路线里都没有目标，已暂停自动重玩',
@@ -265,6 +268,7 @@
       ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
+      btTabs: { daily: '每日', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
       btCalc: '计算', btRecalc: '重新计算', btStop: '停止', btApply: '应用', btNow: '当前', btBest: '最佳',
       btWorking: (n) => `模拟中，已打 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
       btSame: '已是最佳', btApplied: '已应用', btProg: (p) => `进度 ${p}%`, btFar: (p) => `平均打到全程的 ${p}%`,
@@ -307,6 +311,8 @@
       autoLabel: 'Auto', modes: { off: 'Off', chapter: 'Targets', items: 'Items', queue: 'Queue' }, modeSteps: (n) => `Step ${n}`, modeShiny: 'Shiny',
       modeTips: { off: 'No automatic moves', chapter: 'Replay the chapter after its last target', items: 'Replay the chapter after this run’s item steps', steps: (n) => `Replay the chapter after step ${n}`, queue: 'Hunt the Hunt tab’s queue across chapters' },
       stepAutoA: 'Replay after step', stepAutoB: '', setTitle: 'Settings', setLang: 'Language', extra: 'Extra steps before a replay', extraUnit: '',
+      setUpd: 'Check for updates', setVer: 'Version', updOn: 'On', updOff: 'Off', updLatest: 'Up to date', updNotes: "What's new",
+      updChip: (v) => `Update ${v}`, updGo: 'Update', updTip: (v, cur) => `Version ${v} is out (you have ${cur}): click to open the install link, where your userscript manager offers the update`,
       willReplay: (s) => `This run replays after step ${s}`, restarted: (n) => `${n} automatic moves`,
       special: 'Not tracked in events, leagues, the tower or legend zones',
       loading: 'Waiting for the game…', noHook: 'Could not attach to the game. Reload the page.', paused: 'Several runs in a row had no targets, so auto replay is paused',
@@ -437,6 +443,7 @@
       ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
+      btTabs: { daily: 'Daily', zone: 'Legends', elite: 'Elite', league: 'Leagues', gym: 'Gyms' },
       btCalc: 'Work it out', btRecalc: 'Again', btStop: 'Stop', btApply: 'Apply', btNow: 'Current', btBest: 'Best',
       btWorking: (n) => `Playing it out: ${n} fights`, btWon: (w, n) => `Won ${w} of ${n}`,
       btSame: 'Already best', btApplied: 'Applied', btProg: (p) => `Gets ${p}%`, btFar: (p) => `gets ${p}% of the way on average`,
@@ -3210,6 +3217,10 @@
   const BT_CANDY_SCREEN = 3, BT_CANDY_FINAL = 12, BT_TOP = 1000;
   const BT_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   let btRes = {}, btJob = null;
+  // The tab picked on the Battles page: a kind of fight (the daily modes as one) and, for legend zones and Elite
+  // legends, a region. One with no fight left falls back to the first with one.
+  const BT_VIEWS = ['daily', 'zone', 'elite', 'league', 'gym'];
+  let btView = oneOf(store.get('btView', 'daily'), BT_VIEWS, 'daily'), btReg = String(store.get('btReg', '') || '');
   const btZone = (f) => f.kind === 'zone' || f.kind === 'elite';
   const btYield = () => new Promise((resolve) => setTimeout(resolve, 0));
   // The fights: legend zones whose legend is still to catch, the next Elite tier of each caught legend and of each
@@ -3940,6 +3951,8 @@
 #cc-panel .cc-runchip{display:inline-flex;align-items:center;gap:5px;flex:none;height:24px;padding:0 9px 0 8px;border:1px solid rgba(86,210,122,.35);border-radius:999px;background:rgba(86,210,122,.1);color:var(--good);font-size:11.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
 #cc-panel .cc-runchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--good);box-shadow:0 0 6px rgba(86,210,122,.8)}
 #cc-panel .cc-runchip .cc-spark{width:12px;height:12px;vertical-align:0}
+#cc-panel .cc-updchip{border-color:rgba(246,196,69,.45);background:rgba(246,196,69,.12);color:var(--acc);cursor:pointer}
+#cc-panel .cc-updchip::before{background:var(--acc);box-shadow:0 0 6px rgba(246,196,69,.8)}
 #cc-panel .cc-iconbtn{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--dim);cursor:pointer}
 #cc-panel .cc-iconbtn:hover,#cc-panel .cc-iconbtn.cc-on{color:var(--text);background:var(--card2)}
 #cc-panel .cc-iconbtn .cc-ico{width:18px;height:18px}
@@ -4245,8 +4258,8 @@
 #cc-panel .cc-btg .cc-ugsp{flex-wrap:wrap;min-width:0}
 #cc-panel .cc-btout{opacity:.45}
 #cc-panel .cc-bte{justify-self:end}
-#cc-panel .cc-btreg{margin:10px 0 6px;color:var(--dim);font-weight:600}
-#cc-panel .cc-label+.cc-btreg{margin-top:0}
+#cc-panel .cc-seg button[data-busy]::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#cc-panel .cc-seg+.cc-bt{margin-top:8px}
 #cc-panel .cc-btc{font-size:11.5px;color:var(--dim)}
 #cc-panel .cc-btlo{color:var(--bad)}
 #cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -4321,6 +4334,30 @@
   let shSearchOpen = false;   // the shiny tab's search, opened by its Add chip
   const els = {};
   const MODES = ['off', 'chapter', 'items', 'steps', 'queue'];
+  // A newer release on GitHub, while Check for updates is on: the latest release's tag, asked at most every
+  // UPDATE_EVERY (a failed ask waits as long) without cookies or referrer, and kept in the store. The head's chip opens
+  // the install link, where the userscript manager offers the update.
+  const REPO = 'SeaL773/pokecatch-catch-compass', UPDATE_EVERY = 6 * 3600e3;
+  const INSTALL_URL = `https://raw.githubusercontent.com/${REPO}/main/pokecatch-catch-compass.user.js`;
+  const VER_TAG = /^v?\d{1,4}(\.\d{1,4}){0,3}$/;
+  const verParts = (v) => String(v).replace(/^v/i, '').split('.').map(Number);
+  function isNewer(tag, cur) {
+    const a = verParts(tag), b = verParts(cur);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+    return false;
+  }
+  const updateOf = (v) => (v && Number.isFinite(v.at) && (v.tag === null || (typeof v.tag === 'string' && VER_TAG.test(v.tag))) ? { at: v.at, tag: v.tag } : null);
+  let updateCheck = store.get('updateCheck', true) !== false, update = updateOf(store.get('update', null)), updateAsking = false;
+  const newVersion = () => (updateCheck && update?.tag && isNewer(update.tag, VERSION) ? update.tag.replace(/^v/i, '') : null);
+  function checkUpdate() {
+    if (!updateCheck || updateAsking || (update && Math.abs(Date.now() - update.at) < UPDATE_EVERY)) return;
+    updateAsking = true;
+    const keep = (tag) => { update = { at: Date.now(), tag }; store.set('update', update); };
+    fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => keep(typeof j?.tag_name === 'string' && VER_TAG.test(j.tag_name) ? j.tag_name : update?.tag ?? null), () => keep(update?.tag ?? null))
+      .finally(() => { updateAsking = false; render(); });
+  }
   function mountUI(root) {
     if (btn) return;
     const style = document.createElement('style');
@@ -4332,7 +4369,7 @@
     panel = document.createElement('div');
     panel.id = 'cc-panel';
     panel.innerHTML = `<button class="cc-grab" type="button" aria-label="resize"><i></i></button>
-<div class="cc-head"><img class="cc-logo" src="${PX.emblem}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span><button class="cc-runchip" type="button" data-run hidden></button><button class="cc-iconbtn" type="button" data-set>${ico('sliders')}</button><button class="cc-iconbtn" type="button" data-x aria-label="close">${ico('x')}</button></div>
+<div class="cc-head"><img class="cc-logo" src="${PX.emblem}" alt=""><b class="cc-title" data-t="title"></b><span class="cc-gap"></span><button class="cc-runchip" type="button" data-run hidden></button><button class="cc-runchip cc-updchip" type="button" data-upd hidden></button><button class="cc-iconbtn" type="button" data-set>${ico('sliders')}</button><button class="cc-iconbtn" type="button" data-x aria-label="close">${ico('x')}</button></div>
 <nav class="cc-tabs">${TABS.map(([k, label, src]) => `<button type="button" data-tab="${k}"><span class="cc-tabi">${pxi(src, 32)}</span><span data-t="${label}"></span></button>`).join('')}</nav>
 <div class="cc-qtop" hidden><input class="cc-search" type="search" autocomplete="off"><div class="cc-sugs" hidden></div></div>
 <div class="cc-dextop" data-for="dex"><div class="cc-dexbar"><input class="cc-search" type="search" autocomplete="off" data-dex-q><label class="cc-dexforms"><input type="checkbox" data-dex-forms>${ico('check')}<span data-t="dexForms"></span></label></div><div class="cc-dexbar"><select data-dex-scope></select><select data-dex-filter></select><select data-dex-type></select></div></div>
@@ -4345,6 +4382,9 @@
 <div class="cc-pop" data-pop hidden><b data-t="setTitle"></b>
   <div class="cc-poprow"><span data-t="setLang"></span><span class="cc-seg"><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></span></div>
   <div class="cc-poprow"><span data-t="extra"></span><span><input class="cc-num" type="number" min="0" max="20" data-min><span class="cc-dim">–</span><input class="cc-num" type="number" min="0" max="20" data-max><span class="cc-dim" data-t="extraUnit"></span></span></div>
+  <div class="cc-poprow"><span data-t="setUpd"></span><span class="cc-seg"><button type="button" data-updchk="1"></button><button type="button" data-updchk="0"></button></span></div>
+  <div class="cc-poprow"><span data-t="setVer"></span><span data-ver></span></div>
+  <div class="cc-poprow" data-updrow hidden><span></span><span><a class="cc-link" href="${INSTALL_URL}" target="_blank" rel="noopener" data-t="updGo"></a><a class="cc-link" target="_blank" rel="noopener" data-updnotes data-t="updNotes"></a></span></div>
 </div>
 <div class="cc-tip" data-tip role="tooltip" hidden></div>
 <div class="cc-resize" aria-hidden="true"></div>`;
@@ -4358,6 +4398,10 @@
     searchEl = panel.querySelector('.cc-search');
     els.run = panel.querySelector('[data-run]');
     els.set = panel.querySelector('[data-set]');
+    els.upd = panel.querySelector('[data-upd]');
+    els.ver = panel.querySelector('[data-ver]');
+    els.updRow = panel.querySelector('[data-updrow]');
+    els.updNotes = panel.querySelector('[data-updnotes]');
     els.modes = [...panel.querySelectorAll('[data-mode]')];
     els.stepRow = panel.querySelector('[data-steprow]');
     els.stepAt = panel.querySelector('[data-stepat]');
@@ -4449,6 +4493,10 @@
     panel.querySelectorAll('[data-l]').forEach((b) => (b.onclick = () => {
       lang = b.dataset.l; store.set('lang', lang); render(true); loadNames(lang).then(() => render(true));
     }));
+    els.upd.onclick = () => window.open(INSTALL_URL, '_blank', 'noopener');
+    panel.querySelectorAll('[data-updchk]').forEach((b) => (b.onclick = () => {
+      updateCheck = b.dataset.updchk === '1'; store.set('updateCheck', updateCheck); checkUpdate(); render(true);
+    }));
     els.modes.forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
     els.stepAt.addEventListener('change', () => { setStepAt(els.stepAt.value); els.stepAt.value = stepAt; });
     // setExtra clamps; the inputs show what it kept
@@ -4496,6 +4544,10 @@
       if (e.target.closest('[data-bt-stop]')) { if (btJob) btJob.stop = true; render(true); return; }
       const bta = e.target.closest('[data-bt-apply]');
       if (bta) { btApply(bta.dataset.btApply); render(true); return; }
+      const btv = e.target.closest('[data-bt-view]');
+      if (btv) { btView = oneOf(btv.dataset.btView, BT_VIEWS, 'daily'); store.set('btView', btView); render(true); return; }
+      const btr = e.target.closest('[data-bt-reg]');
+      if (btr) { btReg = btr.dataset.btReg; store.set('btReg', btReg); render(true); return; }
       const ugf = e.target.closest('[data-ug-from]');
       if (ugf) { ugFrom = Math.max(1, +ugf.dataset.ugFrom || 1); store.set('ugFrom', ugFrom); render(true); return; }
       const casino = e.target.closest('[data-casino]');
@@ -5547,25 +5599,26 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     }
     return `<div class="cc-bt"><div class="cc-bth"><span class="cc-sp">${img ? `<img src="${esc(img)}" width="28" height="28" alt="">` : icon ? spr(icon, 32, 28) : ''}</span><span class="cc-btname"><b>${name}</b><small>${sub}</small></span>${btn}</div>${body}</div>`;
   }
+  // The Battles page: tabs for the kinds of fight and, for legend zones and Elite legends, for the regions in the game's
+  // order, then the fights of the tab picked. A tab holding the fight being worked out carries a dot, as the others wait.
   function battleHTML() {
-    const t = T(), fights = btFights(), regs = (NS.STORY.REGIONS || []).map((r) => r.key);
-    let help = helpBtn('battle');
-    // Legend zones and Elite legends go by region, in the game's region order (the game's own order within one)
-    const rank = (f) => { const i = regs.indexOf(f.reg); return i < 0 ? regs.length : i; };
-    const part = (kinds, title, byReg = false) => {
-      const list = fights.filter((f) => kinds.includes(f.kind));
-      if (!list.length) return '';
-      if (byReg) list.sort((a, b) => rank(a) - rank(b));
-      const h = help;
-      help = '';
-      let rows = '', reg = null;
-      for (const f of list) {
-        if (byReg && f.reg !== reg) { reg = f.reg; rows += `<div class="cc-fold cc-btreg">${esc(regionName(reg))}</div>`; }
-        rows += btRowHTML(f);
-      }
-      return `<div class="cc-sec"><div class="cc-label"><span>${title}</span>${h}</div>${rows}</div>`;
-    };
-    return part(['bloc', 'candy'], t.btDaily) + part(['zone'], t.btLegends, true) + part(['elite'], t.btElite, true) + part(['league'], t.btLeague) + part(['gym'], t.btGyms) || `<div class="cc-sec cc-empty">${t.btNone}</div>`;
+    const t = T(), fights = btFights(), kindOf = (f) => (btDaily(f) ? 'daily' : f.kind);
+    const views = BT_VIEWS.filter((v) => fights.some((f) => kindOf(f) === v));
+    if (!views.length) return `<div class="cc-sec cc-empty">${t.btNone}</div>`;
+    const view = views.includes(btView) ? btView : views[0], job = btJob ? fights.find((f) => f.key === btJob.key) : null;
+    const seg = (cls, attr, items, sel) => `<div class="cc-seg cc-wide cc-turns${cls}">${items.map(([k, label, busy]) => `<button type="button" ${attr}="${esc(k)}"${k === sel ? ' class="cc-sel"' : ''}${busy ? ' data-busy' : ''}>${label}</button>`).join('')}</div>`;
+    let list = fights.filter((f) => kindOf(f) === view), regs = '';
+    if (view === 'zone' || view === 'elite') {
+      // The region picked last, else the one you are in, else the first
+      const order = (NS.STORY.REGIONS || []).map((r) => r.key), rank = (k) => (order.includes(k) ? order.indexOf(k) : order.length);
+      const keys = [...new Set(list.map((f) => f.reg))].sort((a, b) => rank(a) - rank(b));
+      const reg = keys.includes(btReg) ? btReg : keys.includes(curRegion()) ? curRegion() : keys[0];
+      if (keys.length > 1) regs = seg('', 'data-bt-reg', keys.map((k) => [k, esc(regionName(k)), job && kindOf(job) === view && job.reg === k]), reg);
+      list = list.filter((f) => f.reg === reg);
+    }
+    const tabs = views.length > 1 ? seg(' cc-views', 'data-bt-view', views.map((v) => [v, t.btTabs[v], job && kindOf(job) === v]), view) : '';
+    const title = { daily: t.btDaily, zone: t.btLegends, elite: t.btElite, league: t.btLeague, gym: t.btGyms }[view];
+    return `${tabs}<div class="cc-sec"><div class="cc-label"><span>${title}</span>${helpBtn('battle')}</div>${regs}${list.map(btRowHTML).join('')}</div>`;
   }
 
   // Eggs: the incubator, the next egg and the next shiny egg, and the next 20
@@ -5633,6 +5686,15 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     els.run.title = [mode && (mode === 'steps' ? t.modeTips.steps(stepAt) : t.modeTips[mode]), shinyAuto && t.shAuto].filter(Boolean).join(' · ');
     els.set.title = t.setTitle;
     els.set.setAttribute('aria-label', t.setTitle);
+    // A newer version: the head's chip, and in the settings the version with links to update and to what's new
+    checkUpdate();
+    const nv = newVersion();
+    els.upd.hidden = !nv;
+    if (nv) { els.upd.textContent = t.updChip(nv); els.upd.title = t.updTip(nv, VERSION); }
+    panel.querySelectorAll('[data-updchk]').forEach((b) => { const on = b.dataset.updchk === '1'; b.textContent = on ? t.updOn : t.updOff; b.classList.toggle('cc-sel', on === updateCheck); });
+    els.ver.textContent = nv ? `${VERSION} → ${nv}` : `${VERSION}${updateCheck && update?.tag ? ` · ${t.updLatest}` : ''}`;
+    els.updRow.hidden = !nv;
+    if (nv) els.updNotes.href = `https://github.com/${REPO}/releases/tag/${encodeURIComponent(update.tag)}`;
     qtop.hidden = !(tab === 'queue' || (tab === 'shiny' && shinyView === 'wild' && shSearchOpen));
     if (qtop.hidden) sugEl.hidden = true;
     if (tab === 'dex') dexControls();
