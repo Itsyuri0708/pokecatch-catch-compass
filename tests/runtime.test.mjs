@@ -2504,7 +2504,7 @@ function battleGame({ mons, need, zoneTeam = null, elite = false, shut = () => f
 // keeps the result for Apply
 async function battleOf(g, kind = null) {
   let res = null;
-  g.run(`(() => { const f = btFights().find((x) => ${kind ? `x.kind === '${kind}'` : 'true'}); return (f.kind === 'bloc' ? btBlocSearch : btSearch)(f, { runs: 0, stop: false }).then((r) => { btRes[f.key] = r; return r; }); })()`).then((r) => { res = r; });
+  g.run(`(() => { const f = btFights().find((x) => ${kind ? `x.kind === '${kind}'` : 'true'}); return btSearchOf(f)(f, { runs: 0, stop: false }).then((r) => { btRes[f.key] = r; return r; }); })()`).then((r) => { res = r; });
   for (let i = 0; i < 2000 && !res; i++) {
     await new Promise((resolve) => setImmediate(resolve));
     for (const [id, t] of [...g.timers]) { g.timers.delete(id); t.fn(); }
@@ -2665,4 +2665,78 @@ test('battles: Candy Factory runs start fresh from floor 1 even after today\'s, 
   g.state.candy.run = null;
   assert.equal(g.run('btApply("candy:2026-03-01")'), true);
   assert.deepEqual(Array.from(g.state.eventTeams.candy), Array.from(res.best.uids));
+});
+
+// The Battle Tower on a fake game, kept as the game's Tower module keeps it: this week's run in the save, and a cache of
+// the run's Pokémon, read from the run the first time and emptied only by finish. A run starts as the game's starts it:
+// the one under way, else a fresh one from floor 1 with the whole box. On every second floor the first Pokémon
+// standing goes down; with none left the run ends, 0 to 2 floors further by its seed. Clearing a tenth floor above the
+// week's record posts it to the news feed, as the game does.
+function towerGame({ mons, run = null, hold = false }) {
+  const week = '2026-11-30', posts = [];
+  let cache = null;
+  const g = game({ more: () => ({
+    LegendZones: { ZONES: [], ROAM_ZONES: [], leagueOpen: () => false, leagueBest: () => 0 },
+    News: { share: (x) => posts.push(x) },
+    Tower: {
+      weekKey: () => week,
+      finish: () => { const S = g.ns.Game.S; S.tower ||= { best: null, run: null }; S.tower.run = null; cache = null; },
+      left: () => [...own().values()].filter((m) => m.hp > 0).length,
+    },
+  }) });
+  const G = g.ns.Game, own = () => (cache ||= new Map((G.S.tower?.run?.mons || []).map((m) => [m.uid, m])));
+  let dice = null;
+  Object.assign(G, {
+    sandbox: (state, fn) => { const real = G.S; G.S = state; try { return fn(); } finally { G.S = real; } },
+    awayDice: (seed) => ({ seed: +String(seed).split('|').pop() }), setDice: (d) => { dice = d; }, regionDone: (k) => k === 'hoenn',
+  });
+  Object.assign(g.ns.Adventure, {
+    ensure: () => G.S.adv,
+    startTower: (_ignore, kind) => {
+      const S = G.S;
+      if (kind !== 'tower' || hold) return false;
+      S.tower.run ||= { week, floor: 1, mons: S.mons.map((m) => ({ uid: `t:${m.uid}`, id: m.id, hp: 1 })) };
+      S.adv.tower = { kind };
+      return true;
+    },
+    step: () => {
+      const S = G.S, run = S.tower.run, up = [...own().values()].filter((m) => m.hp > 0);
+      if (!up.length) {
+        const floor = run.floor - 1 + (dice.seed % 3);
+        S.adv.tower = null;
+        g.ns.Tower.finish();
+        return [{ type: 'towerEnd', kind: 'tower', floor }];
+      }
+      if (run.floor % 2 === 0) up[0].hp = 0;
+      const record = S.tower.best?.week === week ? S.tower.best.floor : 0;
+      if (run.floor % 10 === 0 && run.floor > record) g.ns.News.share({ k: 'tower', n: run.floor });
+      if (run.floor > record) S.tower.best = { week, floor: run.floor, ms: 0 };
+      run.floor++;
+      return [{ type: 'towerFloor', kind: 'tower', floor: run.floor - 1 }];
+    },
+  });
+  g.state.mons.push(...mons);
+  g.state.tower = { best: null, run };
+  return { ...g, posts };
+}
+const towerMons = (n) => Array.from({ length: n }, (_, i) => ({ uid: `m${i + 1}`, id: 301 + i }));
+test('battles: the Battle Tower is played fresh from floor 1 and on from the run under way; the save, its run and the news feed stay as they were', async () => {
+  // Six in the box: a fresh run is down to none on floor 12 and ends 0 to 2 floors on. The run under way stands on
+  // floor 5 with one left, which the game has read into its cache
+  const mons = towerMons(6);
+  const g = towerGame({ mons, run: { week: '2026-11-30', floor: 5, mons: mons.map((m, i) => ({ uid: `t:${m.uid}`, id: m.id, hp: i ? 0 : 1 })) } });
+  assert.equal(g.ns.Tower.left(), 1);
+  const before = JSON.stringify(g.state.tower);
+  const res = await battleOf(g, 'tower');
+  assert.deepEqual([res.fresh.floor, res.fresh.lo, res.fresh.hi, res.fresh.from, res.fresh.left], [13, 12, 14, 1, 6]);
+  assert.deepEqual([res.cont.floor, res.cont.lo, res.cont.hi, res.cont.from, res.cont.left], [7, 6, 8, 5, 1]);
+  assert.equal(JSON.stringify(g.state.tower), before);
+  assert.equal(g.ns.Tower.left(), 1);
+  assert.deepEqual(g.posts, []);
+});
+test('battles: a Battle Tower run of an earlier week is not under way; a Tower the game will not start says so', async () => {
+  const old = await battleOf(towerGame({ mons: towerMons(2), run: { week: '2026-11-23', floor: 9, mons: [] } }), 'tower');
+  assert.deepEqual([old.fresh.from, old.fresh.left, old.cont], [1, 2, null]);
+  const held = await battleOf(towerGame({ mons: towerMons(2), hold: true }), 'tower');
+  assert.equal(held.closed, true);
 });

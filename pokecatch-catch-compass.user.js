@@ -2,9 +2,9 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.6.4
-// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss and the Candy Factory worked out.
-// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领和糖果工厂的模拟。
+// @version      5.7.0
+// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
+// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.6.4';
+  const VERSION = '5.7.0';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -267,7 +267,7 @@
       ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
-      btTabs: { daily: '每日', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
+      btTabs: { daily: '每日', tower: '对战塔', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
       btCalc: '计算', btRecalc: '重新计算', btStop: '停止', btApply: '应用', btNow: '当前', btBest: '最佳',
       btWorking: (n) => `模拟中，已打 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
       btSame: '已是最佳', btApplied: '已应用', btRate: (p) => `胜率 ${p}%`, btNoWin: '都打不过', btNoWinBest: '都打不过；最佳是离赢最近的队伍', btAll: '全部计算', btQueued: '排队中',
@@ -283,6 +283,9 @@
       btNoDay: '游戏还没载入今天的数据，先在游戏里打开它一次。', btRunning: '糖果工厂正在进行，这一局结束后再计算和应用。',
       btStep: (lv, r) => (r ? `${r} 阶` : `Lv.${lv}`), btBar: (p) => `最后一条血打掉 ${p}%`,
       btFloor: (n) => `第 ${n} 层`, btFloors: (mean, top) => `平均到第 ${mean} 层，最远第 ${top} 层`,
+      btTower: '对战塔', btTowerBest: (n) => `本周记录第 ${n} 层`, btTowerNone: '本周还没有记录', btTowerAt: (n) => `这一局在第 ${n} 层`,
+      btTowerCont: '这一局', btTowerFresh: '重新开始', btTowerFrom: (floor, n) => `从第 ${floor} 层起，${n} 只能上场`,
+      btTowerRuns: (n, mean, lo, hi) => `${n} 局：平均到第 ${mean} 层，最低第 ${lo} 层，最高第 ${hi} 层`, btTowerNo: '游戏现在不让开始对战塔。',
       help: {
         route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
         mons: '点击设为目标，再次点击取消；绿点表示未收录。自动模式选「目标」后，越过最后一个目标即重玩本章。',
@@ -301,7 +304,7 @@
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
         ugPlan: '每条通道各找一队和二队，都用游戏自己的模拟（在沙盒里，不存档）来挑。先按「能力值总和 × 属性系数」选出在这条通道里最强的 12 只（属性系数按游戏的相克表：它的属性打通道的属性、通道的属性打它，各是几倍），各自单独打一遍；单独走得最深的 8 只再三只一组，按单独层数之和挑 20 组一起打。守卫前的胜负看每个编号的随机数，所以最深的 4 组再用后面两个编号各打一遍，三次平均最深的就是一队。二队从剩下的宝可梦里用同样的方法找，两队可以同时派出。每队再试你已解锁的出发层，选拿到最多的：传说晶洞优先，再比晶洞，最后比层数。层数是三次的平均，悬停可看每次的结果。栏位空着、下一条通道已知时，会给这些通道挑一队或二队，不重复用宝可梦，合计拿到最多，并在通道上标出哪个栏位派哪队。派出后编号和可派的宝可梦都会变，重新计算即可。',
         ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 250 层内各种晶洞在第几层。',
-        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。「胜率」是另外 60 场模拟里赢下的比例，50% 附近最多可能差约 13 个百分点；新队伍要在这 60 场里赢得更多才会给出；哪支队伍都赢不了时胜率是 0%，标「都打不过」，PC 里离赢最近的队伍（比如补满 6 只）仍会给出。「全部计算」把当前标签里的对战（传说和精英按地区）依次算完，「停止」会停下剩下的。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。悬停在结果上可以看到细节（赢了几场、首领掉落、最远层数）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
+        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。「胜率」是另外 60 场模拟里赢下的比例，50% 附近最多可能差约 13 个百分点；新队伍要在这 60 场里赢得更多才会给出；哪支队伍都赢不了时胜率是 0%，标「都打不过」，PC 里离赢最近的队伍（比如补满 6 只）仍会给出。「全部计算」把当前标签里的对战（传说和精英按地区）依次算完，「停止」会停下剩下的。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。对战塔：队伍由游戏自己安排（每种宝可梦取能力值总和最高的一只，派还能上场的前 6 只；倒下的这一局不再上场，等级比本层低 10 级以上的也不能上场），所以不找队伍，只算能爬到第几层：从第 1 层重新开始，以及有进行中的一局时，带着剩下的宝可梦从它的层数接着打，各模拟最多 30 局；模拟不刷新记录、不进排行榜、不发动态。悬停在结果上可以看到细节（赢了几场、首领掉落、最远层数、对战塔最低和最高的一局）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
       },
     },
     en: {
@@ -443,7 +446,7 @@
       ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
-      btTabs: { daily: 'Daily', zone: 'Legends', elite: 'Elite', league: 'Leagues', gym: 'Gyms' },
+      btTabs: { daily: 'Daily', tower: 'Tower', zone: 'Legends', elite: 'Elite', league: 'Leagues', gym: 'Gyms' },
       btCalc: 'Work it out', btRecalc: 'Again', btStop: 'Stop', btApply: 'Apply', btNow: 'Current', btBest: 'Best',
       btWorking: (n) => `Playing it out: ${n} fights`, btWon: (w, n) => `Won ${w} of ${n}`,
       btSame: 'Already best', btApplied: 'Applied', btRate: (p) => `Wins ${p}%`, btNoWin: 'No team wins', btNoWinBest: 'No team wins; the best comes closest', btAll: 'Work out all', btQueued: 'Queued',
@@ -459,6 +462,9 @@
       btNoDay: 'The game has not loaded today’s yet: open it in the game once.', btRunning: 'A Candy Factory run is under way; work it out and apply once it ends.',
       btStep: (lv, r) => (r ? `Rank ${r}` : `Lv.${lv}`), btBar: (p) => `${p}% of its last bar`,
       btFloor: (n) => `Floor ${n}`, btFloors: (mean, top) => `floor ${mean} on average, ${top} at best`,
+      btTower: 'Battle Tower', btTowerBest: (n) => `week's record: floor ${n}`, btTowerNone: 'No record this week', btTowerAt: (n) => `this run on floor ${n}`,
+      btTowerCont: 'This run', btTowerFresh: 'Start over', btTowerFrom: (floor, n) => `from floor ${floor}, ${n} Pokémon able to fight`,
+      btTowerRuns: (n, mean, lo, hi) => `${n} runs: floor ${mean} on average, ${lo} at worst, ${hi} at best`, btTowerNo: 'The game will not start the Battle Tower now.',
       help: {
         route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
         mons: 'Click a Pokémon to target it, again to drop it; a green dot means not caught yet. With Auto on Targets, the chapter replays after the last one.',
@@ -477,7 +483,7 @@
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
         ugPlan: "Each tunnel gets a first and a second team, picked with the game's own simulation (in its sandbox, nothing saved). The 12 Pokémon strongest there by the sum of their stats times a type factor (how their types hit the tunnel's and how the tunnel's hit them, by the game's type chart) each go alone; the 8 going deepest alone then go in threes, the 20 threes deepest alone together first. A number's dice decide close fights at a guard, so the 4 deepest threes go again on the next two numbers, and the deepest on average is the first team. The second team is found the same way among the Pokémon left, so both can leave together. Each team then starts from the floor you have opened that brings the most: legendary geodes, then geodes, then floors. The floor shown is the average of the three; hover for each. When bays are free with their next tunnel known, those tunnels get their first or second team, no Pokémon twice, the most brought in all, and the tunnel says which bay sends which. Expeditions leaving change the numbers and who can go: work it out again.",
         ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 250 floors.',
-        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Wins is the share of 60 more runs won, and can be up to about 13 points off near 50%; a new team is offered only when it wins more of them. When no team wins, it is 0%, marked No team wins, and the team in your PC that comes closest (a full one, say) is still offered. Work out all works out the fights of the tab picked (a region's, for Legends and Elite) one after another; Stop stops the rest. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. Hover a result for its details (runs won, the boss's Pokéblocks, the furthest floor); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
+        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Wins is the share of 60 more runs won, and can be up to about 13 points off near 50%; a new team is offered only when it wins more of them. When no team wins, it is 0%, marked No team wins, and the team in your PC that comes closest (a full one, say) is still offered. Work out all works out the fights of the tab picked (a region's, for Legends and Elite) one after another; Stop stops the rest. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. The Battle Tower: the game picks the team itself (of each kind the one with the highest stat total, the first six still standing; those down stay down for the run, and those more than 10 levels under the floor's level cannot go), so there is no team to find, only how far it goes: starting over from floor 1 and, with a run under way, going on from its floor with the Pokémon it has left, up to 30 runs each; nothing played sets a record, reaches the leaderboard or posts news. Hover a result for its details (runs won, the boss's Pokéblocks, the furthest floor, the Tower's lowest and highest run); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
       },
     },
   };
@@ -3194,16 +3200,20 @@
   const BT_SCREEN = 8, BT_FINAL = 60, BT_MS = 15000;
   // A Candy Factory run goes on until the team falls, so fewer of them; its floors count out of BT_TOP
   const BT_CANDY_SCREEN = 3, BT_CANDY_FINAL = 12, BT_TOP = 1000;
+  // A Battle Tower run also goes on until no Pokémon is left: as many as the time allows, at least BT_TOWER_MIN and at
+  // most BT_TOWER_RUNS, for a fresh run and as many again for the run under way
+  const BT_TOWER_MIN = 4, BT_TOWER_RUNS = 30;
   const BT_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   let btRes = {}, btJob = null, btAll = null;
   // The tab picked on the Battles page: a kind of fight (the daily modes as one) and, for legend zones and Elite
   // legends, a region. One with no fight left falls back to the first with one.
-  const BT_VIEWS = ['daily', 'zone', 'elite', 'league', 'gym'];
+  const BT_VIEWS = ['daily', 'tower', 'zone', 'elite', 'league', 'gym'];
   let btView = oneOf(store.get('btView', 'daily'), BT_VIEWS, 'daily'), btReg = String(store.get('btReg', '') || '');
   const btZone = (f) => f.kind === 'zone' || f.kind === 'elite';
   const btYield = () => new Promise((resolve) => setTimeout(resolve, 0));
   // The fights: legend zones whose legend is still to catch, the next Elite tier of each caught legend and of each
-  // league, and the gyms of the chapter played and of the furthest one reached. World Boss, raids and towers are not here.
+  // league, the gyms of the chapter played and of the furthest one reached, the daily modes and the Battle Tower. World
+  // Boss and raids are not here.
   function btFights() {
     const LZ = NS.LegendZones, adv = ADV(), list = [];
     if (!LZ?.ZONES || !adv) return list;
@@ -3236,6 +3246,14 @@
     try {
       const CR = NS.CandyRun, S = NS.Game.S;
       if (CR?.unlocked()) { const day = CR.today(); list.push({ kind: 'candy', key: `candy:${day?.day || ''}`, team: CR.TEAM_KEY, day, from: 1, played: !!day && S.candy?.played === day.day, best: +S.candy?.best || 0 }); }
+    } catch {}
+    // The Battle Tower once open (Hoenn beaten), with this week's record and the run under way read from the save as it
+    // stands: the Tower's own getters would set their record up in the save
+    try {
+      const TW = NS.Tower, S = NS.Game.S, week = TW?.weekKey();
+      if (week && typeof TW.finish === 'function' && (NS.Game.regionDone('hoenn') || S.tower?.ignoreLock)) {
+        list.push({ kind: 'tower', key: `tower:${week}`, week, best: S.tower?.best?.week === week ? +S.tower.best.floor || 0 : 0, floor: S.tower?.run?.week === week ? +S.tower.run.floor || 1 : 0 });
+      }
     } catch {}
     return list;
   }
@@ -3392,6 +3410,57 @@
       } finally { G.setDice(null); }
     });
     return r;
+  }
+  // One Battle Tower run of this week in the game's engine, on a copy of the save, started as the game starts it: from the
+  // run under way, or for a fresh one from none, so the game starts it at floor 1 with the whole box. Played until no
+  // Pokémon can go on, the game's own end of the run, and scored by the floors cleared. The copy's week record is put
+  // out of reach, so no run sets a record, queues one for the leaderboard or posts one to the game's news feed. The
+  // game's Tower module keeps a run's Pokémon in a cache of its own, which its finish empties: it is called on the copy
+  // before the run, so the run plays the copy's Pokémon and never the save's, and after it, so the game reads the save's.
+  function btTowerTrial(f, state, seed, fresh) {
+    const G = NS.Game, A = NS.Adventure, TW = NS.Tower;
+    let r = null;
+    G.sandbox(state, () => {
+      G.setDice(G.awayDice(`cc|${f.key}|${seed}`));
+      try {
+        const S = G.S, run = fresh ? null : S.tower?.run || null;
+        TW.finish();
+        Object.assign(S.tower, { run, best: { week: f.week, floor: Number.MAX_SAFE_INTEGER, ms: 0 } });
+        const adv = A.ensure();
+        Object.assign(adv, { event: null, tower: null, league: null, zone: null, battle: null, pending: null });
+        if (!A.startTower(false, 'tower')) return;
+        const from = +S.tower.run?.floor || 1, left = TW.left();
+        for (let i = 0; i < 5000000 && adv.tower; i++) {
+          const end = (A.step() || []).find((e) => e?.type === 'towerEnd');
+          if (end) { r = { floor: Math.max(0, +end.floor || 0), from, left }; return; }
+        }
+      } finally { G.setDice(null); try { TW.finish(); } catch {} }
+    });
+    return r;
+  }
+  // How far the Battle Tower goes this week. The game fields its team itself, the strongest standing, so there is no team
+  // to find: fresh runs from floor 1, then, with a run under way this week, that run gone on from where it stands, each
+  // as many as half the time allows (all of it with no run under way), on the same seeds. Closed when the game does not
+  // start a run now.
+  async function btTowerSearch(f, job) {
+    const G = NS.Game, base = JSON.stringify({ ...G.S, muted: true }), t0 = Date.now(), under = G.S.tower?.run?.week === f.week;
+    let slice = Date.now();
+    const series = async (fresh, until) => {
+      const rs = [];
+      for (let i = 0; i < BT_TOWER_RUNS && (i < BT_TOWER_MIN || Date.now() < until); i++) {
+        if (job.stop) throw new Error('stopped');
+        const r = btTowerTrial(f, JSON.parse(base), i, fresh);
+        job.runs++;
+        if (!r) return null;
+        rs.push(r);
+        if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
+      }
+      const floors = rs.map((r) => r.floor);
+      return { n: rs.length, floor: floors.reduce((s, x) => s + x, 0) / rs.length, lo: Math.min(...floors), hi: Math.max(...floors), from: rs[0].from, left: rs[0].left };
+    };
+    const fresh = await series(true, t0 + (under ? BT_MS / 2 : BT_MS));
+    if (!fresh) return { closed: true, at: Date.now() };
+    return { fresh, cont: under ? await series(false, t0 + BT_MS) : null, at: Date.now() };
   }
   // Pokémon out on an expedition are the box's too: the search may pick them, the game fields them once collected
   const btAwayMons = () => { try { return NS.Game.underMons() || []; } catch { return []; } };
@@ -3564,12 +3633,14 @@
     r.applied = true;
     return true;
   }
+  // The search for a fight's kind
+  const btSearchOf = (f) => (f.kind === 'tower' ? btTowerSearch : f.kind === 'bloc' ? btBlocSearch : btSearch);
   async function btCompute(key) {
     const f = btFights().find((x) => x.key === key);
     if (btJob || !f || btOff(f)) return null;
     const job = btJob = { key, runs: 0, t0: Date.now(), stop: false };
     const beat = setInterval(() => render(), 500);
-    try { btRes[key] = await (f.kind === 'bloc' ? btBlocSearch : btSearch)(f, job); } catch { if (!job.stop) btRes[key] = { failed: true }; }
+    try { btRes[key] = await btSearchOf(f)(f, job); } catch { if (!job.stop) btRes[key] = { failed: true }; }
     finally { clearInterval(beat); btJob = null; render(true); }
     return job;
   }
@@ -5645,6 +5716,9 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     } else if (f.kind === 'candy') {
       img = itemSrc('rare-candy'); name = esc(t.btCandy);
       sub = [f.day ? esc(t.btCandySub(t.typeNames[f.day.type] || f.day.type, f.best)) : '', f.played ? t.btPlayed : ''].filter(Boolean).join(' · ');
+    } else if (f.kind === 'tower') {
+      img = 'assets/trainers/anabel.png'; name = esc(t.btTower);
+      sub = [f.best ? t.btTowerBest(f.best) : t.btTowerNone, f.floor ? t.btTowerAt(f.floor) : ''].filter(Boolean).join(' · ');
     } else {
       icon = f.gym.team?.at(-1)?.[0]; name = esc(tr(f.gym.leader || f.gym.name)); sub = `${esc(chapterName(f.ch))} · ${f.here ? t.btHere : t.btFurthest}`;
     }
@@ -5658,6 +5732,12 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     else if (btDaily(f) && !f.day) body = `<div class="cc-btc">${t.btNoDay}</div>`;
     else if (f.kind === 'candy' && busy && !r) body = `<div class="cc-btc">${t.btRunning}</div>`;
     else if (r?.failed) body = `<div class="cc-btc">${t.btFail}</div>`;
+    else if (f.kind === 'tower' && r) {
+      // The run under way, then a fresh one: the floors cleared on average, the runs with the lowest and highest on
+      // hover, and where it starts from
+      const line = (label, x) => `<span class="cc-btk"><span class="cc-btl">${label}</span><b class="cc-btp cc-okc" title="${esc(t.btTowerRuns(x.n, Math.round(x.floor), x.lo, x.hi))}">${esc(t.btFloor(Math.round(x.floor)))}</b></span><span class="cc-btc">${esc(t.btTowerFrom(x.from, x.left))}</span><span class="cc-bte"></span>`;
+      body = r.closed ? `<div class="cc-btc">${t.btTowerNo}</div>` : `<div class="cc-btg">${r.cont ? line(t.btTowerCont, r.cont) : ''}${line(t.btTowerFresh, r.fresh)}</div>`;
+    }
     else if (r?.none) body = `<div class="cc-btc">${t.btNoMons}</div>`;
     else if (r?.shut) body = `<div class="cc-btc">${t.btShut}</div>`;
     else if (r) {
@@ -5698,7 +5778,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       list = list.filter((f) => f.reg === reg);
     }
     const tabs = views.length > 1 ? seg(' cc-views', 'data-bt-view', views.map((v) => [v, t.btTabs[v], job && kindOf(job) === v]), view) : '';
-    const title = { daily: t.btDaily, zone: t.btLegends, elite: t.btElite, league: t.btLeague, gym: t.btGyms }[view];
+    const title = { daily: t.btDaily, tower: t.btTower, zone: t.btLegends, elite: t.btElite, league: t.btLeague, gym: t.btGyms }[view];
     // Work out all: the fights of this tab that can be worked out, in the list's order; while it runs, the one at and Stop
     const keys = list.filter((f) => !btOff(f)).map((f) => f.key);
     const all = btAll ? `<span class="cc-meta">${Math.min(btAll.at + 1, btAll.keys.length)}/${btAll.keys.length}</span><button type="button" class="cc-radd" data-bt-stop>${t.btStop}</button>`
