@@ -2325,3 +2325,79 @@ test('underground plan: in a known tunnel a strong team of the wrong types stays
   // Only the Fire team gets there: more geodes come first
   assert.deepEqual(sent(await run({ fire: 20, grass: 5 })), ['fire1', 'fire2', 'fire3']);
 });
+
+// Battles on a fake game: its team rules as the game has them (one of each Pokémon, Reshiram and Zekrom kept apart from
+// Kyurem, one legendary in Elite), and an engine where a run is won when the team's power reaches what that run's seed
+// asks. As in the game, the legend's step is left either way: with the victory, or with the legend fleeing once the
+// team is down.
+function battleGame({ mons, need, zoneTeam = null, elite = false }) {
+  const zone = { id: 145, region: 'unova', level: 100, zone: 'Zone', dex: [1, 649] };
+  const g = game({ more: () => ({ LegendZones: {
+    ZONES: [zone], ROAM_ZONES: [], get: () => zone, state: () => (elite ? 'done' : 'open'), foe: (z) => z.id, eliteFoe: (z) => z.id,
+    eliteBest: () => 0, eliteShown: () => elite, eliteOpen: () => true, whenText: () => '', leagueOpen: () => false, leagueBest: () => 0,
+  } }) });
+  const G = g.ns.Game, being = (m) => m && `mon:${m.id}`, species = (m) => m && `sp:${m.id}`;
+  const apart = (a, b) => !!a && !!b && [[643, [646]], [644, [646]]].some(([x, ys]) => (a.id === x && ys.includes(b.id)) || (b.id === x && ys.includes(a.id)));
+  const getMon = (u) => G.S.mons.find((m) => m.uid === u), isLegend = (id) => [150, 249, 250, 643, 644, 646].includes(id);
+  const oneSpecies = (list) => {
+    const keys = new Set(), kept = [];
+    return list.filter((u) => { const m = getMon(u), k = species(m); if (!k || keys.has(k) || kept.some((x) => apart(m, x))) return false; keys.add(k); kept.push(m); return true; });
+  };
+  let dice = null;
+  Object.assign(G, {
+    sandbox: (state, fn) => { const real = G.S; G.S = state; try { fn(); } finally { G.S = real; } },
+    awayDice: (seed) => ({ seed: +String(seed).split('|').pop() }), setDice: (d) => { dice = d; },
+    enterRegion: () => false, healTeam: () => {}, activeTeam: () => G.S.team, maxHp: () => 100, can: () => null,
+    getMon, allMons: () => [...G.S.mons], isLegend, speciesOf: species, beingOf: being, oneSpecies,
+    eliteTeam: (list) => { let n = 0; return oneSpecies(list).filter((u) => !isLegend(getMon(u)?.id) || n++ < 1); },
+    holdsOne: (list, m) => list.some((u) => being(getMon(u)) === being(m) || apart(m, getMon(u))),
+    eventTeam: (key) => (G.S.eventTeams[key] ||= []),
+  });
+  Object.assign(g.ns.Adventure, {
+    ensure: () => G.S.adv, counterParts: (m) => ({ value: m.power, dot: 0, para: 0 }),
+    counterTeam: (entries, size) => [...entries].sort((a, b) => b.value - a.value).slice(0, size).map((e) => e.uid),
+    step: () => {
+      const S = G.S, power = S.team.reduce((sum, u) => sum + (getMon(u)?.power || 0), 0);
+      S.adv.node++;
+      return power < need(dice.seed) ? [{ type: 'allyKo' }, { type: 'fled' }] : [{ type: 'victory' }];
+    },
+  });
+  Object.assign(g.ns.CONFIG, { TEAM_SIZE: 6, MAX_LEVEL: 100, ELITE: { TIERS: [1, 2, 3, 4, 5], LEGENDS: 1 }, LEGEND_ZONE: { WILD: 4, WILD_LV: [12, 6] } });
+  g.state.mons.push(...mons);
+  g.state.team = [];
+  g.state.eventTeams = zoneTeam ? { 'zone:145': zoneTeam } : {};
+  return g;
+}
+// Works the listed fight out, yielding to the page in between as on the page, and keeps the result for Apply
+async function battleOf(g) {
+  let res = null;
+  g.run('(() => { const f = btFights()[0]; return btSearch(f, { runs: 0, stop: false }).then((r) => { btRes[f.key] = r; return r; }); })()').then((r) => { res = r; });
+  for (let i = 0; i < 2000 && !res; i++) {
+    await new Promise((resolve) => setImmediate(resolve));
+    for (const [id, t] of [...g.timers]) { g.timers.delete(id); t.fn(); }
+  }
+  assert.ok(res, 'the fight was worked out');
+  return res;
+}
+const fillers = () => [1, 2, 3, 4, 5, 6].map((id) => ({ uid: `f${id}`, id, power: 10 }));
+test('battles: the best team keeps to the game\'s team rules: Reshiram or Zekrom never with Kyurem, one legendary at most in Elite', async () => {
+  // Every run asks 140 power: Kyurem with five others gets there, and Zekrom and Reshiram with it would get there easier
+  const zone = await battleOf(battleGame({ need: () => 140, mons: [{ uid: 'kyurem', id: 646, power: 100 }, { uid: 'zekrom', id: 644, power: 95 }, { uid: 'reshiram', id: 643, power: 90 }, ...fillers()] }));
+  assert.deepEqual(Array.from(zone.best.uids), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
+  assert.equal(zone.best.wins, 60);
+  // In Elite one legendary: Mewtwo with five others, not Lugia and Ho-Oh as well
+  const elite = await battleOf(battleGame({ elite: true, need: () => 140, mons: [{ uid: 'mewtwo', id: 150, power: 100 }, { uid: 'lugia', id: 249, power: 95 }, { uid: 'hooh', id: 250, power: 90 }, ...fillers()] }));
+  assert.deepEqual(Array.from(elite.best.uids), ['mewtwo', 'f1', 'f2', 'f3', 'f4', 'f5']);
+});
+test('battles: the chances count the runs won past the fight\'s last step, the current team being the zone\'s own; Apply puts the best team in the zone\'s team and saves', async () => {
+  // The zone's team (150 power) loses every run whose seed is a multiple of 4, which asks 200; the box's six strongest
+  // (300) win them all
+  const weak = [11, 12, 13, 14, 15, 16].map((id) => ({ uid: `w${id}`, id, power: 25 }));
+  const strong = [21, 22, 23, 24, 25, 26].map((id) => ({ uid: `s${id}`, id, power: 50 }));
+  const g = battleGame({ need: (seed) => (seed % 4 === 0 ? 200 : 100), mons: [...weak, ...strong], zoneTeam: weak.map((m) => m.uid) });
+  const res = await battleOf(g);
+  assert.deepEqual([res.now.wins, res.now.n, res.best.wins, res.best.n], [45, 60, 60, 60]);
+  assert.equal(g.run('btApply("zone:145")'), true);
+  assert.deepEqual(Array.from(g.state.eventTeams['zone:145']), strong.map((m) => m.uid));
+  assert.ok(g.calls.some((c) => c[0] === 'save'));
+});

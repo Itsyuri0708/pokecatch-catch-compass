@@ -4,7 +4,7 @@
 
 # PokeCatch Tools
 
-**Replays that hunt for you, the next wild shiny, every egg ahead, the Game Corner's sequences, and what each Underground expedition brings.**
+**Replays that hunt for you, the next wild shiny, every egg ahead, the Game Corner's sequences, what each Underground expedition brings, and your odds in a fight with the best team from your PC.**
 
 A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Catch Compass; Egg Stargazing is now the **Eggs** view of its Shiny tab.
 
@@ -58,6 +58,7 @@ Your manager keeps the script up to date. What changed in each version is on the
 | **Shiny** | **Wild:** the next wild shiny, when it comes and which step it lands on. **Eggs:** the next daycare eggs, their parent and species, and which ones are shiny. |
 | **Casino** | Slot results for every bet, and what the pachinko's middle hole gives next. |
 | **Mining** | The Underground: on which floors each of today's expeditions holds its geodes, and which team to send on each, into which bay, from which floor. |
+| **Battles** | Legend zones, Elite legends, Elite leagues and gyms: the chance your team wins, the team from your PC with the best chance, and **Apply** to use it. |
 
 **Chapter** and **Hunt** start with a card for the current run: chapter, time or weather, and step, with target steps and the replay point marked on the route, which wraps into rows of up to 15 steps on long chapters. Each step shows the game's own icon: the grass or the phenomenon, the Pokémon Center, the gym's badge, the game's icons for a gift, a berry tree, a static encounter and an item, and a dot for a trainer. On **Chapter**, **Drops** folds out below the Pokémon.
 
@@ -189,6 +190,18 @@ The **Mining** tab opens with the Forest Badge, like the Underground. It never s
 
 **Out now** lists each expedition out with its team, floor, return time and the loot still to come.
 
+## Battles
+
+The **Battles** tab lists the fights you can pick a team for: legend zones whose legend you have not caught (open now, waiting for their hours, or still sealed), the next Elite tier of each legend you caught (roaming ones included), the next Elite tier of each region's league, and the gyms of the chapter you play and of the furthest one you reached. World Boss, raids, towers and the Candy Factory are not there.
+
+**Work it out** plays the fight in the game's own battle engine, on a copy of your save in the game's sandbox, which saves nothing and sends nothing. The fight is set up as the game starts it: a legend zone with its 4 wild battles on the way, an Elite tier with the legend alone, an Elite league with a Pokémon Center before each member, a gym from its first trainer to the leader, each with the team at full health. A run is won on the game's victory in the last fight, and lost on a defeat or when the legend flees once the team is down. Each run seeds the game's dice by its number, so every team meets the same rolls on the same run.
+
+First comes the team the game would send now: the fight's own team, else your main team, less the Pokémon the fight's rules leave out. Then the best team from your PC. The Pokémon that can fight there are ranked by the game's matchup reckoning against the foes, the one its team optimiser sorts by. The team in place, the same filled up, the optimiser's pick and the strongest by matchup are tried first; then each place in turn takes each of the strongest, kept when it does better on the same runs. Teams keep to the game's rules, checked with its own functions: one of each Pokémon (one of each species in Elite and leagues), no Reshiram or Zekrom alongside the Kyurem the game keeps them from, at most one legendary or mythical in Elite, and only Pokémon the game lets fight there. Pokémon out on an expedition are left out.
+
+The chances shown are counted over 60 more runs, not the ones used to pick the team; 60 runs can still be a few points off, up to about 13 near 50%. A new team is offered only when it wins more of these runs than the team in place, or as many and gets further. When no team wins, the one getting furthest is shown, with how far it gets on average. A search takes up to about 20 seconds; **Stop** keeps the last result.
+
+**Apply** writes the team as the fight's team and saves, as picking it in the game does; for a gym it becomes your main team. It is off while that fight is under way.
+
 ## Automation
 
 Automation is off until you pick a mode in the bar at the bottom of the panel. One mode runs at a time; while one runs, or steering is on, the panel button shows a green dot and the header names the mode.
@@ -238,7 +251,7 @@ If the flag cannot be saved, the script stays stopped in that page and says so i
 
 **Build check.** The script starts at `document-start` and waits up to 3 minutes for the game's main script. It runs only on the verified game v0.5.22: `window.BUILD === 'ad27572ea1'`, with a main script from the game's own `/bundle/app.<10 hex digits>.js`. The game rebuilds that file under a new name on every deploy, even one that only changes settings in `boot.js`; every one seen under this build differed only in its re-obfuscated domain-lock code. Anything else, such as another build, a main script from elsewhere, a missing build, a late start or a timeout, leaves it off with a console warning in English and Chinese and nothing in the game. Until the check passes it creates no globals and touches no storage. There is no network version check and no override. The check compares the build and where the main script comes from, not its contents, so a game change released under the same build would go unnoticed.
 
-**Game access.** Once the check passes, the script catches the moment the game freezes its module table with `Object.freeze` and keeps a read-only reference through a stable proxy. It uses the game's own encounter tables, phenomena, clock, weather and forecast. The Shiny and Casino tabs read the game's seeded roll (`fixedRoll`), its shiny rate and its shop lookups; they call nothing that draws a random number, spins, launches or spends. The Mining tab reads the expedition rolls the same way; only when you press **Work it out** does it run the game's own `Underground.simulate`, which plays in the game's sandbox and saves nothing. It never sends, recalls or collects. Drops read the save's own counters and the team's levels, converted with the game's EXP table. Automatic moves call the game's own chapter switch, restart and zone fight; the berry switch clicks the berry in the game's Consumables box, whose own handler eats it. The button and panel mount inside the game's `#app` container.
+**Game access.** Once the check passes, the script catches the moment the game freezes its module table with `Object.freeze` and keeps a read-only reference through a stable proxy. It uses the game's own encounter tables, phenomena, clock, weather and forecast. The Shiny and Casino tabs read the game's seeded roll (`fixedRoll`), its shiny rate and its shop lookups; they call nothing that draws a random number, spins, launches or spends. The Mining tab reads the expedition rolls the same way; only when you press **Work it out** does it run the game's own `Underground.simulate`, which plays in the game's sandbox and saves nothing. It never sends, recalls or collects. The Battles tab runs the game's own battle engine only when you press **Work it out**, on a copy of the save in the game's sandbox, which saves nothing; **Apply** writes the fight's team and saves, like the game's team picker. Drops read the save's own counters and the team's levels, converted with the game's EXP table. Automatic moves call the game's own chapter switch, restart and zone fight; the berry switch clicks the berry in the game's Consumables box, whose own handler eats it. The button and panel mount inside the game's `#app` container.
 
 ## Privacy
 
