@@ -2,9 +2,9 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.7.0
-// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
-// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领、糖果工厂和对战塔的模拟。
+// @version      5.8.0
+// @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
+// @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
 // @author       SeaL773
 // @match        https://pokecatch-online.app/*
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.7.0';
+  const VERSION = '5.8.0';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -219,7 +219,7 @@
       shCanBe: (n) => `第 ${n} 场可捕获`, shCanBeNone: (n) => `第 ${n} 场在可安排的范围内无可捕获的宝可梦`, shWhenBerry: (b) => `（需${b}）`,
       shOptWorth: (k) => `推荐 ${k}`, shOptAll: (k) => `全部 ${k}`, shOptNoWorth: (k) => `本场没有目标或推荐的宝可梦；「全部」中有 ${k} 种`,
       shOptRec: (k, to) => `攻略推荐第 ${k} 名${to ? `，进化为${to}` : ''}`,
-      shOptRare: '稀有', shOptRareTip: '集图鉴：游戏里的「稀有」宝可梦，你还没有它的异色',
+      shOptRare: '稀有', shOptRareTip: (lack) => (lack ? '游戏里的「稀有」宝可梦，你还没有它的异色' : '游戏里的「稀有」宝可梦，你已有它的异色；异色各项能力值高 10%'),
       shOptShare: (p) => `出现 ${p}`, shOptShareTip: (n) => `这一场在这里遇到的是这条进化链，哪一阶段每次重开重新抽：以${n}出现的机会。捕获由场次固定，遇到就抓得住（有果子图标的要先吃捕获果子）`,
       shMissDraw: (n, names) => `${names.join('、')}：第 ${n} 场在其出没处都是别的宝可梦`, shMissRate: (n, names) => `${names.join('、')}：第 ${n} 场在其地区不是异色`,
       shMissRoam: (n, names) => `${names.join('、')}：所在章节有游荡宝可梦，无法安排`, shMissNone: (n, names) => `${names.join('、')}：当前没有道路能遇到`,
@@ -267,7 +267,7 @@
       ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
-      btTabs: { daily: '每日', tower: '对战塔', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
+      btTabs: { raid: '团体战', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
       btCalc: '计算', btRecalc: '重新计算', btStop: '停止', btApply: '应用', btNow: '当前', btBest: '最佳',
       btWorking: (n) => `模拟中，已打 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
       btSame: '已是最佳', btApplied: '已应用', btRate: (p) => `胜率 ${p}%`, btNoWin: '都打不过', btNoWinBest: '都打不过；最佳是离赢最近的队伍', btAll: '全部计算', btQueued: '排队中',
@@ -277,7 +277,7 @@
       btHere: '本章', btFurthest: '最远章节', btFighting: '这场对战正在进行，打完再应用', btStale: '队伍里有宝可梦已不能上场，请重新计算。',
       btCutKind: '同种宝可梦只能带一只', btCutApart: (s) => `不能和${s}同队`, btCutLegend: '精英战只能带一只传说宝可梦', btCutHere: '不能在这里出战',
       btCutNote: (s, why) => `${s}不会出战：${why}`, btAtOpen: '区域现在关闭，按它开放时模拟。', btShut: '这个区域一个月内都不开放，算不出来。',
-      btDaily: '每日挑战', btBloc: '宝可方块首领', btCandy: '糖果工厂', btPlayed: '今天已打过',
+      btRaids: '团体战', btBloc: '宝可方块首领', btCandy: '糖果工厂', btPlayed: '今天已打过',
       btTastes: { atk: '辣', def: '酸', spa: '涩', spd: '苦', spe: '甜', all: '全部口味' },
       btCandySub: (type, best) => `今日属性：${type}${best ? ` · 记录第 ${best} 层` : ''}`,
       btNoDay: '游戏还没载入今天的数据，先在游戏里打开它一次。', btRunning: '糖果工厂正在进行，这一局结束后再计算和应用。',
@@ -286,6 +286,12 @@
       btTower: '对战塔', btTowerBest: (n) => `本周记录第 ${n} 层`, btTowerNone: '本周还没有记录', btTowerAt: (n) => `这一局在第 ${n} 层`,
       btTowerCont: '这一局', btTowerFresh: '重新开始', btTowerFrom: (floor, n) => `从第 ${floor} 层起，${n} 只能上场`,
       btTowerRuns: (n, mean, lo, hi) => `${n} 局：平均到第 ${mean} 层，最低第 ${lo} 层，最高第 ${hi} 层`, btTowerNo: '游戏现在不让开始对战塔。',
+      btRaid: (r) => `${r}团体战`, btRaidTries: (n) => `今天挑战 ${n} 次`, btRaidPity: (n, max) => `大师球进度 ${n}/${max}`, btRaidPityReady: '大师球已就绪', btRaidDone: '今天已抓到',
+      btRaidNoDay: '游戏还没载入今天的团体战：团体战要登录游戏账号，在游戏里打开一次团体战页面。', btRaidNoAllies: '游戏还没在你的存档里备好这场团体战的同伴，先在游戏里打开它一次。',
+      btRaidFriend: (s) => `好友 ${s}`, btRaidWith: (s) => `同伴：${s}`, btRaidWon: (w, n, turns) => `${n} 场赢 ${w} 场，平均 ${turns} 回合打倒首领`, btRaidBusy: '正在打这场团体战，离开后再应用',
+      btWbDay: (d, n) => `护盾第 ${d}/${n} 天`, btWbBoost: (x) => `×${x}`, btWbLeft: (n) => `今天剩 ${n} 次`, btWbCatch: '现在可以捕获，去游戏里挑战',
+      btWbNoLeft: '今天的攻击已经用完，明天再来。', btWbDmg: (n) => `伤害 ${n}`, btWbTip: (lo, hi, s) => `实际在 ${lo} 到 ${hi} 之间（游戏随机 ±10%）；这支队伍撑 ${s} 秒`,
+      btWbGame: '游戏自选', btWbNext: (k) => `第 ${k} 次`, btWbTotal: (k, total, game) => `今天 ${k} 次合计伤害 ${total}${game ? `（全按游戏自选是 ${game}）` : ''}`,
       help: {
         route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
         mons: '点击设为目标，再次点击取消；绿点表示未收录。自动模式选「目标」后，越过最后一个目标即重玩本章。',
@@ -297,14 +303,14 @@
         shNext: '野生战斗按顺序编号：编号决定是否异色、遇到哪只，以及投球能否捕获。战斗中途重开或换章，编号会退回。',
         shList: '亮星为异色；暗星需果子生效才是异色。右侧为该场选定的宝可梦。',
         shTargets: '异色临近时，排在前面的目标优先；下方还可为单场另选一只。',
-        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序；选定的宝可梦因时段、天气、进度等变化这一场抓不到时标为「失效」并写明原因，期间按异色目标安排，能抓时自动换回。「推荐」含异色目标、攻略推荐（奖牌数字为攻略名次）和你还没有异色的游戏「稀有」宝可梦（集图鉴用，不会自动选定）。名字后的「出现」是这一场异色以该形态出现的机会，形态每次重开重新抽；捕获由场次固定，列出的都抓得住。果子图标表示需要捕获果子，灰色表示届时不会自动使用。',
+        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序；选定的宝可梦因时段、天气、进度等变化这一场抓不到时标为「失效」并写明原因，期间按异色目标安排，能抓时自动换回。「推荐」含异色目标、攻略推荐（奖牌数字为攻略名次）和游戏「稀有」宝可梦（标「稀有」，还没有异色的排前面；异色各项能力值高 10%，已有异色的也列出；不会自动选定）。名字后的「出现」是这一场异色以该形态出现的机会，形态每次重开重新抽；捕获由场次固定，列出的都抓得住。果子图标表示需要捕获果子，灰色表示届时不会自动使用。',
         eggs: '根据存档推算孵化器、下一颗蛋与异色蛋。',
         slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
         pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
         ugPlan: '每条通道各找一队和二队，都用游戏自己的模拟（在沙盒里，不存档）来挑。先按「能力值总和 × 属性系数」选出在这条通道里最强的 12 只（属性系数按游戏的相克表：它的属性打通道的属性、通道的属性打它，各是几倍），各自单独打一遍；单独走得最深的 8 只再三只一组，按单独层数之和挑 20 组一起打。守卫前的胜负看每个编号的随机数，所以最深的 4 组再用后面两个编号各打一遍，三次平均最深的就是一队。二队从剩下的宝可梦里用同样的方法找，两队可以同时派出。每队再试你已解锁的出发层，选拿到最多的：传说晶洞优先，再比晶洞，最后比层数。层数是三次的平均，悬停可看每次的结果。栏位空着、下一条通道已知时，会给这些通道挑一队或二队，不重复用宝可梦，合计拿到最多，并在通道上标出哪个栏位派哪队。派出后编号和可派的宝可梦都会变，重新计算即可。',
         ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 250 层内各种晶洞在第几层。',
-        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。「胜率」是另外 60 场模拟里赢下的比例，50% 附近最多可能差约 13 个百分点；新队伍要在这 60 场里赢得更多才会给出；哪支队伍都赢不了时胜率是 0%，标「都打不过」，PC 里离赢最近的队伍（比如补满 6 只）仍会给出。「全部计算」把当前标签里的对战（传说和精英按地区）依次算完，「停止」会停下剩下的。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。对战塔：队伍由游戏自己安排（每种宝可梦取能力值总和最高的一只，派还能上场的前 6 只；倒下的这一局不再上场，等级比本层低 10 级以上的也不能上场），所以不找队伍，只算能爬到第几层：从第 1 层重新开始，以及有进行中的一局时，带着剩下的宝可梦从它的层数接着打，各模拟最多 30 局；模拟不刷新记录、不进排行榜、不发动态。悬停在结果上可以看到细节（赢了几场、首领掉落、最远层数、对战塔最低和最高的一局）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
+        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。「胜率」是另外 60 场模拟里赢下的比例，50% 附近最多可能差约 13 个百分点；新队伍要在这 60 场里赢得更多才会给出；哪支队伍都赢不了时胜率是 0%，标「都打不过」，PC 里离赢最近的队伍（比如补满 6 只）仍会给出。「全部计算」把当前标签里的对战（传说和精英按地区）依次算完，「停止」会停下剩下的。「团体战」标签和游戏的团体战页面一样，放阿尔宙斯、今日团体战、糖果工厂、宝可方块首领和对战塔。今日团体战：你的 2 只加 2 位同伴（每位带 2 只）。同伴就是游戏给出的那些：游戏已经载入的好友排在前面，然后是游戏的训练家。在存档副本上用游戏的战斗引擎打首领，从 PC 和这些同伴里找胜率最高的组合；胜率一样时选打倒首领回合更少的（每轮投一次球，越快投得越多），再选好友多的。模拟里首领的捕获率设为 0，不会抓到、记录或分享任何东西。「应用」写入你的 2 只和同伴的选择并存档。团体战要登录游戏账号；游戏还没载入今天的团体战，或还没在存档里备好同伴时，先在游戏里打开一次。阿尔宙斯：一次攻击的伤害由游戏只按队伍的攻击力算定（队伍越强撑得越久，但有上限），这里直接用游戏的算法，取随机 ±10% 的中间值。今天剩下的攻击一起安排，每只一天只能攻击一次：先按游戏自己的选法（攻击力最高、每种一只），再在几次攻击之间交换宝可梦，让当天的总伤害更高。「当前」是游戏会派出的队伍，今天还没选过时就是游戏自选；「应用」写入下一次攻击的队伍并记为今天已选，打开游戏的世界首领页面时不会被换掉。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。对战塔：队伍由游戏自己安排（每种宝可梦取能力值总和最高的一只，派还能上场的前 6 只；倒下的这一局不再上场，等级比本层低 10 级以上的也不能上场），所以不找队伍，只算能爬到第几层：从第 1 层重新开始，以及有进行中的一局时，带着剩下的宝可梦从它的层数接着打，各模拟最多 30 局；模拟不刷新记录、不进排行榜、不发动态。悬停在结果上可以看到细节（赢了几场、团体战平均几回合打倒首领、阿尔宙斯的伤害范围、首领掉落、最远层数、对战塔最低和最高的一局）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
       },
     },
     en: {
@@ -398,7 +404,7 @@
       shCanBe: (n) => `What battle ${n} can catch`, shCanBeNone: (n) => `Battle ${n} catches nothing anywhere still in reach`, shWhenBerry: (b) => ` (with a ${b})`,
       shOptWorth: (k) => `Worth it ${k}`, shOptAll: (k) => `All ${k}`, shOptNoWorth: (k) => `No target or guide pick at this battle; All has ${k}`,
       shOptRec: (k, to) => `Guide rank ${k}${to ? `, evolves into ${to}` : ''}`,
-      shOptRare: 'Rare', shOptRareTip: 'For the Pokédex: a Pokémon the game ranks Rare, whose shiny you do not have yet',
+      shOptRare: 'Rare', shOptRareTip: (lack) => (lack ? 'A Pokémon the game ranks Rare, whose shiny you do not have yet' : 'A Pokémon the game ranks Rare, whose shiny you have; a shiny has 10% higher stats'),
       shOptShare: (p) => `${p} chance`, shOptShareTip: (n) => `This battle here meets this evolution line, its stage drawn anew on each restart: the chance it shows as ${n}. The capture is fixed by the battle: met is caught (with a berry icon, after a capture berry)`,
       shMissDraw: (n, names) => `${names.join(', ')}: battle ${n} is another Pokémon wherever it appears`, shMissRate: (n, names) => `${names.join(', ')}: battle ${n} is no shiny in its region`,
       shMissRoam: (n, names) => `${names.join(', ')}: a roamer holds its chapters, so it cannot be steered there`, shMissNone: (n, names) => `${names.join(', ')}: no route gives it now`,
@@ -446,7 +452,7 @@
       ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
-      btTabs: { daily: 'Daily', tower: 'Tower', zone: 'Legends', elite: 'Elite', league: 'Leagues', gym: 'Gyms' },
+      btTabs: { raid: 'Raids', zone: 'Legends', elite: 'Elite', league: 'Leagues', gym: 'Gyms' },
       btCalc: 'Work it out', btRecalc: 'Again', btStop: 'Stop', btApply: 'Apply', btNow: 'Current', btBest: 'Best',
       btWorking: (n) => `Playing it out: ${n} fights`, btWon: (w, n) => `Won ${w} of ${n}`,
       btSame: 'Already best', btApplied: 'Applied', btRate: (p) => `Wins ${p}%`, btNoWin: 'No team wins', btNoWinBest: 'No team wins; the best comes closest', btAll: 'Work out all', btQueued: 'Queued',
@@ -456,7 +462,7 @@
       btHere: 'This chapter', btFurthest: 'Furthest chapter', btFighting: 'This fight is under way; apply once it is over', btStale: 'A Pokémon of this team can no longer fight here; work it out again.',
       btCutKind: 'one of each kind', btCutApart: (s) => `not with ${s}`, btCutLegend: 'Elite takes one legendary', btCutHere: 'cannot fight here',
       btCutNote: (s, why) => `${s} will not fight: ${why}`, btAtOpen: 'The zone is shut now; played as when it opens.', btShut: 'This zone does not open within a month, so it cannot be worked out.',
-      btDaily: 'Daily', btBloc: 'Pokéblock boss', btCandy: 'Candy Factory', btPlayed: 'Done today',
+      btRaids: 'Raids', btBloc: 'Pokéblock boss', btCandy: 'Candy Factory', btPlayed: 'Done today',
       btTastes: { atk: 'Spicy', def: 'Sour', spa: 'Dry', spd: 'Bitter', spe: 'Sweet', all: 'All flavors' },
       btCandySub: (type, best) => `Type of the day: ${type}${best ? ` · record: floor ${best}` : ''}`,
       btNoDay: 'The game has not loaded today’s yet: open it in the game once.', btRunning: 'A Candy Factory run is under way; work it out and apply once it ends.',
@@ -465,6 +471,12 @@
       btTower: 'Battle Tower', btTowerBest: (n) => `week's record: floor ${n}`, btTowerNone: 'No record this week', btTowerAt: (n) => `this run on floor ${n}`,
       btTowerCont: 'This run', btTowerFresh: 'Start over', btTowerFrom: (floor, n) => `from floor ${floor}, ${n} Pokémon able to fight`,
       btTowerRuns: (n, mean, lo, hi) => `${n} runs: floor ${mean} on average, ${lo} at worst, ${hi} at best`, btTowerNo: 'The game will not start the Battle Tower now.',
+      btRaid: (r) => `${r} raid`, btRaidTries: (n) => `${n} ${n === 1 ? 'try' : 'tries'} today`, btRaidPity: (n, max) => `Master Ball gauge ${n}/${max}`, btRaidPityReady: 'Master Ball ready', btRaidDone: 'Caught today',
+      btRaidNoDay: 'The game has not loaded today’s raids: they need you signed in to the game; open its Raids page once.', btRaidNoAllies: 'The game has not drawn this raid’s trainers in your save yet: open it in the game once.',
+      btRaidFriend: (s) => `friend ${s}`, btRaidWith: (s) => `Allies: ${s}`, btRaidWon: (w, n, turns) => `Won ${w} of ${n}, the boss down in ${turns} turns on average`, btRaidBusy: 'This raid is under way; apply once you leave it',
+      btWbDay: (d, n) => `shield day ${d}/${n}`, btWbBoost: (x) => `×${x}`, btWbLeft: (n) => `${n} left today`, btWbCatch: 'catchable now: take it on in the game',
+      btWbNoLeft: 'No attack left today; come back tomorrow.', btWbDmg: (n) => `${n} damage`, btWbTip: (lo, hi, s) => `${lo} to ${hi} as the game rolls it (±10%); this team holds ${s} s`,
+      btWbGame: 'Game’s pick', btWbNext: (k) => `Attack ${k}`, btWbTotal: (k, total, game) => `Today’s ${k} attacks: ${total} damage${game ? ` (the game’s own picks: ${game})` : ''}`,
       help: {
         route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
         mons: 'Click a Pokémon to target it, again to drop it; a green dot means not caught yet. With Auto on Targets, the chapter replays after the last one.',
@@ -476,14 +488,14 @@
         shNext: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
         shList: 'A bright star is a shiny; a dim one is shiny only while a berry is active. On the right, the Pokémon picked for that battle.',
         shTargets: 'When a shiny is near, earlier targets go first; below you can also pick one for a single battle.',
-        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. A pick this battle can no longer catch (time of day, weather, progress…) is marked not catchable now, with why; meanwhile steering goes for your targets, and the pick takes over again once it can be caught. Worth it lists shiny targets, guide picks (the medal number is the guide rank) and, for the Pokédex, Pokémon the game ranks Rare whose shiny you do not have (never picked for you). The chance after the name is how often the shiny shows as that form, drawn anew on each restart; the capture is fixed by the battle, so each one listed is caught. A berry icon means it needs a capture berry; greyed, it will not be eaten for you.',
+        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. A pick this battle can no longer catch (time of day, weather, progress…) is marked not catchable now, with why; meanwhile steering goes for your targets, and the pick takes over again once it can be caught. Worth it lists shiny targets, guide picks (the medal number is the guide rank) and Pokémon the game ranks Rare, marked Rare, those whose shiny you do not have first (a shiny has 10% higher stats, so those you have are listed too; never picked for you). The chance after the name is how often the shiny shows as that form, drawn anew on each restart; the capture is fixed by the battle, so each one listed is caught. A berry icon means it needs a capture berry; greyed, it will not be eaten for you.',
         eggs: 'The incubator, the next egg and the next shiny egg, worked out from your save.',
         slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
         pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
         ugPlan: "Each tunnel gets a first and a second team, picked with the game's own simulation (in its sandbox, nothing saved). The 12 Pokémon strongest there by the sum of their stats times a type factor (how their types hit the tunnel's and how the tunnel's hit them, by the game's type chart) each go alone; the 8 going deepest alone then go in threes, the 20 threes deepest alone together first. A number's dice decide close fights at a guard, so the 4 deepest threes go again on the next two numbers, and the deepest on average is the first team. The second team is found the same way among the Pokémon left, so both can leave together. Each team then starts from the floor you have opened that brings the most: legendary geodes, then geodes, then floors. The floor shown is the average of the three; hover for each. When bays are free with their next tunnel known, those tunnels get their first or second team, no Pokémon twice, the most brought in all, and the tunnel says which bay sends which. Expeditions leaving change the numbers and who can go: work it out again.",
         ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 250 floors.',
-        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Wins is the share of 60 more runs won, and can be up to about 13 points off near 50%; a new team is offered only when it wins more of them. When no team wins, it is 0%, marked No team wins, and the team in your PC that comes closest (a full one, say) is still offered. Work out all works out the fights of the tab picked (a region's, for Legends and Elite) one after another; Stop stops the rest. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. The Battle Tower: the game picks the team itself (of each kind the one with the highest stat total, the first six still standing; those down stay down for the run, and those more than 10 levels under the floor's level cannot go), so there is no team to find, only how far it goes: starting over from floor 1 and, with a run under way, going on from its floor with the Pokémon it has left, up to 30 runs each; nothing played sets a record, reaches the leaderboard or posts news. Hover a result for its details (runs won, the boss's Pokéblocks, the furthest floor, the Tower's lowest and highest run); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
+        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Wins is the share of 60 more runs won, and can be up to about 13 points off near 50%; a new team is offered only when it wins more of them. When no team wins, it is 0%, marked No team wins, and the team in your PC that comes closest (a full one, say) is still offered. Work out all works out the fights of the tab picked (a region's, for Legends and Elite) one after another; Stop stops the rest. The Raids tab holds what the game's Raids page does: Arceus, today's raids, the Candy Factory, the Pokéblock boss and the Battle Tower. Today's raid: your two and two allies with two Pokémon each, the allies being those the game offers, the friends it has loaded first, then its trainers. The boss is fought in the game's engine on a copy of your save, and the team found is the pair from your PC with the allies winning most, then taking the boss down in fewer turns (each loop throws one ball, so a faster team throws more), then with more friends. In the copy the boss's catch rate is 0, so nothing is caught, recorded or shared. Apply writes your two and the allies picked, and saves. Raids need you signed in to the game: when it has not loaded today's, or drawn the raid's trainers in your save, open it there once. Arceus: the game reckons an attack from the team's power alone (a stronger team holds longer, up to a cap), so it is worked out with the game's own reckoning, at the middle of its ±10% spread. Today's attacks left are planned together, a Pokémon attacking once a day: first as the game picks (highest power, one of each Pokémon), then swapping Pokémon between the attacks while the day's damage grows. Current is the team the game will send, its own pick when none was picked today; Apply writes the next attack's team and marks today's pick made, so the game keeps it when its World Boss page opens. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. The Battle Tower: the game picks the team itself (of each kind the one with the highest stat total, the first six still standing; those down stay down for the run, and those more than 10 levels under the floor's level cannot go), so there is no team to find, only how far it goes: starting over from floor 1 and, with a run under way, going on from its floor with the Pokémon it has left, up to 30 runs each; nothing played sets a record, reaches the leaderboard or posts news. Hover a result for its details (runs won, a raid's turns, Arceus's spread, the boss's Pokéblocks, the furthest floor, the Tower's lowest and highest run); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
       },
     },
   };
@@ -2395,8 +2407,8 @@
     return [...out.values()];
   }
   // What a battle can be, one row per evolution line: the stage to catch (in reach, the one ball holding, the larger
-  // share, then the lower stage), with the line's target number, its best guide recommendation, and for the Pokédex
-  // whether that stage is one the game ranks Rare or above whose shiny the save lacks (dex)
+  // share, then the lower stage), with the line's target number, its best guide recommendation, and whether that stage
+  // is one the game ranks Rare or above (rare)
   function shinyLines(opts) {
     const score = (x) => (x.reach ? 4 : 0) + (x.ok ? 2 : x.berry ? 1 : 0);
     const best = new Map(), target = new Map(), rec = new Map();
@@ -2406,18 +2418,19 @@
     }
     [...shinyPicks].forEach((id, i) => { const b = lineBase(id); if (!target.has(b)) target.set(b, i); });
     try { for (const r of shinyRecs()) { const b = lineBase(r.target); if (!rec.has(b)) rec.set(b, r); } } catch {}
-    return [...best.values()].map((x) => ({ ...x, target: target.has(x.base) ? target.get(x.base) : null, rec: rec.get(x.base) || null, dex: rareTier(x.id) && !shinyOwned(x.id) }));
+    return [...best.values()].map((x) => ({ ...x, target: target.has(x.base) ? target.get(x.base) : null, rec: rec.get(x.base) || null, rare: rareTier(x.id) }));
   }
   // The game's own rarity tiers: Rare, Legendary and Unique, those it gives an Ultra or Master Ball
   const rareTier = (id) => { try { return ['rare', 'legendary', 'unique'].includes(NS.Game.tierOf(id)?.key); } catch { return false; } };
   // The rows of what battle n can catch: those worth catching (the pick, the targets in order, the guide's
-  // recommendations by rank, then the Rare ones for the Pokédex) or, with all, every line after them; with both counts
+  // recommendations by rank, then the Rare ones, those whose shiny the save lacks first: a shiny's stats are 10% higher,
+  // so one the save holds is worth another) or, with all, every line after them; with both counts
   function shinyRows(n, mult = 1, all = false) {
     const opts = shinyOptions(n, mult), id = choiceFor(n), pick = id == null ? null : lineBase(id);
     const lines = shinyLines(opts.filter((o) => o.reach && (o.ok || o.berry)));
-    const worth = lines.filter((x) => x.target != null || x.rec || x.dex || x.base === pick);
+    const worth = lines.filter((x) => x.target != null || x.rec || x.rare || x.base === pick);
     const rows = (all ? lines : worth).sort((a, b) => (b.base === pick) - (a.base === pick)
-      || (a.target ?? 1e9) - (b.target ?? 1e9) || (a.rec?.rank ?? 1e9) - (b.rec?.rank ?? 1e9) || b.dex - a.dex
+      || (a.target ?? 1e9) - (b.target ?? 1e9) || (a.rec?.rank ?? 1e9) - (b.rec?.rank ?? 1e9) || b.rare - a.rare
       || shinyOwned(a.id) - shinyOwned(b.id) || b.ok - a.ok || b.p - a.p || a.id - b.id);
     return { rows, opts, worth: worth.length, all: lines.length, pick };
   }
@@ -3203,17 +3216,23 @@
   // A Battle Tower run also goes on until no Pokémon is left: as many as the time allows, at least BT_TOWER_MIN and at
   // most BT_TOWER_RUNS, for a fresh run and as many again for the run under way
   const BT_TOWER_MIN = 4, BT_TOWER_RUNS = 30;
+  // Of two raid teams winning as often, the one taking the boss down in this share of the other's turns or fewer counts
+  // as faster: each loop of a raid throws one ball, so the faster team throws more of them
+  const BT_RAID_FASTER = 0.97;
   const BT_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   let btRes = {}, btJob = null, btAll = null;
-  // The tab picked on the Battles page: a kind of fight (the daily modes as one) and, for legend zones and Elite
-  // legends, a region. One with no fight left falls back to the first with one.
-  const BT_VIEWS = ['daily', 'tower', 'zone', 'elite', 'league', 'gym'];
-  let btView = oneOf(store.get('btView', 'daily'), BT_VIEWS, 'daily'), btReg = String(store.get('btReg', '') || '');
+  // The tab picked on the Battles page: a kind of fight (the game's Raids page as one: Arceus, the raids, the daily
+  // modes and the Battle Tower) and, for legend zones and Elite legends, a region. One with no fight left falls back to
+  // the first with one; one kept from an earlier version (the daily modes' or the Tower's own) to the Raids one.
+  const BT_VIEWS = ['raid', 'zone', 'elite', 'league', 'gym'];
+  let btView = oneOf(store.get('btView', 'raid'), BT_VIEWS, 'raid'), btReg = String(store.get('btReg', '') || '');
   const btZone = (f) => f.kind === 'zone' || f.kind === 'elite';
+  // The fights the game's Raids page holds
+  const btHub = (f) => f.kind === 'wb' || f.kind === 'raid' || f.kind === 'bloc' || f.kind === 'candy' || f.kind === 'tower';
   const btYield = () => new Promise((resolve) => setTimeout(resolve, 0));
   // The fights: legend zones whose legend is still to catch, the next Elite tier of each caught legend and of each
-  // league, the gyms of the chapter played and of the furthest one reached, the daily modes and the Battle Tower. World
-  // Boss and raids are not here.
+  // league, the gyms of the chapter played and of the furthest one reached; then, as the game's Raids page lists them,
+  // Arceus, today's raids, the daily modes and the Battle Tower.
   function btFights() {
     const LZ = NS.LegendZones, adv = ADV(), list = [];
     if (!LZ?.ZONES || !adv) return list;
@@ -3237,15 +3256,18 @@
       const gym = NS.STORY.CHAPTERS[ch]?.steps?.find((s) => s.kind === 'gym'), reg = regionOfCh(ch);
       if (gym && reg && regionOpen(reg)) list.push({ kind: 'gym', key: `gym:${ch}`, ch, reg, gym, here: ch === (adv.chapter | 0) });
     }
-    // The Pokéblock boss and the Candy Factory once open, with today's boss or type as the game loaded it (none before
+    // Arceus while its shield can be hit or it can be caught, and today's raids
+    try { const w = btWorldBoss(); if (w) list.push(w); } catch {}
+    try { list.push(...btRaidDays()); } catch {}
+    // The Candy Factory and the Pokéblock boss once open, with today's type or boss as the game loaded it (none before
     // it has); whether it was played today and the record read from the save
-    try {
-      const BB = NS.BlocBoss;
-      if (BB?.unlocked()) { const day = BB.today(); list.push({ kind: 'bloc', key: `bloc:${day?.day || ''}`, team: BB.TEAM_KEY, day, played: !!day && NS.Game.S.bloc?.played === day.day }); }
-    } catch {}
     try {
       const CR = NS.CandyRun, S = NS.Game.S;
       if (CR?.unlocked()) { const day = CR.today(); list.push({ kind: 'candy', key: `candy:${day?.day || ''}`, team: CR.TEAM_KEY, day, from: 1, played: !!day && S.candy?.played === day.day, best: +S.candy?.best || 0 }); }
+    } catch {}
+    try {
+      const BB = NS.BlocBoss;
+      if (BB?.unlocked()) { const day = BB.today(); list.push({ kind: 'bloc', key: `bloc:${day?.day || ''}`, team: BB.TEAM_KEY, day, played: !!day && NS.Game.S.bloc?.played === day.day }); }
     } catch {}
     // The Battle Tower once open (Hoenn beaten), with this week's record and the run under way read from the save as it
     // stands: the Tower's own getters would set their record up in the save
@@ -3257,13 +3279,15 @@
     } catch {}
     return list;
   }
-  // Who may fight here: a daily mode's own rule, else the game's link rule for the zone or for the region
+  // Who may fight here: a daily mode's own rule; in a raid or against Arceus anyone, as their team pickers ask nothing
+  // (Arceus's those who attacked today rest, which its plan keeps to); else the game's link rule for the zone or for
+  // the region
   const btDaily = (f) => f.kind === 'bloc' || f.kind === 'candy';
-  const btCan = (f, m) => { try { return btDaily(f) ? !!(f.kind === 'bloc' ? NS.BlocBoss : NS.CandyRun).allowed(m) : NS.Game.can(m, btZone(f) ? 'zone' : 'region', btZone(f) ? f.id : f.reg) == null; } catch { return false; } };
-  const btSize = (f) => (f.kind === 'bloc' ? NS.CONFIG.BLOC_BOSS?.TEAM : f.kind === 'candy' ? NS.CONFIG.CANDY_RUN?.TEAM : 0) || NS.CONFIG.TEAM_SIZE || 6;
+  const btCan = (f, m) => { try { return f.kind === 'raid' || f.kind === 'wb' || (btDaily(f) ? !!(f.kind === 'bloc' ? NS.BlocBoss : NS.CandyRun).allowed(m) : NS.Game.can(m, btZone(f) ? 'zone' : 'region', btZone(f) ? f.id : f.reg) == null); } catch { return false; } };
+  const btSize = (f) => (f.kind === 'bloc' ? NS.CONFIG.BLOC_BOSS?.TEAM : f.kind === 'candy' ? NS.CONFIG.CANDY_RUN?.TEAM : f.kind === 'raid' ? NS.CONFIG.RAID?.MINE : 0) || NS.CONFIG.TEAM_SIZE || 6;
   // The game's team rules, asked of its own functions: one of each Pokémon (of each species in Elite and league
   // fights), no pair it keeps apart (Reshiram or Zekrom with Kyurem), and in Elite one legendary or mythical at most.
-  // The daily modes' pickers ask only who may go.
+  // The daily modes' pickers ask only who may go; a raid's keeps your two to its rules for a zone.
   function btFits(f, uids) {
     if (btDaily(f)) return true;
     const G = NS.Game, check = () => (f.kind === 'elite' ? G.eliteTeam(uids).length === uids.length
@@ -3276,18 +3300,19 @@
     return G.sandbox({ ...S, mons: [...S.mons, ...btAwayMons()] }, check);
   }
   // The team the game holds for a fight, as its team screen shows it: the fight's own team or else the main one, without
-  // the Pokémon the zone does not let in (the game drops those itself); for a daily mode its own team, as many as go
+  // the Pokémon the zone does not let in (the game drops those itself); for a daily mode or a raid its own team, as many
+  // as go
   function btHeld(f) {
     const G = NS.Game, S = G.S, has = (u) => !!G.getMon(u);
-    if (btDaily(f)) return (S.eventTeams?.[f.team] || []).filter((u) => has(u) && btCan(f, G.getMon(u))).slice(0, btSize(f));
+    if (btDaily(f) || f.kind === 'raid') return (S.eventTeams?.[f.team] || []).filter((u) => has(u) && btCan(f, G.getMon(u))).slice(0, btSize(f));
     const own = f.kind === 'gym' ? [] : (S.eventTeams?.[f.team] || []).filter((u) => has(u) && (!btZone(f) || btCan(f, G.getMon(u))));
     return own.length ? own : (S.team || []).filter(has);
   }
   // The team the game sends now, picked as it picks it: the team held, cut down by the fight's rules, then without the
-  // Pokémon the region does not let in
+  // Pokémon the region does not let in; a daily mode's or a raid's as held
   function btTeamNow(f) {
     const G = NS.Game, list = btHeld(f);
-    if (btDaily(f)) return list;
+    if (btDaily(f) || f.kind === 'raid') return list;
     return (f.kind === 'elite' ? G.eliteTeam(list) : f.kind === 'league' ? G.oneSpecies(list) : list).filter((u) => btCan(f, G.getMon(u)));
   }
   // The steps of the fight as the game lays them out when it starts it, from the first one played to the last
@@ -3329,10 +3354,11 @@
     return { from, to };
   }
   // The Pokémon met, for the game's matchup reckoning: the legend, or every trainer's and leader's Pokémon on the way;
-  // the Pokéblock boss; for the Candy Factory, some of the day's type, at 100 as past its first floors
+  // the Pokéblock boss or the raid's; for the Candy Factory, some of the day's type, at 100 as past its first floors
   function btFoes(f) {
     const C = NS.CONFIG, G = NS.Game;
     if (f.kind === 'bloc') return [{ id: f.day.boss, level: 100, boss: true }];
+    if (f.kind === 'raid') return [{ id: f.boss, level: C.RAID?.LEVEL || 100, boss: true }];
     if (f.kind === 'candy') return NS.CandyRun.poolOf(f.day.type).slice(0, 12).map((d) => ({ id: d.id, level: 100, boss: false }));
     if (btZone(f)) return [{ id: f.foe, level: f.kind === 'elite' ? C.MAX_LEVEL : NS.LegendZones.get(f.id).level, boss: true, ...(f.kind === 'elite' ? { rank: f.tier, elite: f.tier } : {}) }];
     const seen = new Map();
@@ -3614,27 +3640,251 @@
     const cur = now.length ? await play(now) : null;
     return { now: cur, best: cur && !better(best, cur) ? cur : best, pool: pool.length, at: Date.now() };
   }
-  // A fight under way keeps its team, as does a Candy Factory run
-  const btBusy = (f) => { const adv = ADV(); return btZone(f) ? adv?.zone?.id === f.id : f.kind === 'league' ? adv?.league?.reg === f.reg : f.kind === 'candy' ? !!NS.Game.S.candy?.run : false; };
-  // A daily mode waits for the game to load today's, and the Candy Factory for a run under way to end
-  const btOff = (f) => btDaily(f) && (!f.day || (f.kind === 'candy' && btBusy(f)));
-  // Puts the best team in as the game's own team pickers do: the fight's team in place (the main team for a gym), saved
+  // Today's raids as the game's Raids module lists them (one for each region, or the one drawn for you), each with its
+  // boss, today's tries and the Master Ball gauge, and the allies it offers: your friends' pairs first, as the game
+  // shows them, from what it has loaded of your friends, then its trainers'. Asked in the game's sandbox on a copy of
+  // the save, as the module's getters set their record up in the save and draw a region's trainers the first time; a
+  // region whose trainers the game has not drawn in your save yet waits for you to open it there, as trainers drawn on a
+  // copy would not be yours. Kept a few seconds, the list being drawn on each refresh.
+  let btRaidMemo = null;
+  function btRaidDays() {
+    const G = NS.Game, RD = NS.Raids, C = NS.CONFIG.RAID, S = G.S, R = S.raids;
+    if (!RD?.regions || !C || !(S.adv?.badges?.includes(C.UNLOCK) || R?.ignoreLock)) return [];
+    if (btRaidMemo?.S === S && Date.now() - btRaidMemo.at < 5000) return btRaidMemo.list;
+    let list = [];
+    try {
+      list = G.sandbox(JSON.parse(JSON.stringify(S)), () => {
+        const date = RD.dateKey(), ready = RD.ready();
+        return RD.regions().map((r) => {
+          const reg = r.key, boss = ready ? RD.bossOn(reg) ?? null : null, drawn = R?.botsV === 3 && (R.bots?.[reg]?.length || 0) >= C.BOTS;
+          return {
+            kind: 'raid', key: `raid:${reg}:${date}`, reg, date, boss, team: RD.teamKey(reg), ready: boss != null, drawn,
+            done: boss != null && RD.done(reg), tries: RD.tried(reg, date) || 0, pity: RD.pity(reg, date) || 0,
+            offers: boss != null && drawn ? RD.offers(reg).map((o) => ({ key: o.key, name: o.name, friend: !!o.friend, mons: o.mons.map((m) => ({ ...m })) })) : [],
+          };
+        });
+      }) || [];
+    } catch {}
+    btRaidMemo = { S, at: Date.now(), list };
+    return list;
+  }
+  // One raid run in the game's engine, on a copy of the save holding only your two, with the allies picked: the raid
+  // started as the game starts it (the picks made into allies, the team healed), and the boss fought until it falls or
+  // the team does. The boss's catch rate is put to 0 in the copy and the Master Ball gauge emptied, so the ball the game
+  // throws at its fall never holds: nothing is caught, recorded or shared. Won with the boss down, in the turns it took;
+  // lost with the team down, the share of the boss's health taken telling how close; null when the game would not start
+  // it. The game records each throw and has its Raids page redrawn, which in the sandbox draws the copy: once out, the
+  // page is redrawn from the save.
+  function btRaidTrial(f, state, seed) {
+    const G = NS.Game, A = NS.Adventure;
+    let r = null;
+    try {
+      G.sandbox(state, () => {
+        G.setDice(G.awayDice(`cc|${f.key}|${seed}`));
+        try {
+          const S = G.S, adv = A.ensure();
+          Object.assign(adv, { event: null, tower: null, league: null, zone: null, battle: null, pending: null });
+          if (S.raids?.pity) delete S.raids.pity[f.reg];
+          if (!A.startRaid(f.reg)) return;
+          const nodes = adv.nodes;
+          r = { win: false, prog: 0, turns: 0 };
+          for (let i = 0; i < 5000; i++) {
+            for (const n of adv.nodes || []) if (n?.raid) n.rate = 0;
+            if (adv.battle) adv.battle.rate = 0;
+            const b = adv.battle, ev = A.step() || [], has = (t) => ev.some((e) => e?.type === t);
+            if (has('victory')) { r = { win: true, prog: 1, turns: +b?.turn || 0 }; return; }
+            if (has('defeat') || has('raidOver') || has('raidDone') || adv.nodes !== nodes) {
+              const foes = b?.enemies || [], all = foes.reduce((s, e) => s + (+G.maxHp(e) || 0), 0), left = foes.reduce((s, e) => s + Math.max(0, +e.hp || 0), 0);
+              r = { win: false, prog: all ? Math.min(1, Math.max(0, 1 - left / all)) : 0, turns: 0 };
+              return;
+            }
+          }
+        } finally { G.setDice(null); }
+      });
+    } finally { try { NS.Raids.emit(); } catch {} }
+    return r;
+  }
+  // Today's raid: your two and two allies, each a friend's pair or a trainer's as the game offers them. Your two come
+  // from the box's strongest by the game's matchup reckoning against the boss, expeditions included, under its team
+  // rules; the allies from all it offers. The two in place with the allies picked, and the strongest by matchup with
+  // those allies and with the strongest allies, are played on the same runs; then each place, yours and the allies',
+  // takes each of the others in turn, kept when it does better: more runs won, then the boss down in fewer turns (each
+  // loop of a raid throws one ball, so a faster team throws more), then fewer out on an expedition, then more friends.
+  // Last, the team in place and the best are played on 60 runs not used to pick; the best is offered when it wins more
+  // of them, or as many in fewer turns.
+  async function btRaidSearch(f, job) {
+    const G = NS.Game, C = NS.CONFIG.RAID, base = JSON.parse(JSON.stringify(G.S));
+    const mons = new Map([...(base.mons || []), ...(base.under?.slots || []).flatMap((s) => (Array.isArray(s?.mons) ? s.mons : []))].filter(Boolean).map((m) => [m.uid, m]));
+    const offers = f.offers, mine = C.MINE, two = C.ALLIES, foes = btFoes(f), pool = await btPool(f, foes, job);
+    if (pool.length < mine || offers.length < two) return { none: true, at: Date.now() };
+    // The allies by their pair's matchup, friends first of two alike
+    const ov = new Map(offers.map((o) => [o.key, o.mons.reduce((s, m) => { try { return s + (+NS.Adventure.counterParts(m, foes[0]).value || 0); } catch { return s; } }, 0)]));
+    const ranked = [...offers].sort((a, b) => ov.get(b.key) - ov.get(a.key) || b.friend - a.friend).map((o) => o.key), friend = new Set(offers.filter((o) => o.friend).map((o) => o.key));
+    const held = btHeld(f).filter((u) => mons.has(u)), picked = [...new Set(base.raids?.pick?.[f.reg] || [])].filter((k) => k && ov.has(k));
+    const runs = new Map();
+    let slice = Date.now(), spent = 0, played = 0;
+    const play = async (t, from, n) => {
+      const key = `${t.mine.join()}|${t.allies.join()}`, rs = runs.get(key) || runs.set(key, []).get(key);
+      let state = null;
+      for (let i = from; i < from + n; i++) {
+        if (rs[i]) continue;
+        if (job.stop) throw new Error('stopped');
+        state ||= JSON.stringify({ ...base, mons: t.mine.map((u) => { const m = { ...mons.get(u) }; delete m.hp; delete m.status; return m; }), team: [...t.mine], road: null, muted: true,
+          eventTeams: { [f.team]: [...t.mine] }, raids: { ...base.raids, pick: { ...base.raids?.pick, [f.reg]: [...t.allies] } } });
+        const at = Date.now();
+        rs[i] = btRaidTrial(f, JSON.parse(state), i);
+        if (!rs[i]) throw new Error('the raid would not start');
+        spent += Date.now() - at; played++; job.runs++;
+        if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
+      }
+      return rs.slice(from, from + n);
+    };
+    const away = new Set(pool.filter((p) => p.out).map((p) => p.mon.uid)), outN = (t) => t.mine.filter((u) => away.has(u)).length, friends = (t) => t.allies.filter((k) => friend.has(k)).length;
+    const score = async (t, n) => {
+      const rs = await play(t, 0, n), won = rs.filter((r) => r.win);
+      return { ...t, s: rs.reduce((s, r) => s + (r.win ? 1 : r.prog / 2), 0) / n, turns: won.length ? won.reduce((s, r) => s + r.turns, 0) / won.length : Infinity };
+    };
+    const better = (x, y) => {
+      if (!y) return true;
+      if (Math.abs(x.s - y.s) > 1e-9) return x.s > y.s;
+      if (x.turns < y.turns * BT_RAID_FASTER) return true;
+      if (y.turns < x.turns * BT_RAID_FASTER) return false;
+      return outN(x) < outN(y) || (outN(x) === outN(y) && friends(x) > friends(y));
+    };
+    // Your two filled up with the strongest that fit the rules, the given ones first while they fit (with home, none out
+    // on an expedition); the allies with the strongest, the given ones first
+    const fill = (start, home = false) => {
+      const team = [];
+      for (const u of [...start, ...pool.filter((p) => !(home && p.out)).map((p) => p.mon.uid)]) if (team.length < mine && !team.includes(u) && btFits(f, [...team, u])) team.push(u);
+      return team;
+    };
+    const allies = (start) => [...new Set([...start, ...ranked])].slice(0, two);
+    const cur = held.length === mine && picked.length === two ? { mine: held, allies: picked } : null, starts = [];
+    for (const t of [cur, { mine: fill(held), allies: allies(picked) }, { mine: fill([]), allies: allies(picked) }, { mine: fill([]), allies: allies([]) }, { mine: fill([], true), allies: allies([]) }]) {
+      if (t && t.mine.length === mine && t.allies.length === two && !starts.some((s) => s.mine.join() === t.mine.join() && s.allies.join() === t.allies.join())) starts.push(t);
+    }
+    if (!starts.length) return { none: true, at: Date.now() };
+    const n = BT_SCREEN;
+    let best = null;
+    for (const t of starts) { const x = await score(t, n); if (better(x, best)) best = x; }
+    // As many of the strongest as the time allows, at least 4
+    const t0 = Date.now(), k = Math.max(4, Math.min(16, Math.floor(BT_MS / (2 * (mine + two) * n * Math.max(0.5, spent / Math.max(1, played))))));
+    const short = pool.slice(0, k).map((p) => p.mon.uid);
+    search: for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      const tries = [];
+      for (let i = 0; i < mine; i++) for (const u of short) tries.push({ i, u });
+      for (let j = 0; j < two; j++) for (const a of ranked) tries.push({ j, a });
+      for (const m of tries) {
+        if (m.u != null ? best.mine.includes(m.u) : best.allies.includes(m.a)) continue;
+        const t = m.u != null ? { mine: best.mine.map((x, i) => (i === m.i ? m.u : x)), allies: best.allies } : { mine: best.mine, allies: best.allies.map((x, j) => (j === m.j ? m.a : x)) };
+        if (m.u != null && !btFits(f, t.mine)) continue;
+        const x = await score(t, n);
+        if (better(x, best)) { best = x; moved = true; }
+        if (Date.now() - t0 > BT_MS) break search;
+      }
+      if (!moved) break;
+    }
+    // Played on runs not used to pick: the runs won, how close the others come, and the turns the boss held
+    const final = async (t) => {
+      const rs = await play(t, 1000, BT_FINAL), won = rs.filter((r) => r.win);
+      return { uids: t.mine, allies: t.allies, wins: won.length, n: BT_FINAL, prog: rs.reduce((s, r) => s + r.prog, 0) / BT_FINAL, turns: won.length ? won.reduce((s, r) => s + r.turns, 0) / won.length : 0 };
+    };
+    const now = cur ? await final(cur) : null;
+    let top = await final(best);
+    if (now && !(top.wins > now.wins || (top.wins && top.wins === now.wins && top.turns < now.turns * BT_RAID_FASTER) || (!top.wins && !now.wins && top.prog > now.prog))) top = now;
+    // The allies shown as offered when worked out
+    const who = new Map(offers.map((o) => [o.key, o]));
+    return { now, best: top, pool: pool.length, at: Date.now(), allies: Object.fromEntries([...new Set([...(now?.allies || []), ...top.allies])].map((x) => [x, who.get(x)])) };
+  }
+  // Arceus, the World Boss, as the game's World Boss module tells it (its state: the phase, the day of the shield and its
+  // boost), with today's attacks left and the Pokémon that attacked today read from the save as it stands, as the
+  // module's own getters set the day up in the save; shown while its shield can be hit, or Arceus caught
+  function btWorldBoss() {
+    const WB = NS.WorldBoss, C = NS.CONFIG.WORLDBOSS, S = NS.Game.S;
+    if (!WB?.state || !C || !WB.open()) return null;
+    const st = WB.state();
+    if (st.phase !== 'shield' && st.phase !== 'capture') return null;
+    const wb = S.wb || {}, today = st.phase === 'shield' && wb.ed === st.n && wb.day === st.day;
+    return { kind: 'wb', key: `wb:${st.n}:${st.phase === 'shield' ? st.day : 'capture'}`, team: 'wb', st, left: st.phase === 'shield' ? Math.max(0, C.PER_DAY - (today ? +wb.n || 0 : 0)) : 0, used: today ? Object.keys(wb.used || {}) : [] };
+  }
+  // Arceus's attacks: the game settles each from the team's power alone (WorldBoss.plan, which its attack plays: the
+  // longer a team holds the more it deals, and how long it holds grows with its power, up to a cap), so they are worked
+  // out exactly, at the middle of the game's ±10% spread. Today's attacks left are planned together, a Pokémon attacking
+  // once a day: first as the game picks each attack's team (the strongest by power not resting, one of each Pokémon,
+  // none it keeps apart), then Pokémon are swapped between the attacks while the day's damage grows, as past the cap a
+  // team's power adds less than it would to another; the strongest attack first. The team in place is the one the game
+  // sends: the attack's team as held, or the game's own pick, which it puts in when its page opens with none picked today
+  // or with one that attacked today in it.
+  async function btWbSearch(f) {
+    const G = NS.Game, WB = NS.WorldBoss, C = NS.CONFIG.WORLDBOSS, S = G.S, boost = f.st.boost || 1, used = new Set(f.used);
+    const box = (S.mons || []).filter((m) => m && !used.has(m.uid)), pw = new Map(box.map((m) => [m.uid, +WB.power(m) || 0]));
+    const sorted = [...box].sort((a, b) => pw.get(b.uid) - pw.get(a.uid));
+    const dmg = (t) => (t.length ? WB.plan(t, boost, 0.5).dmg : 0), sum = (ts) => ts.reduce((s, t) => s + dmg(t), 0);
+    const ok = (t) => t.every((m, i) => t.slice(0, i).every((x) => G.beingOf(x) !== G.beingOf(m) && !G.teamApart(m, x)));
+    const gamePick = (skip) => {
+      const beings = new Set(), team = [];
+      for (const m of sorted) {
+        if (team.length >= C.TEAM) break;
+        const b = G.beingOf(m);
+        if (skip.has(m.uid) || beings.has(b) || team.some((x) => G.teamApart(m, x))) continue;
+        beings.add(b); team.push(m);
+      }
+      return team;
+    };
+    const game = [], taken = new Set();
+    for (let k = 0; k < f.left; k++) { const t = gamePick(taken); if (!t.length) break; t.forEach((m) => taken.add(m.uid)); game.push(t); }
+    if (!game.length) return { none: true, at: Date.now() };
+    const plan = game.map((t) => [...t]);
+    for (let pass = 0; pass < 50; pass++) {
+      let moved = false;
+      for (let i = 0; i < plan.length; i++) for (let j = i + 1; j < plan.length; j++) for (let a = 0; a < plan[i].length; a++) for (let b = 0; b < plan[j].length; b++) {
+        const ti = plan[i].map((m, x) => (x === a ? plan[j][b] : m)), tj = plan[j].map((m, x) => (x === b ? plan[i][a] : m));
+        if (ok(ti) && ok(tj) && dmg(ti) + dmg(tj) > dmg(plan[i]) + dmg(plan[j])) { plan[i] = ti; plan[j] = tj; moved = true; }
+      }
+      if (!moved) break;
+    }
+    plan.sort((a, b) => dmg(b) - dmg(a));
+    const held = (S.eventTeams?.wb || []).map((u) => G.getMon(u)).filter(Boolean);
+    const keeps = S.wb?.pick === `${f.st.n}:${f.st.day}` && held.length > 0 && !held.some((m) => used.has(m.uid));
+    const row = (t) => ({ uids: t.map((m) => m.uid), dmg: dmg(t), lo: WB.plan(t, boost, 0).dmg, hi: WB.plan(t, boost, 1).dmg, s: Math.round(WB.duration(t)) });
+    return { now: { ...row(keeps ? held : game[0]), game: !keeps }, best: row(plan[0]), later: plan.slice(1).map(row), total: sum(plan), gameTotal: sum(game), at: Date.now() };
+  }
+  // A fight under way keeps its team, as does a Candy Factory run and a raid being played
+  const btBusy = (f) => {
+    const adv = ADV();
+    return btZone(f) ? adv?.zone?.id === f.id : f.kind === 'league' ? adv?.league?.reg === f.reg : f.kind === 'candy' ? !!NS.Game.S.candy?.run
+      : f.kind === 'raid' ? !!adv?.event?.raid && adv.event.reg === f.reg : false;
+  };
+  // A daily mode waits for the game to load today's, and the Candy Factory for a run under way to end; a raid for its
+  // boss and trainers, and none is left once its boss is caught; Arceus for an attack left today
+  const btOff = (f) => (f.kind === 'raid' ? !f.ready || !f.drawn || f.done : f.kind === 'wb' ? f.st.phase !== 'shield' || !f.left
+    : btDaily(f) && (!f.day || (f.kind === 'candy' && btBusy(f))));
+  // Puts the best team in as the game's own team pickers do: the fight's team in place (the main team for a gym), saved;
+  // for a raid its allies picked too, and for Arceus today's pick marked made, so the game keeps it rather than putting
+  // its own in when its page opens
   function btApply(key) {
     const G = NS.Game, f = btFights().find((x) => x.key === key), r = btRes[key];
     if (!f || !r?.best || btJob || btBusy(f)) return false;
     const uids = r.best.uids;
     if (uids.some((u) => !G.getMon(u) && btAwaySlot(u))) return false;
-    if (!uids.every((u) => { const m = G.getMon(u); return m && btCan(f, m); }) || !btFits(f, uids)) { r.stale = true; return false; }
+    if (!uids.every((u) => { const m = G.getMon(u); return m && btCan(f, m); }) || !btFits(f, uids)
+      || (f.kind === 'raid' && !r.best.allies.every((k) => f.offers.some((o) => o.key === k)))
+      || (f.kind === 'wb' && uids.some((u) => f.used.includes(u)))) { r.stale = true; return false; }
     const list = f.kind === 'gym' ? G.S.team : G.eventTeam(f.team);
     list.splice(0, list.length, ...uids);
+    if (f.kind === 'raid') (G.S.raids.pick ||= {})[f.reg] = [...r.best.allies];
+    if (f.kind === 'wb') (G.S.wb ||= {}).pick = `${f.st.n}:${f.st.day}`;
     G.save();
+    btRaidMemo = null;
     try { NS.App.refresh(); } catch {}
+    if (f.kind === 'raid') try { NS.Raids.emit(); } catch {}
     r.now = { ...r.best };
     r.applied = true;
     return true;
   }
   // The search for a fight's kind
-  const btSearchOf = (f) => (f.kind === 'tower' ? btTowerSearch : f.kind === 'bloc' ? btBlocSearch : btSearch);
+  const btSearchOf = (f) => ({ tower: btTowerSearch, bloc: btBlocSearch, raid: btRaidSearch, wb: btWbSearch })[f.kind] || btSearch;
   async function btCompute(key) {
     const f = btFights().find((x) => x.key === key);
     if (btJob || !f || btOff(f)) return null;
@@ -4384,6 +4634,7 @@
 #cc-panel .cc-btg .cc-ugsp{flex-wrap:wrap;min-width:0}
 #cc-panel .cc-btout{opacity:.45}
 #cc-panel .cc-btcut{opacity:.35;filter:grayscale(1)}
+#cc-panel .cc-btsep{margin-left:8px}
 #cc-panel .cc-bte{justify-self:end}
 #cc-panel .cc-seg button[data-busy]::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 #cc-panel .cc-seg+.cc-bt{margin-top:8px}
@@ -4692,7 +4943,7 @@
       const bta = e.target.closest('[data-bt-apply]');
       if (bta) { btApply(bta.dataset.btApply); render(true); return; }
       const btv = e.target.closest('[data-bt-view]');
-      if (btv) { btView = oneOf(btv.dataset.btView, BT_VIEWS, 'daily'); store.set('btView', btView); render(true); return; }
+      if (btv) { btView = oneOf(btv.dataset.btView, BT_VIEWS, 'raid'); store.set('btView', btView); render(true); return; }
       const btr = e.target.closest('[data-bt-reg]');
       if (btr) { btReg = btr.dataset.btReg; store.set('btReg', btReg); render(true); return; }
       const ugf = e.target.closest('[data-ug-from]');
@@ -5414,7 +5665,7 @@
         const full = o.stay != null ? when : `${placeName(o.ch)} · ${tr(o.step.name || '')} · ${when}`;
         const to = o.rec && lineDepth(o.rec.target) > lineDepth(o.id) ? rawName(o.rec.target) : '';
         const rank = o.rec ? `<span class="cc-rk" title="${esc(t.shOptRec(o.rec.rank, to))}">${ico('medal')}${o.rec.rank}</span>`
-          : o.dex ? `<span class="cc-rk cc-rare" title="${esc(t.shOptRareTip)}">${t.shOptRare}</span>` : '';
+          : o.rare ? `<span class="cc-rk cc-rare" title="${esc(t.shOptRareTip(!shinyOwned(o.id)))}">${t.shOptRare}</span>` : '';
         const berry = o.ok ? '' : `<img class="cc-bi${o.eat ? '' : ' cc-need'}" src="${esc(itemSrc(o.berry))}" width="16" height="16" alt="" title="${esc(o.eat ? t.shCatchEat(itemName(o.berry)) : t.shCatchBerry(itemName(o.berry)))}">`;
         const owned = shinyOwned(o.id) ? `<span class="cc-shown" title="${esc(t.shOwned)}">${spark(true)}</span>` : '';
         return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 32, 28, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim" title="${esc(t.shOptShareTip(rawName(o.id)))}">${t.shOptShare(pctText(o.p))}</span></b><small class="cc-wrap" title="${esc(full)}">${rank}${berry}${owned}${place}${o.places > 1 ? ` · ${nw(t.shMorePlaces(o.places - 1))}` : ''}</small></span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" type="button" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}" title="${label}">${ico(on ? 'x' : 'check')}<span>${label}</span></button></li>`;
@@ -5662,14 +5913,18 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     }
     return t.btCutHere;
   }
-  // A team's Pokémon; those the game leaves out of the fight (cut, each with why) faded, and why on hover
-  function btTeamHTML(uids, cut = null) {
+  // A team's Pokémon; those the game leaves out of the fight (cut, each with why) faded, and why on hover; then any more
+  // given (a raid's allies)
+  function btTeamHTML(uids, cut = null, more = '') {
     const t = T();
     return `<span class="cc-ugsp">${uids.map((u) => [u, btMon(u)]).filter(([, m]) => m).map(([u, m]) => {
       const out = !NS.Game.getMon(u), why = cut?.get(u), cls = why ? 'cc-btcut' : out ? 'cc-btout' : '';
       return `<span${cls ? ` class="${cls}"` : ''} title="${esc(`${rawName(m.id)} Lv.${+m.level || 1}${why ? ` · ${why}` : out ? ` · ${t.btAwayTag}` : ''}`)}">${spr(m.id, 30, 26, !!m.shiny)}</span>`;
-    }).join('')}</span>`;
+    }).join('')}${more}</span>`;
   }
+  // A raid's allies, after your two: each one's pair, set apart, with whose it is on hover
+  const btAllyName = (o) => (o.friend ? T().btRaidFriend(o.name) : o.name);
+  const btAlliesHTML = (keys, info) => keys.map((k) => info?.[k]).filter(Boolean).map((o) => o.mons.map((m, i) => `<span${i ? '' : ' class="cc-btsep"'} title="${esc(`${rawName(m.id)} Lv.${+m.level || 1} · ${btAllyName(o)}`)}">${spr(m.id, 30, 26, !!m.shiny)}</span>`).join('')).join('');
   // Of a team, those out on an expedition and when they are back: the last of their expeditions to end, or back already
   function btAwayNote(uids) {
     const t = T(), out = uids.filter((u) => !NS.Game.getMon(u) && btAwaySlot(u));
@@ -5683,9 +5938,9 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     }
     return ms < 0 ? t.btAwayBack(names) : t.btAwayIn(names, ugHM(ms));
   }
-  // A team's result: its chance to win; for the Pokéblock boss the step the boss is raised to, and for the Candy Factory
-  // the floor reached on average. Hovering tells the rest: the runs won, the boss's last bar and the Pokéblocks it
-  // brings, the furthest floor.
+  // A team's result: its chance to win; for the Pokéblock boss the step the boss is raised to, for the Candy Factory the
+  // floor reached on average, and for Arceus the damage. Hovering tells the rest: the runs won (and for a raid, the
+  // turns the boss held), the boss's last bar and the Pokéblocks it brings, the furthest floor, Arceus's spread.
   function btScoreHTML(f, x) {
     const t = T();
     if (f.kind === 'bloc') {
@@ -5694,13 +5949,14 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       return `<b class="cc-btp cc-okc" title="${esc([t.btBar(Math.round(100 * (1 - x.pct))), ...items].join(' · '))}">${esc(t.btStep(s.lv, s.r ? BT_ROMAN[s.r - 1] || s.r : 0))}</b>`;
     }
     if (f.kind === 'candy') return `<b class="cc-btp cc-okc" title="${esc(t.btFloors(Math.round(x.floor), x.top))}">${esc(t.btFloor(Math.round(x.floor)))}</b>`;
+    if (f.kind === 'wb') return `<b class="cc-btp cc-okc" title="${esc(t.btWbTip(num(x.lo), num(x.hi), x.s))}">${esc(t.btWbDmg(num(x.dmg)))}</b>`;
     const p = Math.round((100 * x.wins) / Math.max(1, x.n));
-    return `<b class="cc-btp ${p >= 90 ? 'cc-okc' : p >= 60 ? 'cc-ugy' : 'cc-btlo'}" title="${esc(t.btWon(x.wins, x.n))}">${esc(t.btRate(p))}</b>`;
+    return `<b class="cc-btp ${p >= 90 ? 'cc-okc' : p >= 60 ? 'cc-ugy' : 'cc-btlo'}" title="${esc(f.kind === 'raid' && x.wins ? t.btRaidWon(x.wins, x.n, Math.round(10 * x.turns) / 10) : t.btWon(x.wins, x.n))}">${esc(t.btRate(p))}</b>`;
   }
   function btRowHTML(f) {
     const t = T(), LZ = NS.LegendZones, ST = NS.STORY, r = btRes[f.key], job = btJob?.key === f.key ? btJob : null;
     const tier = () => t.btTier(BT_ROMAN[f.tier - 1] || f.tier);
-    let icon = null, name = '', sub = '', img = '';
+    let icon = null, name = '', sub = '', img = '', shiny = false;
     if (btZone(f)) {
       const when = () => { try { return esc(LZ.whenText(LZ.get(f.id)) || ''); } catch { return ''; } };
       icon = f.foe; name = nameOf(f.foe);
@@ -5719,6 +5975,16 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     } else if (f.kind === 'tower') {
       img = 'assets/trainers/anabel.png'; name = esc(t.btTower);
       sub = [f.best ? t.btTowerBest(f.best) : t.btTowerNone, f.floor ? t.btTowerAt(f.floor) : ''].filter(Boolean).join(' · ');
+    } else if (f.kind === 'raid') {
+      // The boss, shiny as the game shows it; today's tries and the Master Ball gauge, full as the game's ready
+      const C = NS.CONFIG.RAID, here = esc(t.btRaid(regionName(f.reg)));
+      icon = f.boss; shiny = true; name = f.boss != null ? nameOf(f.boss) : here;
+      sub = [f.boss != null ? here : '', f.done ? t.btRaidDone : f.tries ? t.btRaidTries(f.tries) : '', !f.done && f.pity ? (f.pity >= C.PITY - 1 ? t.btRaidPityReady : t.btRaidPity(f.pity, C.PITY)) : ''].filter(Boolean).join(' · ');
+    } else if (f.kind === 'wb') {
+      // Arceus: the day of its shield, the day's boost and today's attacks left; or that it can be caught
+      const st = f.st, C = NS.CONFIG.WORLDBOSS;
+      icon = 493; name = nameOf(493);
+      sub = (st.phase === 'shield' ? [t.btWbDay(st.day + 1, C.SHIELD_DAYS), st.boost > 1 ? t.btWbBoost(st.boost) : '', t.btWbLeft(f.left)] : [t.btWbCatch]).filter(Boolean).join(' · ');
     } else {
       icon = f.gym.team?.at(-1)?.[0]; name = esc(tr(f.gym.leader || f.gym.name)); sub = `${esc(chapterName(f.ch))} · ${f.here ? t.btHere : t.btFurthest}`;
     }
@@ -5730,6 +5996,9 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     let body = '';
     if (job) body = `<div class="cc-btc">${t.btWorking(job.runs)}</div><div class="cc-bar"><i style="width:${Math.min(95, Math.round((100 * (Date.now() - job.t0)) / (BT_MS + 5000)))}%"></i></div>`;
     else if (btDaily(f) && !f.day) body = `<div class="cc-btc">${t.btNoDay}</div>`;
+    else if (f.kind === 'raid' && !f.ready) body = `<div class="cc-btc">${t.btRaidNoDay}</div>`;
+    else if (f.kind === 'raid' && !f.drawn && !f.done) body = `<div class="cc-btc">${t.btRaidNoAllies}</div>`;
+    else if (f.kind === 'wb' && f.st.phase === 'shield' && !f.left) body = `<div class="cc-btc">${t.btWbNoLeft}</div>`;
     else if (f.kind === 'candy' && busy && !r) body = `<div class="cc-btc">${t.btRunning}</div>`;
     else if (r?.failed) body = `<div class="cc-btc">${t.btFail}</div>`;
     else if (f.kind === 'tower' && r) {
@@ -5738,6 +6007,17 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       const line = (label, x) => `<span class="cc-btk"><span class="cc-btl">${label}</span><b class="cc-btp cc-okc" title="${esc(t.btTowerRuns(x.n, Math.round(x.floor), x.lo, x.hi))}">${esc(t.btFloor(Math.round(x.floor)))}</b></span><span class="cc-btc">${esc(t.btTowerFrom(x.from, x.left))}</span><span class="cc-bte"></span>`;
       body = r.closed ? `<div class="cc-btc">${t.btTowerNo}</div>` : `<div class="cc-btg">${r.cont ? line(t.btTowerCont, r.cont) : ''}${line(t.btTowerFresh, r.fresh)}</div>`;
     }
+    else if (f.kind === 'wb' && r && !r.none && !r.failed) {
+      // The team the game sends next, then the best and Apply, or that it is the best; then the day's later attacks and
+      // the day's damage, with the game's own picks' when they deal less
+      const line = (label, x, end = '') => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x)}</span>${btTeamHTML(x.uids)}<span class="cc-bte">${end}</span>`;
+      const label = r.now.game ? t.btWbGame : t.btNow;
+      const head = r.best.uids.join() === r.now.uids.join() ? line(label, r.now, `<span class="cc-btc">${r.applied ? t.btApplied : t.btSame}</span>`)
+        : line(label, r.now) + line(t.btBest, r.best, `<button type="button" class="cc-radd" data-bt-apply="${esc(f.key)}"${btJob ? ' disabled' : ''}>${t.btApply}</button>`);
+      body = `<div class="cc-btg">${head}${r.later.map((x, i) => line(t.btWbNext(i + 2), x)).join('')}</div>`
+        + (r.later.length ? `<div class="cc-btc">${esc(t.btWbTotal(r.later.length + 1, num(r.total), r.total > r.gameTotal ? num(r.gameTotal) : ''))}</div>` : '')
+        + (r.stale ? `<div class="cc-btc cc-btlo">${t.btStale}</div>` : '');
+    }
     else if (r?.none) body = `<div class="cc-btc">${t.btNoMons}</div>`;
     else if (r?.shut) body = `<div class="cc-btc">${t.btShut}</div>`;
     else if (r) {
@@ -5745,25 +6025,30 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       // or that no team wins; with no team winning, the best offered is the one coming closest, said below. The team in
       // place shows as the game holds it, those its rules leave out faded, with who and why in a line below; a fight shut
       // now was played as when it opens.
-      const sent = r.now?.uids || [], lost = !btDaily(f) && !r.best.wins;
+      const sent = r.now?.uids || [], lost = !btDaily(f) && !r.best.wins, raid = f.kind === 'raid';
       const cut = new Map((r.now?.held || []).filter((u) => !sent.includes(u) && btMon(u)).map((u) => [u, btCutWhy(f, sent, u)]));
-      const line = (label, x, end = '') => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x)}</span>${x === r.now ? btTeamHTML(x.held || x.uids, cut) : btTeamHTML(x.uids)}<span class="cc-bte">${end}</span>`;
+      // A raid's team is your two and its allies' pairs
+      const team = (x) => (raid ? btTeamHTML(x.uids, null, btAlliesHTML(x.allies, r.allies)) : x === r.now ? btTeamHTML(x.held || x.uids, cut) : btTeamHTML(x.uids));
+      const line = (label, x, end = '') => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x)}</span>${team(x)}<span class="cc-bte">${end}</span>`;
+      const same = r.now && r.best.uids.join() === r.now.uids.join() && (!raid || r.best.allies.join() === r.now.allies.join());
+      const allies = raid ? `<div class="cc-btc">${esc(t.btRaidWith((same ? r.now : r.best).allies.map((k) => r.allies[k]).filter(Boolean).map(btAllyName).join(lang === 'zh' ? '、' : ', ')))}</div>` : '';
       const notes = [...new Set(cut.values())].map((why) => `<div class="cc-btc">${esc(t.btCutNote([...cut].filter(([, w]) => w === why).map(([u]) => rawName(btMon(u).id)).join(lang === 'zh' ? '、' : ', '), why))}</div>`).join('')
         + (r.when ? `<div class="cc-btc">${t.btAtOpen}</div>` : '') + (r.stale ? `<div class="cc-btc cc-btlo">${t.btStale}</div>` : '');
-      if (r.now && r.best.uids.join() === r.now.uids.join()) body = `<div class="cc-btg">${line(t.btNow, r.now, `<span class="cc-btc">${r.applied ? t.btApplied : lost ? t.btNoWin : t.btSame}</span>`)}</div>${notes}`;
+      if (same) body = `<div class="cc-btg">${line(t.btNow, r.now, `<span class="cc-btc">${r.applied ? t.btApplied : lost ? t.btNoWin : t.btSame}</span>`)}</div>${allies}${notes}`;
       else {
-        // Apply waits for the fight or run under way and for Pokémon out on an expedition, saying why on hover
-        const away = btAwayNote(r.best.uids), why = busy ? (f.kind === 'candy' ? t.btRunning : t.btFighting) : away;
+        // Apply waits for the fight, run or raid under way and for Pokémon out on an expedition, saying why on hover
+        const away = btAwayNote(r.best.uids), why = busy ? (f.kind === 'candy' ? t.btRunning : raid ? t.btRaidBusy : t.btFighting) : away;
         const apply = `<button type="button" class="cc-radd" data-bt-apply="${esc(f.key)}"${busy || away || btJob ? ' disabled' : ''}${why ? ` title="${esc(why)}"` : ''}>${t.btApply}</button>`;
-        body = `<div class="cc-btg">${r.now ? line(t.btNow, r.now) : ''}${line(t.btBest, r.best, apply)}</div>${lost ? `<div class="cc-btc">${t.btNoWinBest}</div>` : ''}${notes}`;
+        body = `<div class="cc-btg">${r.now ? line(t.btNow, r.now) : ''}${line(t.btBest, r.best, apply)}</div>${allies}${lost ? `<div class="cc-btc">${t.btNoWinBest}</div>` : ''}${notes}`;
       }
     }
-    return `<div class="cc-bt"><div class="cc-bth"><span class="cc-sp">${img ? `<img src="${esc(img)}" width="28" height="28" alt="">` : icon ? spr(icon, 32, 28) : ''}</span><span class="cc-btname"><b>${name}</b><small>${sub}</small></span>${btn}</div>${body}</div>`;
+    return `<div class="cc-bt"><div class="cc-bth"><span class="cc-sp">${img ? `<img src="${esc(img)}" width="28" height="28" alt="">` : icon != null ? spr(icon, 32, 28, shiny) : ''}</span><span class="cc-btname"><b>${name}</b><small>${sub}</small></span>${btn}</div>${body}</div>`;
   }
-  // The Battles page: tabs for the kinds of fight and, for legend zones and Elite legends, for the regions in the game's
-  // order, then the fights of the tab picked. A tab holding the fight being worked out carries a dot, as the others wait.
+  // The Battles page: tabs for the kinds of fight (the game's Raids page as one) and, for legend zones and Elite legends,
+  // for the regions in the game's order, then the fights of the tab picked. A tab holding the fight being worked out
+  // carries a dot, as the others wait.
   function battleHTML() {
-    const t = T(), fights = btFights(), kindOf = (f) => (btDaily(f) ? 'daily' : f.kind);
+    const t = T(), fights = btFights(), kindOf = (f) => (btHub(f) ? 'raid' : f.kind);
     const views = BT_VIEWS.filter((v) => fights.some((f) => kindOf(f) === v));
     if (!views.length) return `<div class="cc-sec cc-empty">${t.btNone}</div>`;
     const view = views.includes(btView) ? btView : views[0], job = btJob ? fights.find((f) => f.key === btJob.key) : null;
@@ -5778,7 +6063,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       list = list.filter((f) => f.reg === reg);
     }
     const tabs = views.length > 1 ? seg(' cc-views', 'data-bt-view', views.map((v) => [v, t.btTabs[v], job && kindOf(job) === v]), view) : '';
-    const title = { daily: t.btDaily, tower: t.btTower, zone: t.btLegends, elite: t.btElite, league: t.btLeague, gym: t.btGyms }[view];
+    const title = { raid: t.btRaids, zone: t.btLegends, elite: t.btElite, league: t.btLeague, gym: t.btGyms }[view];
     // Work out all: the fights of this tab that can be worked out, in the list's order; while it runs, the one at and Stop
     const keys = list.filter((f) => !btOff(f)).map((f) => f.key);
     const all = btAll ? `<span class="cc-meta">${Math.min(btAll.at + 1, btAll.keys.length)}/${btAll.keys.length}</span><button type="button" class="cc-radd" data-bt-stop>${t.btStop}</button>`
