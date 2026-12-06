@@ -4,7 +4,7 @@
 
 # PokeCatch Tools
 
-**Replays that hunt for you, the next wild shiny, every egg ahead, and the Game Corner's sequences.**
+**Replays that hunt for you, the next wild shiny, every egg ahead, the Game Corner's sequences, and what each Underground expedition brings.**
 
 A helper userscript for [Poke'Catch](https://pokecatch-online.app/). Formerly Catch Compass; Egg Stargazing is now the **Eggs** view of its Shiny tab.
 
@@ -57,6 +57,7 @@ Your manager keeps the script up to date. What changed in each version is on the
 | **Dex** | The whole Pokédex: filter, search, see how to get each species, and queue what is missing. |
 | **Shiny** | **Wild:** the next wild shiny, when it comes and which step it lands on. **Eggs:** the next daycare eggs, their parent and species, and which ones are shiny. |
 | **Casino** | Slot results for every bet, and what the pachinko's middle hole gives next. |
+| **Mining** | The Underground: what each of today's expeditions brings floor by floor, and which team to send on each, into which bay, from which floor. |
 
 **Chapter** and **Hunt** start with a card for the current run: chapter, time or weather, and step, with target steps and the replay point marked on the route, which wraps into rows of up to 15 steps on long chapters. Each step shows the game's own icon: the grass or the phenomenon, the Pokémon Center, the gym's badge, the game's icons for a gift, a berry tree, a static encounter and an item, and a dot for a trainer. On **Chapter**, **Drops** folds out below the Pokémon.
 
@@ -176,6 +177,18 @@ Each bet gets a card: its cost per spin; the spins to its next 777 and BAR on an
 
 **Pachinko.** Every ball ends in a slot, and the hole in the middle sometimes keeps one and gives an item: the nth ball it keeps always gives the item `fixedRoll('mys', n)` draws from the game's prize table, whichever ball it was. A stone is picked among the stones the shop sells, and an Exp. Candy steps down to the largest one the shop sells. Counting from now, the tab lists the valuable items (Rare Candy, Exp. Candy XL, Starf and Belue Berries) among the next 400 balls the hole keeps, and what the next 30 give. Which ball the hole keeps, and which slot each ball ends in, is the ball's physics (`Math.random`), so shots are not forecast. The game rolls a shot by its number only to settle balls that a page reload interrupted.
 
+## Underground
+
+The **Mining** tab opens with the Forest Badge, like the Underground. It never sends, recalls or collects an expedition.
+
+**Loot is fixed by the expedition's number.** Expeditions are numbered in the order they leave, and each floor's loot comes from `fixedRoll('under', '<number>:<floor>')`, whatever the team: the team only decides how deep it gets. The tunnel only picks which plate, and plates drop only while Arceus is out. **Rewards ahead** lists, for each expedition left today (or tomorrow's first), the floors of its legendary geodes within 250 floors and its worth down to floors 50, 100, 150, 200 and 250, from the start floor you pick.
+
+**Today** shows the expeditions left, the next number, each bay with its tunnel, progress and next tunnel, and when the count refills (midnight in Paris). A bay's next tunnel is drawn by chance when its expedition leaves, so one tunnel per bay is known ahead.
+
+**Plan.** **Work it out** plays your teams through today's expeditions with the game's own simulation, in the game's sandbox, which saves nothing. The Pokémon that can go (party and buddy included and marked, since sending takes them out; not those on a Candy Factory run or sent today) are ranked by the sum of their stats now, three to a team. Each team is played through every tunnel from every start floor it can use, then each expedition gets a team so that together they bring the most: an expedition with a legendary geode within a team's reach gets that team, and one without gets a weaker one. Expeditions whose tunnel is known are played again on their own number in all six orders of the team; those steps show the exact floor, what stops the team, how long it takes, and the order to pick them in. The rest show a range of floors over the six tunnels; once a tunnel is drawn, work it out again. A step whose bay is still out says when it is back. Worth follows the game's prices: items at their sell value or shop price, shards at the event shop's Rare Candy rate, geodes at the shard price of the gem they open into (a legendary geode is about 2M), fossils as a fossil item. The floor 100 and 200 milestones count once, on the first expedition reaching them. Sending as planned keeps the remaining steps; anything else asks you to work it out again. It takes from a few seconds to a minute or two, longer for teams that go deeper; **Stop** keeps the last plan.
+
+**Out now** lists each expedition out with its team, floor, return time and the loot still to come.
+
 ## Automation
 
 Automation is off until you pick a mode in the bar at the bottom of the panel. One mode runs at a time; while one runs, or steering is on, the panel button shows a green dot and the header names the mode.
@@ -225,7 +238,7 @@ If the flag cannot be saved, the script stays stopped in that page and says so i
 
 **Build check.** The script starts at `document-start` and waits up to 3 minutes for the game's main script. It runs only on the verified game v0.5.22: `window.BUILD === 'ad27572ea1'`, with a main script from the game's own `/bundle/app.<10 hex digits>.js`. The game rebuilds that file under a new name on every deploy, even one that only changes settings in `boot.js`; every one seen under this build differed only in its re-obfuscated domain-lock code. Anything else, such as another build, a main script from elsewhere, a missing build, a late start or a timeout, leaves it off with a console warning in English and Chinese and nothing in the game. Until the check passes it creates no globals and touches no storage. There is no network version check and no override. The check compares the build and where the main script comes from, not its contents, so a game change released under the same build would go unnoticed.
 
-**Game access.** Once the check passes, the script catches the moment the game freezes its module table with `Object.freeze` and keeps a read-only reference through a stable proxy. It uses the game's own encounter tables, phenomena, clock, weather and forecast. The Shiny and Casino tabs read the game's seeded roll (`fixedRoll`), its shiny rate and its shop lookups; they call nothing that draws a random number, spins, launches or spends. Drops read the save's own counters and the team's levels, converted with the game's EXP table. Automatic moves call the game's own chapter switch, restart and zone fight; the berry switch clicks the berry in the game's Consumables box, whose own handler eats it. The button and panel mount inside the game's `#app` container.
+**Game access.** Once the check passes, the script catches the moment the game freezes its module table with `Object.freeze` and keeps a read-only reference through a stable proxy. It uses the game's own encounter tables, phenomena, clock, weather and forecast. The Shiny and Casino tabs read the game's seeded roll (`fixedRoll`), its shiny rate and its shop lookups; they call nothing that draws a random number, spins, launches or spends. The Mining tab reads the expedition rolls the same way; only when you press **Work it out** does it run the game's own `Underground.simulate`, which plays in the game's sandbox and saves nothing. It never sends, recalls or collects. Drops read the save's own counters and the team's levels, converted with the game's EXP table. Automatic moves call the game's own chapter switch, restart and zone fight; the berry switch clicks the berry in the game's Consumables box, whose own handler eats it. The button and panel mount inside the game's `#app` container.
 
 ## Privacy
 
