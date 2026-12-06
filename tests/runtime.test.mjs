@@ -1980,6 +1980,31 @@ test('names: a form goes by its own name as the game writes it, not by its speci
   const name = (id) => vm.runInContext(`rawName(${id})`, ctx);
   assert.deepEqual([646, 64601, 64101, 64801, 49302, 20102, 90025].map(name), ['酋雷姆', '暗黑酋雷姆', '龙卷云 (灵兽形态)', '美洛耶塔 (舞步形态)', '阿尔宙斯 (水)', '未知图腾 C', '皮卡丘']);
 });
+test('names: in a language the game has not loaded, form labels come from its pack, fetched once and kept', async () => {
+  const names = source.slice(source.indexOf('  // ---------- Pokémon names,'), source.indexOf('  // ---------- Static sprites'));
+  // A pack with names enough to be kept (a cache of 100 or fewer is taken for a broken one)
+  const mons = { ...Object.fromEntries(Array.from({ length: 120 }, (_, i) => [i + 1, `Mon ${i + 1}`])), 641: 'Tornadus', 646: 'Kyurem' };
+  const pack = `window.I18N_DATA["en"]={pokemon:{${Object.entries(mons).map(([id, n]) => `${id}:["${n}"]`).join(',')}}};(window.I18N=window.I18N||{})["en"]={"Forme Totémique":"Therian Forme","Kyurem Noir":"Black Kyurem"};`;
+  const kept = new Map(), fetched = [];
+  const page = () => {
+    const ctx = vm.createContext({
+      URL, lang: 'en', T: () => ({ typeNames: {} }), window: { LANG_FILES: { en: ['https://pokecatch-online.app/bundle/lang-en.1.js'] } },
+      location: { href: 'https://pokecatch-online.app/', origin: 'https://pokecatch-online.app' },
+      localStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) },
+      fetch: async (url) => { fetched.push(url); return { text: async () => pack }; },
+      // The game plays in Chinese: its own labels are not this language's
+      NS: { FORMS: { LIST: [{ id: 64601, base: 646, form: 'Kyurem Noir', full: true }, { id: 64101, base: 641, form: 'Forme Totémique' }], label: () => '灵兽形态' } },
+    });
+    vm.runInContext(names, ctx);
+    return ctx;
+  };
+  for (const n of [1, 1]) {
+    const ctx = page();
+    await vm.runInContext('loadNames("en")', ctx);
+    assert.deepEqual([64101, 64601].map((id) => vm.runInContext(`rawName(${id})`, ctx)), ['Tornadus (Therian Forme)', 'Black Kyurem']);
+    assert.equal(fetched.length, n);
+  }
+});
 
 // ---------- Game Corner ----------
 // Reel stops (by reel) for each outcome; worked out by hand from the reel strips: lose pays on none of the five lines,
@@ -2428,13 +2453,17 @@ test('mining record: each expedition counts once; a team keeps its deepest run w
 // Battles on a fake game: its team rules as the game has them (one of each Pokémon, Reshiram and Zekrom kept apart from
 // Kyurem, one legendary in Elite), and an engine where a run is won when the team's power reaches what that run's seed
 // asks. As in the game, the legend's step is left either way: with the victory, or with the legend fleeing once the
-// team is down.
-function battleGame({ mons, need, zoneTeam = null, elite = false }) {
+// team is down; and a zone shut on the game's clock (shut(time)) sends the team out at the first step.
+function battleGame({ mons, need, zoneTeam = null, elite = false, shut = () => false }) {
   const zone = { id: 145, region: 'unova', level: 100, zone: 'Zone', dex: [1, 649] };
+  let clock = null;
+  const now = () => clock ?? Date.now();
   const g = game({ more: () => ({ LegendZones: {
     ZONES: [zone], ROAM_ZONES: [], get: () => zone, state: () => (elite ? 'done' : 'open'), foe: (z) => z.id, eliteFoe: (z) => z.id,
     eliteBest: () => 0, eliteShown: () => elite, eliteOpen: () => true, whenText: () => '', leagueOpen: () => false, leagueBest: () => 0,
+    shut: () => shut(now()),
   } }) });
+  g.clock = () => clock;
   const G = g.ns.Game, being = (m) => m && `mon:${m.id}`, species = (m) => m && `sp:${m.id}`;
   const apart = (a, b) => !!a && !!b && [[643, [646]], [644, [646]]].some(([x, ys]) => (a.id === x && ys.includes(b.id)) || (b.id === x && ys.includes(a.id)));
   const getMon = (u) => G.S.mons.find((m) => m.uid === u), isLegend = (id) => [150, 249, 250, 643, 644, 646].includes(id);
@@ -2445,7 +2474,7 @@ function battleGame({ mons, need, zoneTeam = null, elite = false }) {
   let dice = null;
   Object.assign(G, {
     sandbox: (state, fn) => { const real = G.S; G.S = state; try { return fn(); } finally { G.S = real; } },
-    awayDice: (seed) => ({ seed: +String(seed).split('|').pop() }), setDice: (d) => { dice = d; },
+    awayDice: (seed) => ({ seed: +String(seed).split('|').pop() }), setDice: (d) => { dice = d; }, now, setClock: (t) => { clock = t; },
     enterRegion: () => false, healTeam: () => {}, activeTeam: () => G.S.team, maxHp: () => 100, can: () => null,
     getMon, allMons: () => [...G.S.mons], underMons: () => (G.S.under?.slots || []).flatMap((s) => s.mons || []), isLegend, speciesOf: species, beingOf: being, oneSpecies,
     eliteTeam: (list) => { let n = 0; return oneSpecies(list).filter((u) => !isLegend(getMon(u)?.id) || n++ < 1); },
@@ -2457,6 +2486,7 @@ function battleGame({ mons, need, zoneTeam = null, elite = false }) {
     counterTeam: (entries, size) => [...entries].sort((a, b) => b.value - a.value).slice(0, size).map((e) => e.uid),
     step: () => {
       const S = G.S, power = S.team.reduce((sum, u) => sum + (getMon(u)?.power || 0), 0);
+      if (shut(now())) { S.adv.nodes = []; return [{ type: 'zoneShut' }]; }
       S.adv.node++;
       return power < need(dice.seed) ? [{ type: 'allyKo' }, { type: 'fled' }] : [{ type: 'victory' }];
     },
@@ -2488,6 +2518,12 @@ test('battles: the best team keeps to the game\'s team rules: Reshiram or Zekrom
   // In Elite one legendary: Mewtwo with five others, not Lugia and Ho-Oh as well
   const elite = await battleOf(battleGame({ elite: true, need: () => 140, mons: [{ uid: 'mewtwo', id: 150, power: 100 }, { uid: 'lugia', id: 249, power: 95 }, { uid: 'hooh', id: 250, power: 90 }, ...fillers()] }));
   assert.deepEqual(Array.from(elite.best.uids), ['mewtwo', 'f1', 'f2', 'f3', 'f4', 'f5']);
+  // The zone's team as the game holds it, three legendaries in it: the game sends Mewtwo and the others only, which the
+  // chance is worked out for, and the team in place keeps the whole team to show who stays out
+  const held = ['mewtwo', 'lugia', 'f1', 'hooh', 'f2', 'f3'];
+  const cut = await battleOf(battleGame({ elite: true, need: () => 140, zoneTeam: held, mons: [{ uid: 'mewtwo', id: 150, power: 100 }, { uid: 'lugia', id: 249, power: 95 }, { uid: 'hooh', id: 250, power: 90 }, ...fillers()] }));
+  assert.deepEqual(Array.from(cut.now.uids), ['mewtwo', 'f1', 'f2', 'f3']);
+  assert.deepEqual(Array.from(cut.now.held), held);
 });
 test('battles: the chances count the runs won past the fight\'s last step, the current team being the zone\'s own; Apply puts the best team in the zone\'s team and saves', async () => {
   // The zone's team (150 power) loses every run whose seed is a multiple of 4, which asks 200; the box's six strongest
@@ -2527,6 +2563,18 @@ test('battles: of two teams doing as well, the one without Pokémon out on an ex
   const res = await battleOf(g);
   assert.deepEqual(Array.from(res.best.uids), ['kyurem2', 'f1', 'f2', 'f3', 'f4', 'f5']);
   assert.equal(g.run('btApply("zone:145")'), true);
+});
+test('battles: a zone shut now by its time window is played as when it next opens, the game\'s clock put back after; one that does not open says so', async () => {
+  // The zone opens in five hours; until then the game sends the team out at the first step, which no team gets past
+  const opens = Date.now() + 5 * 3600e3;
+  const g = battleGame({ need: () => 140, shut: (t) => t < opens, mons: [{ uid: 'kyurem', id: 646, power: 100 }, ...fillers()] });
+  const res = await battleOf(g);
+  assert.equal(res.best.wins, 60);
+  assert.ok(res.when >= opens && res.when < opens + 3600e3, 'played in the first hour it is open');
+  assert.equal(g.clock(), null);
+  // Shut for good (a phase the game holds): nothing is played, and the result says so
+  const never = await battleOf(battleGame({ need: () => 140, shut: () => true, mons: fillers() }));
+  assert.equal(never.shut, true);
 });
 
 // The daily modes on a fake game. The Pokéblock boss's attack comes from a stand-in for the game's plan, worked out from
