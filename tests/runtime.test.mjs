@@ -1848,6 +1848,55 @@ test('shiny pick: a stage the game ranks Rare is worth catching after the guide 
   g.ns.Game.tierOf = () => ({ key: 'rare' });
   assert.deepEqual(rows().map((r) => r[0]), [333, 1]);
 });
+// The game's clock as the look ahead moves it: the real clock stays at t0, setClock moves what Game.now(), the time of day
+// and the weather read. Counted in hours from the next whole hour: night from hour 2 to 10 (the cave gives 41 then, 1
+// otherwise) and rain in the forest for hours 0 and 1 (60 then, 333 otherwise); day before and after.
+function laterGame(stored = {}) {
+  const g = shinyGame({ stored });
+  const H = 3600e3, t0 = Date.now(), base = (Math.floor(t0 / H) + 1) * H;
+  let real = t0, clock = null;
+  const hour = (t) => Math.floor((t - base) / H), night = (t) => hour(t) >= 2 && hour(t) < 10;
+  Object.assign(g.ns.Game, { time: () => real, now: () => clock ?? real, setClock: (t) => { clock = t; } });
+  Object.assign(g.ns.Game.DEX, { 41: { captureRate: 255, types: ['poison'] }, 60: { captureRate: 255, types: ['water'] } });
+  Object.assign(g.ns.DAYTIME, {
+    PHASES: [{ key: 'morning' }, { key: 'day' }, { key: 'night' }],
+    indexAt: (d) => (night(d.getTime()) ? 2 : 1),
+    phase: () => ({ key: night(g.ns.Game.now()) ? 'night' : 'day' }),
+  });
+  g.ns.WEATHER.current = (node) => (node?.bg === 'forest' && hour(g.ns.Game.now()) >= 0 && hour(g.ns.Game.now()) < 2 ? 'rain' : 'sun');
+  g.run(`previewWild = (node) => {
+    const h = Math.floor((ns.Game.now() - ${base}) / 3600000), forest = node.bg === 'forest';
+    return { kind: 'guess', level: 5, entries: [{ id: forest ? (h >= 0 && h < 2 ? 60 : 333) : h >= 2 && h < 10 ? 41 : node.species?.[0] ?? 1, p: 1 }] };
+  }`);
+  return { ...g, base, H, clock: () => clock, setReal: (t) => { real = t; } };
+}
+test('shiny pick: the options add what the shiny can be at another time of day or weather in the next 24 hours, with the conditions and when', () => {
+  const g = laterGame();
+  const later = JSON.parse(g.run(`JSON.stringify(shinyLater(101).map((o) => [o.id, o.stay != null ? 'run' : o.ch, o.keys, (o.at - ${g.base}) / ${g.H}, o.until == null ? null : (o.until - ${g.base}) / ${g.H}, o.places]).sort((a, b) => a[0] - b[0]))`));
+  // 41 at night in the cave, a fresh run or this run's step 2 (chapter 1 holds a roamer); 60 while the forest rains, by
+  // day only; the hours like now add nothing
+  assert.deepEqual(later, [[41, 0, ['night'], 2, 10, 2], [60, 2, ['rain'], 0, 2, 1]]);
+  assert.equal(g.clock(), null);
+  // After the lines caught now, those caught later, earliest first; without later, as before
+  const rows = (later) => JSON.parse(g.run(`JSON.stringify(shinyRows(101, 1, true, ${later}).rows.map((r) => [r.id, r.keys || null]))`));
+  assert.deepEqual(rows(true), [[333, null], [1, null], [60, ['rain']], [41, ['night']]]);
+  assert.deepEqual(rows(false), [[333, null], [1, null]]);
+});
+test('shiny pick: one the shiny can be only later is never picked for you; picked, the targets steer until its time comes, then it takes over', () => {
+  const auto = laterGame({ 'cc-shinyPicks': '[]', 'cc-shinyAutoPick': 'true' });
+  auto.run('shinyRecs = () => [{ target: 41, id: 41, rank: 1 }, { target: 1, id: 1, rank: 4 }]');
+  auto.run('tick()');
+  assert.deepEqual(JSON.parse(auto.values.get('cc-shinyChoice')), [{ n: 101, id: 1, who: '1:7', auto: true }]);
+  const g = laterGame();
+  g.run('chooseShiny(41, 101)');
+  g.run('tick()');
+  assert.match(g.frames.at(-1), /重开到.*333/);
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 41, who: '1:7' }]);
+  // Night: this run's step 2 is 41
+  g.setReal(g.base + 3 * g.H);
+  g.run('cancelQueued(); tick()');
+  assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：41/);
+});
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 test('background: a loop backup is restored only for the same trainer and untouched hunt loops', async () => {
