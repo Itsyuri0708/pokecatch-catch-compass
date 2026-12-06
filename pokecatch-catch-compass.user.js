@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.2.0
+// @version      5.2.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, and what each Underground expedition brings with a plan for today's teams.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.2.0';
+  window.__pcTools = '5.2.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -1898,15 +1898,22 @@
     return regs.length ? regs : null;
   }
   // The next shiny number at the rate now, the list of shinies ahead (both for the region you are in, which the berries
-  // plan for), and the next shinies shiny only in another opened region (away)
+  // plan for), and over the same battles the shinies only another opened region gives (away): at its rate now, or only
+  // with the strongest shiny berry (plain false), a complete Pokédex doubling a region's own rate
   function shinyForecast() {
     const adv = ADV(), reg = curRegion(), w = wildNext(), base = shinyBase(reg), mult = berryMult('shiny', reg), b = adv.battle;
     const live = !special(adv) && b?.kind === 'wild' && Number.isInteger(b.wk) && b.enemies?.[0]?.shiny ? { n: b.wk, id: b.enemies[0].id } : null;
-    const top = topBerry('shiny'), any = Math.max(0, ...openRegions().map(shinyRate));
+    const top = topBerry('shiny'), tm = top ? +top[1].mult || 1 : 1, regs = openRegions();
+    const any = Math.max(0, ...regs.map(shinyRate)), wide = Math.min(1, base * Math.max(mult, tm));
+    const anyWide = Math.max(any, ...regs.map((r) => Math.min(1, shinyBase(r) * Math.max(berryMult('shiny', r), berryFits(r) ? tm : 1))));
+    const away = (h) => {
+      const now = shinyElsewhere(h.n), berry = !now && !shinyAt(h.n, reg, tm) && shinyElsewhere(h.n, tm);
+      return now ? { n: h.n, plain: true, away: now } : berry ? { n: h.n, plain: false, away: berry } : null;
+    };
     return {
       w, base, live, top, now: nextShiny(w, Math.min(1, base * mult)), active: mult > 1 ? berryKey('shiny') : null, left: berryLeft('shiny', reg),
-      ahead: shinyAhead(w, base, Math.min(1, base * Math.max(mult, top ? +top[1].mult || 1 : 1))),
-      away: any > shinyRate(reg) ? shinyAhead(w, any, any).filter((h) => !shinyAt(h.n, reg)).map((h) => ({ n: h.n, plain: true, away: shinyElsewhere(h.n) || [] })) : [],
+      ahead: shinyAhead(w, base, wide),
+      away: any > shinyRate(reg) || anyWide > wide ? shinyAhead(w, base, anyWide).map(away).filter(Boolean) : [],
     };
   }
   // When to eat the strongest shiny berry for battle h, which only a berry makes shiny. The active berry covers it when it
@@ -1918,19 +1925,22 @@
   function berryWhen(h, f, pace) {
     const k = h.n - f.w, full = Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9);
     const span = pace ? Math.min(full, Math.max(BERRY_NEAR, Math.ceil(pace * BERRY_LEAD / 60))) : BERRY_BLIND;
-    const covered = shinyAt(h.n, curRegion()) && (!pace || f.left >= k / pace * HOUR);
+    const covered = [curRegion(), ...(h.away || [])].some((reg) => shinyAt(h.n, reg)) && (!pace || f.left >= k / pace * HOUR);
     return { n: h.n, covered, now: !covered && k <= span, at: h.n - span };
   }
   // A battle only a shiny berry makes shiny gets a berry eaten for it with the berry switch on, or when you picked for it
   // with steering on
   const berryFor = (n) => berryAuto || (shinyAuto && choiceFor(n) != null);
+  // The battles a berry gets eaten for, the first first: those only a berry makes shiny here, and while steering is on
+  // (it goes there) those only a berry makes shiny in another opened region
+  const berryAims = (f) => (f.top ? [...f.ahead, ...(shinyAuto ? f.away : [])].filter((x) => !x.plain && berryFor(x.n)).sort((a, b) => a.n - b.n) : []);
   // The shiny that steering and the where list plan for: the next one at the rate now, here or only in another opened
   // region, or, with a berry held, the first battle ahead only the strongest shiny berry makes shiny that gets one eaten
-  // for it (berryFor) when it comes first, at the berry's rate, since one is eaten before it comes
+  // for it (berryAims) when it comes first, at the berry's rate, since one is eaten before it comes
   function landNext() {
-    const f = shinyForecast(), reg = curRegion(), away = f.away[0]?.n ?? null;
+    const f = shinyForecast(), reg = curRegion(), away = f.away.find((x) => x.plain)?.n ?? null;
     const now = f.now == null || (away != null && away < f.now) ? away : f.now;
-    const h = f.top ? f.ahead.find((x) => !x.plain && !shinyAt(x.n, reg) && berryFor(x.n)) : null;
+    const h = berryAims(f).find((x) => !shinyAt(x.n, reg));
     let have = 0;
     if (h) { try { have = +NS.Game.itemCount(f.top[0]) || 0; } catch {} }
     if (h && have > 0 && (now == null || h.n < now)) return { n: h.n, mult: +f.top[1].mult || 1, berry: f.top[0] };
@@ -2217,7 +2227,7 @@
   const BERRY_TRIES = 2;
   const berryCell = (key) => document.querySelector(`#bag-panel .bag-cell[data-k="${key}"]`);
   function berryDue() {
-    const f = shinyForecast(), h = f.top && f.ahead.find((x) => !x.plain && berryFor(x.n));
+    const f = shinyForecast(), h = berryAims(f)[0];
     return h ? { f, ...berryWhen(h, f, pacePerHour()) } : null;
   }
   function berryTick() {
@@ -4702,7 +4712,7 @@
       if (pace) head += sub(`${t.shEta(hm(k / pace * HOUR))} · ${t.shPace(Math.round(pace))}`);
       if (bn != null && n != null) head += sub(t.shPlainNext(n, num(n - f.w), bName));
     }
-    const away1 = f.away[0];
+    const away1 = f.away.find((x) => x.plain);
     if (away1 && (hn == null || away1.n < hn)) head += sub(esc(t.shAwayFirst(away1.n, num(away1.n - f.w), away1.away.map(regionName))));
     // Where the next one falls on this run
     const sh = adv && !special(adv) ? shinyStep(adv) : null;
@@ -4752,8 +4762,7 @@
     try { normChoice(); ln = landNext(); } catch {}
     if (ln) {
       const bm = f.top ? +f.top[1].mult || 1 : 1, more = new Map();
-      for (const h of f.ahead) if (h.plain || have > 0) more.set(h.n, h.plain ? { n: h.n, mult: 1, berry: null } : { n: h.n, mult: bm, berry: f.top[0] });
-      for (const h of f.away) more.set(h.n, { n: h.n, mult: 1, berry: null });
+      for (const h of [...f.ahead, ...f.away]) if (h.plain || have > 0) more.set(h.n, h.plain ? { n: h.n, mult: 1, berry: null } : { n: h.n, mult: bm, berry: f.top[0] });
       const turns = [ln, ...[...more.values()].filter((x) => x.n > ln.n).sort((a, b) => a.n - b.n)].slice(0, SHINY_TURNS);
       const sel = turns.find((x) => x.n === shinyOptN) || turns[0];
       const wn = sel.n, chosen = choiceFor(wn), d = wn - wildAfterMove();
@@ -4796,7 +4805,7 @@
       const pick = (offPage ? sub(`${esc((choiceAt(wn)?.auto ? t.shPickedAuto : t.shPicked)(rawName(chosen)))} <button class="cc-link" type="button" data-shchoose="${chosen}" data-shn="${wn}">${t.shUnchoose}</button>`) : '') + (chosen != null && !shinyAuto ? sub(esc(t.shChoiceOff), ' cc-warn') : '');
       const awayAt = shinyElsewhere(wn, sel.mult);
       const label = (r.all ? t.shCanBe(wn) : t.shCanBeNone(wn)) + (sel.berry ? t.shWhenBerry(esc(itemName(sel.berry))) : '') + (awayAt ? esc(t.shWhenAway(awayAt.map(regionName))) : '');
-      const turnTip = (x) => { const a = shinyElsewhere(x.n, x.mult); return x.berry ? t.shOnlyBerry(itemName(x.berry)) : a ? t.shOnlyIn(a.map(regionName)) : ''; };
+      const turnTip = (x) => { const a = shinyElsewhere(x.n, x.mult); return [x.berry ? t.shOnlyBerry(itemName(x.berry)) : '', a ? t.shOnlyIn(a.map(regionName)) : ''].filter(Boolean).join(' · '); };
       const turnSeg = turns.length > 1 ? `<div class="cc-seg cc-wide cc-turns">${turns.map((x) => `<button type="button" data-shopt-n="${x.n}"${x === sel ? ' class="cc-sel"' : ''} title="${esc(turnTip(x))}">#${x.n}${x.berry ? `<img src="${esc(itemSrc(x.berry))}" width="14" height="14" alt="">` : ''}${choiceFor(x.n) ? ico('check') : ''}</button>`).join('')}</div>` : '';
       const seg = r.all ? `<div class="cc-seg cc-wide">${[[false, t.shOptWorth(r.worth)], [true, t.shOptAll(r.all)]].map(([v, l]) => `<button type="button" data-shopt-view="${v ? 'all' : 'worth'}"${v === shinyOptAll ? ' class="cc-sel"' : ''}>${l}</button>`).join('')}</div>` : '';
       const opts = r.rows.length ? `<ol class="cc-q">${rows}</ol>${pager}` : r.all ? `<div class="cc-empty">${t.shOptNoWorth(r.all)}</div>` : '';

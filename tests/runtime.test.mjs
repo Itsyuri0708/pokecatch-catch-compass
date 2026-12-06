@@ -1440,8 +1440,8 @@ test('shiny berry: with berries in the bag and the switch off, a pick for a batt
   assert.equal(off.run('landNext().n'), 110);
 });
 // Kanto holds chapter 2 and its Pokédex is complete, which doubles its rate: 101 is shiny only there, 130 anywhere
-function completeGame(picks) {
-  const g = shinyGame({ shiny: [], stored: { 'cc-shinyPicks': JSON.stringify(picks) } });
+function completeGame(picks, stored = {}) {
+  const g = shinyGame({ shiny: [], stored: { 'cc-shinyPicks': JSON.stringify(picks), ...stored } });
   Object.assign(g.ns.STORY, { REGIONS: [{ key: 'unova' }, { key: 'kanto' }], regionOf: (ch) => ({ key: ch === 2 ? 'kanto' : 'unova' }), regionUnlocked: () => true });
   Object.assign(g.ns.Game, {
     shinyRate: (reg) => (reg === 'kanto' ? 0.02 : 0.01),
@@ -1465,6 +1465,31 @@ test('shiny: a battle shiny only in a region whose Pokédex is complete is liste
   assert.equal(u.run('landPlan().stay'), null);
   const s = u.run('shinyStep()');
   assert.deepEqual([s.i, s.n, Array.from(s.away)], [-1, 101, ['kanto']]);
+});
+test('shiny: a battle only the shiny berry makes shiny in a region whose Pokédex is complete is listed with that region, and steering alone goes there and eats one for it', () => {
+  // With a berry doubling the rate, 115 (rolling 0.03) is shiny in Kanto (0.04) and not in Unova (0.02)
+  const berried = (stored) => {
+    const g = completeGame([333], { 'cc-berryAuto': 'true', ...stored }), roll = g.ns.Game.fixedRoll;
+    g.state.wildN = 105;
+    g.ns.Game.fixedRoll = (key, n) => (key === 'wild' && n === 115 ? 0.03 : roll(key, n));
+    g.ns.CONFIG.BUFF_BERRIES.starf = { family: 'shiny', mult: 2 };
+    g.ns.Game.itemCount = (key) => (key === 'starf' ? 2 : 0);
+    return g;
+  };
+  const g = berried({});
+  assert.deepEqual(Array.from(g.run('shinyForecast()').away, (h) => [h.n, h.plain, Array.from(h.away)]), [[115, false, ['kanto']]]);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(landNext())')), { n: 115, mult: 2, berry: 'starf' });
+  assert.equal(g.run('berryDue().n'), 115);
+  // Steering off, nothing takes you to Kanto: no berry for it, and the next shiny is the plain one
+  const off = berried({ 'cc-shinyAuto': 'false' });
+  assert.equal(off.run('berryDue()'), null);
+  assert.equal(off.run('landNext().n'), 130);
+});
+test("shiny: battles shiny only in another region are marked over the whole list, not only up to the third shiny at that region's rate", () => {
+  // 101 to 104 are shiny only in Kanto (0.015 under its doubled 0.02); the list runs to 130, the next shiny here
+  const g = completeGame([333]);
+  g.ns.Game.fixedRoll = (key, n) => (key === 'wild' ? ({ 101: 0.015, 102: 0.015, 103: 0.015, 104: 0.015, 130: 0.001 })[n] ?? 0.9 : key === 'wildcatch' ? 0.1 : 0.4);
+  assert.deepEqual(Array.from(g.run('shinyForecast()').away, (h) => h.n), [101, 102, 103, 104]);
 });
 test('shiny list: runs to the third shiny at the base rate, carries on as the save moves, starts over on a handback', () => {
   const g = shinyGame({ shiny: [] }), rolls = [];
