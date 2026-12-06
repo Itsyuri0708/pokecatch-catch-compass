@@ -250,16 +250,22 @@ test('steps: a new step applies to the run in progress, and a saved pair of swit
   const both = game({ stored: { 'cc-auto': 'true', 'cc-stepAuto': 'true' } });
   assert.equal(both.run('autoMode()'), 'steps'); assert.equal(both.run('auto'), false);
 });
-test('day-only route and its phenomena are unavailable at night, without dropping conditions', () => {
+test('day-only route and its phenomena are unavailable at night, without dropping conditions or how often they come', () => {
   const g = game(); g.phase('night');
+  const spot = id => `spotIndex('unova').get(${id}).find(s=>s.ch===2)`;
   for (const id of [333, 531]) {
     assert.equal(g.run(`chapterSpecies(2).find(s=>s.id===${id}).on`), false);
     assert.equal(g.run(`chapterSpecies(2).find(s=>s.id===${id}).when.has('day')`), true);
-    assert.equal(g.run(`spotIndex('unova').get(${id}).find(s=>s.ch===2).on`), false);
+    assert.equal(g.run(`${spot(id)}.on`), false);
+    assert.equal(g.run(`spotRate(${spot(id)})`), 0);
   }
+  // The Pokédex shows the rate each gives by day
+  const night = [333, 531].map(id => g.run(`shownRate(${spot(id)})`));
+  assert.ok(night.every(r => r > 0));
   g.run('queue = [{id:333,reg:"unova"}]'); assert.equal(g.run('queuePlan().pick'), null);
   g.phase('day'); assert.equal(g.run('chapterSpecies(2).find(s=>s.id===333).on'), true);
   assert.equal(g.run('queuePlan().pick.ch'), 2);
+  assert.deepEqual([333, 531].map(id => g.run(`spotRate(${spot(id)})`)), night);
 });
 test('night-only route keeps its original route-band index', () => {
   const g = game(); const seen = [];

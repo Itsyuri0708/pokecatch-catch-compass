@@ -103,7 +103,7 @@ When a new chapter unlocks, queue everything there you have not caught and set t
 
 ### Pokédex
 
-**Dex** shows the national Pokédex by default, or the current region, all opened regions, or any single region (unopened ones for browsing only). Filter by status (all statuses, missing, owned, no longer owned, never registered), search by name or number, narrow by type, and include alternate forms. Click a row for all its sources and a link to the game's Pokédex card.
+**Dex** shows the national Pokédex by default, or the current region, all opened regions, or any single region (unopened ones for browsing only). Filter by status (all statuses, missing, owned, no longer owned, never registered), search by name or number, narrow by type, and include alternate forms. Each place a row names says about how many battles it takes to meet the species there; a place that needs another time of day, weather or requirement gives that for while it holds. Click a row for all its sources and a link to the game's Pokédex card.
 
 Ownership follows the game's own check (`Game.inDex`), which counts the daycare, the underground and pending trades. A lower form lost to evolution shows as **No longer owned** and can be hunted again. During a separated expedition, until the new region's league joins your two PCs, the game keeps the Pokémon of each side apart, and its auto capture catches a species again on the side that has none. The queue does the same: a Pokémon held only on the other side counts as missing where the queue hunts it (the current region when it is met there), shows **In your other PC**, and can be queued.
 

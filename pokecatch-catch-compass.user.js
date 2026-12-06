@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.0.0
+// @version      5.0.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, and the Game Corner slot results and what the pachinko's middle hole gives next.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.0.0';
+  window.__pcTools = '5.0.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -676,7 +676,8 @@
   // Where each species can be caught in the unlocked chapters of one region, cached per minute: route steps, phenomena
   // and fixed encounters. A spot that is on keeps how often a run meets it (exp, expected encounters) and the battles
   // played by its last step (upto); one that is off keeps each step's conditions (occ) for the forecast, or what a fixed
-  // encounter still waits for (req). st marks a spot only a fixed encounter gives, with its chance per run.
+  // encounter still waits for (req), and the same two for while it holds (offExp, offUpto), from the game's share for an
+  // entry it leaves out, for display. st marks a spot only a fixed encounter gives, with its chance per run.
   let spotCache = { stamp: '', maps: new Map() };
   function sourceIndex(reg) {
     const adv = ADV();
@@ -697,15 +698,20 @@
       const spotOf = (id, ph) => {
         const list = map.get(id) || [];
         let r = list.find((x) => x.ch === ch);
-        if (!r) { r = { ch, on: false, exp: 0, upto: 0, when: new Set(), occ: [], ph }; list.push(r); map.set(id, list); }
+        if (!r) { r = { ch, on: false, exp: 0, upto: 0, offExp: 0, offUpto: 0, when: new Set(), occ: [], ph }; list.push(r); map.set(id, list); }
         return r;
       };
       steps.forEach((step, i) => {
         if (step.wild === 0) return;
+        // A step the clock leaves out of runs now counts its own battles towards the rate it gives while it is in
+        const offBy = (by.get(step) || 0) + (stepWhen(step).length ? (+step.wild || 0) + (+step.trainers || 0) : 0);
         for (const e of stepPool(ch, steps, i)) {
           const r = spotOf(e.id);
           if (e.on) { r.on = true; r.exp += (+step.wild || 0) * (+e.pct || 0); r.upto = Math.max(r.upto, by.get(step) || 0); }
-          else { (e.when || []).forEach((w) => r.when.add(w)); r.occ.push({ step, need: e.need, any: e.any }); }
+          else {
+            (e.when || []).forEach((w) => r.when.add(w)); r.occ.push({ step, need: e.need, any: e.any });
+            r.offExp += (+step.wild || 0) * (+e.pct || 0); r.offUpto = Math.max(r.offUpto, offBy);
+          }
         }
       });
       // Phenomenon-only spots, used where no regular encounter gives the species
@@ -713,12 +719,16 @@
         const kind = phenomKind(step, ch);
         if (!kind) return;
         const need = stepNeeds(step), blocked = need.filter((k) => !condAt(k));
+        const offBy = (by.get(step) || 0) + (blocked.length ? (+step.wild || 0) + (+step.trainers || 0) : 0);
         const add = (id, share, w) => {
           const known = map.get(id)?.find((x) => x.ch === ch);
           if (known && known.on && !known.ph) return;
           const r = known || spotOf(id, kind);
           if (w || blocked.length) {
-            if (!r.on) { blocked.forEach((k) => r.when.add(k)); if (w) r.when.add(w); r.occ.push({ step, need, any: w ? [w] : [] }); }
+            if (!r.on) {
+              blocked.forEach((k) => r.when.add(k)); if (w) r.when.add(w); r.occ.push({ step, need, any: w ? [w] : [] });
+              if (share > 0) { r.offExp += phenomRun() * share; r.offUpto = Math.max(r.offUpto, offBy); }
+            }
             return;
           }
           r.on = true; r.ph = kind;
@@ -738,8 +748,11 @@
         const known = map.get(st.id)?.find((x) => x.ch === ch);
         const r = known || Object.assign(spotOf(st.id), { st: step, chance: st.chance });
         if (st.on) { r.on = true; r.ph = undefined; r.exp += st.chance; r.upto = Math.max(r.upto, by.get(step) || 0); }
-        else if (st.req.length) r.req = st.req;
-        else { st.when.forEach((w) => r.when.add(w)); r.occ.push({ step, need: st.need, any: st.any }); }
+        else {
+          r.offExp += st.chance; r.offUpto = Math.max(r.offUpto, by.get(step) || 0);
+          if (st.req.length) r.req = st.req;
+          else { st.when.forEach((w) => r.when.add(w)); r.occ.push({ step, need: st.need, any: st.any }); }
+        }
       }
     }
     spotCache.maps.set(reg, { map, boost, unreg: berryMult('dex', reg) > 1 ? [...map.keys()].filter((id) => !regCaught(id, home)) : [] });
@@ -1169,7 +1182,7 @@
   function dexSource(id, owned) {
     const reg = queueReg(id), roam = isRoamer(id), r = roam ? roamInfo(id) : null, zone = roam ? null : zoneInfo(id);
     const spots = regionOpen(reg) ? roam ? roamSpots(id) : spotIndex(reg).get(id) || [] : [];
-    const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) ? b : a, null);
+    const best = spots.reduce((a, b) => !a || spotRate(b) > spotRate(a) || (spotRate(b) === spotRate(a) && shownRate(b) > shownRate(a)) ? b : a, null);
     // A legend zone's Pokémon waits in the queue until the game opens its zone
     const huntable = roam ? r.unlocked && !r.caught && regionOpen(reg) : zone ? regionOpen(reg) && !zone.spent : spots.length > 0;
     // The species to queue for this row: its lower form when you evolve it yourself, else itself when it has a source
@@ -1264,7 +1277,10 @@
   // Battles one run costs when it replays `upto` battles in: the extra steps after the target and the restart itself
   const runCost = (upto) => upto + (extraMin + extraMax) / 2 + 1;
   const spotRate = (s) => (s?.on ? s.exp / runCost(s.upto) : 0);
-  const rateText = (s) => { const r = spotRate(s); return r > 0 ? ' · ' + T().qRate(Math.max(1, Math.round(1 / r)), !s.st && !s.ph && berryOn(regionOfCh(s.ch))) : ''; };
+  // For display, a spot that is off gives its rate while its conditions hold; the berry note stays with spots on now,
+  // since the game reports the share of an entry it leaves out without the berries
+  const shownRate = (s) => (s?.on ? spotRate(s) : s?.offExp > 0 ? s.offExp / runCost(s.offUpto) : 0);
+  const rateText = (s) => { const r = shownRate(s); return r > 0 ? ' · ' + T().qRate(Math.max(1, Math.round(1 / r)), s.on && !s.st && !s.ph && berryOn(regionOfCh(s.ch))) : ''; };
   // Of the chapters where a queued Pokémon can be caught now, go where it comes most often per battle played.
   // Other queued Pokémon the same runs meet count half, as long as the first one keeps at least half its best
   // rate there; the current chapter stays unless another is more than 10% better.
@@ -4176,7 +4192,7 @@
     try { label = NS.FORMS?.label?.(mon.id) || ''; } catch {}
     return `${rawName(base)} · ${label || mon.form || mon.name || mon.id}`;
   }
-  const spotText = (s) => spotWhere(s) + (s.on ? rateText(s) : ` · ${s.req ? reqText(s.req) : [...s.when].map((k) => cond(k).name).join(' / ') || T().dexWait}`);
+  const spotText = (s) => spotWhere(s) + (s.on ? '' : ` · ${s.req ? reqText(s.req) : [...s.when].map((k) => cond(k).name).join(' / ') || T().dexWait}`) + rateText(s);
   // A row's source in one line: the lower form to evolve, its roaming or legend zone state, its best spot or another method
   function dexSourceText(r) {
     const t = T();
@@ -4195,7 +4211,7 @@
     if (!roam) {
       const spots = [];
       for (const { key } of NS.STORY.REGIONS || []) if (key && regionOpen(key)) spots.push(...(spotIndex(key).get(r.id) || []));
-      lines.push(...spots.sort((a, b) => spotRate(b) - spotRate(a)).map(spotText));
+      lines.push(...spots.sort((a, b) => spotRate(b) - spotRate(a) || shownRate(b) - shownRate(a)).map(spotText));
     }
     lines.push(...howOf(r.id).map((h) => howText([h])));
     return lines.length ? [...new Set(lines)] : [T().dexNoRoute];
