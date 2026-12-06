@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.4.0
+// @version      5.4.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with a plan for today's teams, your odds in legend, Elite and gym fights with the best team from your PC, and the Pokéblock boss and the Candy Factory worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及宝可方块首领和糖果工厂的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.4.0';
+  window.__pcTools = '5.4.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -265,10 +265,9 @@
       ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
-      btCalc: '计算', btRecalc: '重新计算', btStop: '停止', btApply: '应用', btNow: '当前队伍', btBest: '最佳队伍',
-      btWorking: (n) => `模拟中，已打 ${n} 场`, btRuns: (n) => `各模拟 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
-      btIn: (s) => `换上 ${s}`, btOut: (s) => `换下 ${s}`, btSame: '当前队伍就是找到的最佳队伍', btApplied: '已应用并存档',
-      btNoWin: 'PC 里找不到能赢的队伍', btFar: (p) => `平均打到全程的 ${p}%`,
+      btCalc: '计算', btRecalc: '重新计算', btStop: '停止', btApply: '应用', btNow: '当前', btBest: '最佳',
+      btWorking: (n) => `模拟中，已打 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
+      btSame: '已是最佳', btApplied: '已应用', btProg: (p) => `进度 ${p}%`, btFar: (p) => `平均打到全程的 ${p}%`,
       btAwayIn: (s, d) => `${s} 在地下探险，${d}后回来，领取后才能应用`, btAwayBack: (s) => `${s} 已探险回来，领取后才能应用`, btAwayTag: '探险中',
       btNoMons: '没有能在这里出战的宝可梦', btFail: '计算失败，请重试。', btNone: '现在没有可以计算的对战。',
       btOpenNow: '开放中', btSealed: '封印未解', btTier: (r) => `精英 ${r}`, btLeagueName: (r) => `${r}联盟`,
@@ -278,7 +277,7 @@
       btCandySub: (type, best) => `今日属性：${type}${best ? ` · 记录第 ${best} 层` : ''}`,
       btNoDay: '游戏还没载入今天的数据，先在游戏里打开它一次。', btRunning: '糖果工厂正在进行，这一局结束后再计算和应用。',
       btStep: (lv, r) => (r ? `${r} 阶` : `Lv.${lv}`), btBar: (p) => `最后一条血打掉 ${p}%`,
-      btExact: '同一天、同样的队伍和顺序，实际进攻就是这个结果', btFloor: (n) => `第 ${n} 层`, btFloors: (mean, top) => `平均到第 ${mean} 层，最远第 ${top} 层`,
+      btFloor: (n) => `第 ${n} 层`, btFloors: (mean, top) => `平均到第 ${mean} 层，最远第 ${top} 层`,
       help: {
         route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
         mons: '点击设为目标，再次点击取消；绿点表示未收录。自动模式选「目标」后，越过最后一个目标即重玩本章。',
@@ -297,7 +296,7 @@
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
         ugPlan: '可派的宝可梦按「能力值总和 × 属性系数」排名，每三只一队。属性系数按游戏的相克表：它的属性打这条通道的属性、通道的属性打它，各是几倍；通道未知时取六条通道的平均。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：传说晶洞优先，先让今天拿到的传说晶洞尽量多，再比其他晶洞（按开出宝石的碎片价加权），最后比打的层数。通道还没抽出的几次按六条通道估：六条里有两条打得到，就算三分之一个。哪队在任一条通道里够得着后面那次的传说晶洞，就留给那一次，写在「留给」里并注明几条通道打得到，通道已知的几次不会拆走它。通道已知的几次再按这条通道挑队：传说晶洞、晶洞多的优先，一样多就选属性更合适的，属性不对的强队留给别的通道；再按自己的编号试遍三只的六种顺序。各队能到几层是在下一次的编号上模拟的，别的编号战斗不同，深度会有出入。',
         ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 250 层内各种晶洞在第几层。',
-        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。胜率按另外 60 场模拟估计，50% 附近最多可能差约 13 个百分点；哪支队伍都赢不了时，给出打得最远的那支。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。',
+        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。胜率按另外 60 场模拟估计，50% 附近最多可能差约 13 个百分点；哪支队伍都赢不了时，给出打得最远的那支，并显示平均进度。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。悬停在结果上可以看到细节（赢了几场、首领掉落、最远层数）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
       },
     },
     en: {
@@ -438,10 +437,9 @@
       ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
-      btCalc: 'Work it out', btRecalc: 'Again', btStop: 'Stop', btApply: 'Apply', btNow: 'Current team', btBest: 'Best team',
-      btWorking: (n) => `Playing it out: ${n} fights`, btRuns: (n) => `${n} fights each`, btWon: (w, n) => `Won ${w} of ${n}`,
-      btIn: (s) => `In: ${s}`, btOut: (s) => `Out: ${s}`, btSame: 'The current team is the best found', btApplied: 'Applied and saved',
-      btNoWin: 'No team in the PC wins this', btFar: (p) => `gets ${p}% of the way on average`,
+      btCalc: 'Work it out', btRecalc: 'Again', btStop: 'Stop', btApply: 'Apply', btNow: 'Current', btBest: 'Best',
+      btWorking: (n) => `Playing it out: ${n} fights`, btWon: (w, n) => `Won ${w} of ${n}`,
+      btSame: 'Already best', btApplied: 'Applied', btProg: (p) => `Gets ${p}%`, btFar: (p) => `gets ${p}% of the way on average`,
       btAwayIn: (s, d) => `${s} out on an expedition, back in ${d}; Apply once collected`, btAwayBack: (s) => `${s} back from the expedition; Apply once collected`, btAwayTag: 'On an expedition',
       btNoMons: 'No Pokémon can fight here', btFail: 'Could not work it out; try again.', btNone: 'No fight to work out right now.',
       btOpenNow: 'Open now', btSealed: 'Still sealed', btTier: (r) => `Elite ${r}`, btLeagueName: (r) => `${r} League`,
@@ -451,7 +449,7 @@
       btCandySub: (type, best) => `Type of the day: ${type}${best ? ` · record: floor ${best}` : ''}`,
       btNoDay: 'The game has not loaded today’s yet: open it in the game once.', btRunning: 'A Candy Factory run is under way; work it out and apply once it ends.',
       btStep: (lv, r) => (r ? `Rank ${r}` : `Lv.${lv}`), btBar: (p) => `${p}% of its last bar`,
-      btExact: 'On the same day, this team in this order attacks just so', btFloor: (n) => `Floor ${n}`, btFloors: (mean, top) => `floor ${mean} on average, ${top} at best`,
+      btFloor: (n) => `Floor ${n}`, btFloors: (mean, top) => `floor ${mean} on average, ${top} at best`,
       help: {
         route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
         mons: 'Click a Pokémon to target it, again to drop it; a green dot means not caught yet. With Auto on Targets, the chapter replays after the last one.',
@@ -470,7 +468,7 @@
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
         ugPlan: "Pokémon that can go are ranked by the sum of their stats times a type factor, three to a team. The factor follows the game's type chart: how its types hit the tunnel's and how the tunnel's hit it, averaged over the six tunnels when the tunnel is unknown. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor; then the expeditions get their teams legendary geodes first: as many of today's as can be had, then the other geodes (weighted by the shard price of the gem they open into), then the floors cleared. An expedition whose tunnel is not drawn yet counts over the six: a legendary geode a team reaches in two of them counts as a third of one. A team reaching a later expedition's legendary geode in any tunnel is kept for it, under Kept for with how many tunnels get there, and the expeditions with a known tunnel do not take its Pokémon. Those then take the team suiting their tunnel: legendary geodes and more geodes first, then the better types, so a strong team of the wrong types stays for another tunnel; it is played again on its own number in all six orders. How deep a team gets is played on the next expedition's number; other numbers' fights differ, so depths can be off.",
         ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 250 floors.',
-        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Chances come from 60 more runs and can be up to about 13 points off near 50%; when no team wins, the one getting furthest is shown. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there.",
+        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Chances come from 60 more runs and can be up to about 13 points off near 50%; when no team wins, the one getting furthest is shown, with how far each gets on average. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. Hover a result for its details (runs won, the boss's Pokéblocks, the furthest floor); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
       },
     },
   };
@@ -4240,14 +4238,15 @@
 #cc-panel .cc-btname b,#cc-panel .cc-btname small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cc-panel .cc-btname b{font-weight:600}
 #cc-panel .cc-btname small{font-size:11.5px;color:var(--dim)}
-#cc-panel .cc-btg{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px 10px;min-width:0;font-size:12px}
+#cc-panel .cc-btg{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:6px 10px;min-width:0;font-size:12px}
 #cc-panel .cc-btk{display:flex;flex-direction:column;line-height:1.25}
 #cc-panel .cc-btl{color:var(--dim)}
 #cc-panel .cc-btp{font-size:14px;font-variant-numeric:tabular-nums}
 #cc-panel .cc-btg .cc-ugsp{flex-wrap:wrap;min-width:0}
 #cc-panel .cc-btout{opacity:.45}
-#cc-panel .cc-btf{display:flex;align-items:center;gap:8px}
-#cc-panel .cc-btf .cc-btc{flex:1;min-width:0}
+#cc-panel .cc-bte{justify-self:end}
+#cc-panel .cc-btreg{margin:10px 0 6px;color:var(--dim);font-weight:600}
+#cc-panel .cc-label+.cc-btreg{margin-top:0}
 #cc-panel .cc-btc{font-size:11.5px;color:var(--dim)}
 #cc-panel .cc-btlo{color:var(--bad)}
 #cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -5481,20 +5480,27 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     }
     return ms < 0 ? t.btAwayBack(names) : t.btAwayIn(names, ugHM(ms));
   }
-  // A team's result: its chance to win; for the Pokéblock boss the step the boss is raised to, the share of its last bar
-  // on hover; for the Candy Factory the floor reached on average
-  function btScoreHTML(f, x) {
+  // A team's result: its chance to win or, when no team wins (far), how far it gets on average; for the Pokéblock boss
+  // the step the boss is raised to, and for the Candy Factory the floor reached on average. Hovering tells the rest: the
+  // runs won, the boss's last bar and the Pokéblocks it brings, the furthest floor.
+  function btScoreHTML(f, x, far) {
     const t = T();
     if (f.kind === 'bloc') {
       const s = NS.BlocBoss.stepsOf(f.day.taste)?.[x.step] || {};
-      return `<b class="cc-btp cc-okc" title="${esc(t.btBar(Math.round(100 * (1 - x.pct))))}">${esc(t.btStep(s.lv, s.r ? BT_ROMAN[s.r - 1] || s.r : 0))}</b>`;
+      const items = Object.entries(x.items || {}).filter(([, n]) => n > 0).map(([id, n]) => `${itemName(id)} ×${n}`);
+      return `<b class="cc-btp cc-okc" title="${esc([t.btBar(Math.round(100 * (1 - x.pct))), ...items].join(' · '))}">${esc(t.btStep(s.lv, s.r ? BT_ROMAN[s.r - 1] || s.r : 0))}</b>`;
     }
     if (f.kind === 'candy') return `<b class="cc-btp cc-okc" title="${esc(t.btFloors(Math.round(x.floor), x.top))}">${esc(t.btFloor(Math.round(x.floor)))}</b>`;
+    const won = t.btWon(x.wins, x.n);
+    if (far) {
+      const g = Math.round(100 * (x.prog || 0));
+      return `<b class="cc-btp cc-btlo" title="${esc(`${won} · ${t.btFar(g)}`)}">${esc(t.btProg(g))}</b>`;
+    }
     const p = Math.round((100 * x.wins) / Math.max(1, x.n));
-    return `<b class="cc-btp ${p >= 90 ? 'cc-okc' : p >= 60 ? 'cc-ugy' : 'cc-btlo'}" title="${esc(t.btWon(x.wins, x.n))}">${p}%</b>`;
+    return `<b class="cc-btp ${p >= 90 ? 'cc-okc' : p >= 60 ? 'cc-ugy' : 'cc-btlo'}" title="${esc(won)}">${p}%</b>`;
   }
   function btRowHTML(f) {
-    const t = T(), LZ = NS.LegendZones, ST = NS.STORY, r = btRes[f.key], job = btJob?.key === f.key ? btJob : null, sep = lang === 'zh' ? '、' : ', ';
+    const t = T(), LZ = NS.LegendZones, ST = NS.STORY, r = btRes[f.key], job = btJob?.key === f.key ? btJob : null;
     const tier = () => t.btTier(BT_ROMAN[f.tier - 1] || f.tier);
     let icon = null, name = '', sub = '', img = '';
     if (btZone(f)) {
@@ -5526,38 +5532,40 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     else if (r?.failed) body = `<div class="cc-btc">${t.btFail}</div>`;
     else if (r?.none) body = `<div class="cc-btc">${t.btNoMons}</div>`;
     else if (r) {
-      const names = (list) => list.map(btMon).filter(Boolean).map((m) => nameOf(m.id)).join(sep);
-      // Each team its label and chance on the left, its Pokémon on the right, the two teams' Pokémon aligned
-      const line = (label, x) => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x)}</span>${btTeamHTML(x.uids)}`;
-      // Under the teams: how far a fight no team wins gets; the boss's last bar and the Pokéblocks; the floors reached
-      const items = (x) => Object.entries(x.items || {}).filter(([, n]) => n > 0).map(([id, n]) => `${esc(itemName(id))} ×${n}`).join(sep);
-      const note = (x) => (f.kind === 'bloc' ? [t.btBar(Math.round(100 * (1 - x.pct))), items(x)].filter(Boolean).join(' · ')
-        : f.kind === 'candy' ? t.btFloors(Math.round(x.floor), x.top)
-        : x.wins ? '' : `${t.btNoWin} · ${t.btFar(Math.round(100 * (x.prog || 0)))}`);
-      const runs = (x) => (f.kind === 'bloc' ? t.btExact : t.btRuns(x.n));
-      if (r.now && r.best.uids.join() === r.now.uids.join()) body = `<div class="cc-btg">${line(t.btNow, r.now)}</div><div class="cc-btc">${[r.applied ? t.btApplied : r.now.wins || btDaily(f) ? t.btSame : '', note(r.now), runs(r.now)].filter(Boolean).join(' · ')}</div>`;
+      // Each team: its label and result, its Pokémon, then Apply for the best team, or that the team in place is the
+      // best. When no team wins, each shows how far it gets instead.
+      const far = !btDaily(f) && !r.best.wins;
+      const line = (label, x, end = '') => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x, far)}</span>${btTeamHTML(x.uids)}<span class="cc-bte">${end}</span>`;
+      const stale = r.stale ? `<div class="cc-btc cc-btlo">${t.btStale}</div>` : '';
+      if (r.now && r.best.uids.join() === r.now.uids.join()) body = `<div class="cc-btg">${line(t.btNow, r.now, `<span class="cc-btc">${r.applied ? t.btApplied : t.btSame}</span>`)}</div>${stale}`;
       else {
+        // Apply waits for the fight or run under way and for Pokémon out on an expedition, saying why on hover
         const away = btAwayNote(r.best.uids), why = busy ? (f.kind === 'candy' ? t.btRunning : t.btFighting) : away;
-        const inn = r.best.uids.filter((u) => !r.now?.uids.includes(u)), out = (r.now?.uids || []).filter((u) => !r.best.uids.includes(u));
         const apply = `<button type="button" class="cc-radd" data-bt-apply="${esc(f.key)}"${busy || away || btJob ? ' disabled' : ''}${why ? ` title="${esc(why)}"` : ''}>${t.btApply}</button>`;
-        const swaps = [inn.length ? t.btIn(names(inn)) : '', out.length ? t.btOut(names(out)) : ''].filter(Boolean).join(' · ');
-        const info = [r.stale ? `<span class="cc-btlo">${t.btStale}</span>` : '', away ? `<span class="cc-ugy">${esc(away)}</span>` : '', note(r.best), runs(r.best)].filter(Boolean).join(' · ');
-        body = `<div class="cc-btg">${r.now ? line(t.btNow, r.now) : ''}${line(t.btBest, r.best)}</div><div class="cc-btf"><div class="cc-btc">${swaps ? `<div>${swaps}</div>` : ''}<div>${info}</div></div>${apply}</div>`;
+        body = `<div class="cc-btg">${r.now ? line(t.btNow, r.now) : ''}${line(t.btBest, r.best, apply)}</div>${stale}`;
       }
     }
     return `<div class="cc-bt"><div class="cc-bth"><span class="cc-sp">${img ? `<img src="${esc(img)}" width="28" height="28" alt="">` : icon ? spr(icon, 32, 28) : ''}</span><span class="cc-btname"><b>${name}</b><small>${sub}</small></span>${btn}</div>${body}</div>`;
   }
   function battleHTML() {
-    const t = T(), fights = btFights();
+    const t = T(), fights = btFights(), regs = (NS.STORY.REGIONS || []).map((r) => r.key);
     let help = helpBtn('battle');
-    const part = (kinds, title) => {
+    // Legend zones and Elite legends go by region, in the game's region order (the game's own order within one)
+    const rank = (f) => { const i = regs.indexOf(f.reg); return i < 0 ? regs.length : i; };
+    const part = (kinds, title, byReg = false) => {
       const list = fights.filter((f) => kinds.includes(f.kind));
       if (!list.length) return '';
+      if (byReg) list.sort((a, b) => rank(a) - rank(b));
       const h = help;
       help = '';
-      return `<div class="cc-sec"><div class="cc-label"><span>${title}</span>${h}</div>${list.map(btRowHTML).join('')}</div>`;
+      let rows = '', reg = null;
+      for (const f of list) {
+        if (byReg && f.reg !== reg) { reg = f.reg; rows += `<div class="cc-fold cc-btreg">${esc(regionName(reg))}</div>`; }
+        rows += btRowHTML(f);
+      }
+      return `<div class="cc-sec"><div class="cc-label"><span>${title}</span>${h}</div>${rows}</div>`;
     };
-    return part(['bloc', 'candy'], t.btDaily) + part(['zone'], t.btLegends) + part(['elite'], t.btElite) + part(['league'], t.btLeague) + part(['gym'], t.btGyms) || `<div class="cc-sec cc-empty">${t.btNone}</div>`;
+    return part(['bloc', 'candy'], t.btDaily) + part(['zone'], t.btLegends, true) + part(['elite'], t.btElite, true) + part(['league'], t.btLeague) + part(['gym'], t.btGyms) || `<div class="cc-sec cc-empty">${t.btNone}</div>`;
   }
 
   // Eggs: the incubator, the next egg and the next shiny egg, and the next 20
