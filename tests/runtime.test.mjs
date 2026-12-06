@@ -2452,8 +2452,10 @@ test('mining record: each expedition counts once; a team keeps its deepest run w
 
 // Battles on a fake game: its team rules as the game has them (one of each Pokémon, Reshiram and Zekrom kept apart from
 // Kyurem, one legendary in Elite), and an engine where a run is won when the team's power reaches what that run's seed
-// asks. As in the game, the legend's step is left either way: with the victory, or with the legend fleeing once the
-// team is down; and a zone shut on the game's clock (shut(time)) sends the team out at the first step.
+// asks. The legend's battle starts at the first step, the share of its health the team's power falls short of left in
+// it, and is settled at the next. As in the game, the legend's step is left either way: with the victory, or with the
+// legend fleeing once the team is down; and a zone shut on the game's clock (shut(time)) sends the team out at the
+// first step.
 function battleGame({ mons, need, zoneTeam = null, elite = false, shut = () => false }) {
   const zone = { id: 145, region: 'unova', level: 100, zone: 'Zone', dex: [1, 649] };
   let clock = null;
@@ -2487,6 +2489,7 @@ function battleGame({ mons, need, zoneTeam = null, elite = false, shut = () => f
     step: () => {
       const S = G.S, power = S.team.reduce((sum, u) => sum + (getMon(u)?.power || 0), 0);
       if (shut(now())) { S.adv.nodes = []; return [{ type: 'zoneShut' }]; }
+      if (!S.adv.battle) { S.adv.battle = { enemies: [{ hp: Math.max(0, Math.round(100 - (100 * power) / need(dice.seed))) }] }; return [{ type: 'battleStart' }]; }
       S.adv.node++;
       return power < need(dice.seed) ? [{ type: 'allyKo' }, { type: 'fled' }] : [{ type: 'victory' }];
     },
@@ -2536,6 +2539,17 @@ test('battles: the chances count the runs won past the fight\'s last step, the c
   assert.equal(g.run('btApply("zone:145")'), true);
   assert.deepEqual(Array.from(g.state.eventTeams['zone:145']), strong.map((m) => m.uid));
   assert.ok(g.calls.some((c) => c[0] === 'save'));
+});
+test('battles: when no team wins, the team from the box coming closest is still offered, full, and Apply puts it in', async () => {
+  // Every run asks 1000 power, more than any team has: the zone's team, Kyurem alone (100), takes a tenth of the
+  // legend's health, and Kyurem with five others (150) more
+  const g = battleGame({ need: () => 1000, zoneTeam: ['kyurem'], mons: [{ uid: 'kyurem', id: 646, power: 100 }, ...fillers()] });
+  const res = await battleOf(g);
+  assert.deepEqual([res.now.wins, res.best.wins], [0, 0]);
+  assert.deepEqual(Array.from(res.now.uids), ['kyurem']);
+  assert.deepEqual(Array.from(res.best.uids), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
+  assert.equal(g.run('btApply("zone:145")'), true);
+  assert.deepEqual(Array.from(g.state.eventTeams['zone:145']), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
 });
 test('battles: Pokémon out on an expedition count as the box\'s, under the game\'s rules; Apply waits until they are collected', async () => {
   // Every run asks 140 power. The Kyurem out on an expedition with five others gets there; the weaker one in the box does
