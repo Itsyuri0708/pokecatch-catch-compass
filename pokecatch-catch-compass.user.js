@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.1.1
+// @version      5.2.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, and what each Underground expedition brings with a plan for today's teams.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.1.1';
+  window.__pcTools = '5.2.0';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -255,7 +255,7 @@
       ugWait: (b, d) => `${b}${d}后回来，领取后再派`, ugCollect: (b) => `先领取${b}再派`,
       ugStep: (k, n) => `第 ${k} 次 · ${n} 号`, ugStart: (f) => `从第 ${f} 层出发`, ugReach: (f) => `到第 ${f} 层`,
       ugReachAbout: (a, b) => (a === b ? `约到第 ${a} 层` : `约到第 ${a}–${b} 层（看通道）`), ugNoFloor: '过不了第 1 层',
-      ugLost: { guard: '倒在守卫前', wild: '倒在野生宝可梦前' }, ugTime: (d) => `约 ${d}`, ugWorth: (v) => `价值约 ${v}`,
+      ugLost: { guard: '倒在守卫前', wild: '倒在野生宝可梦前' }, ugTime: (d) => `约 ${d}`,
       ugLegend: (g, fs) => `${g}：第 ${fs.join('、')} 层`, ugMissed: (g, fs) => `再深一点还有${g}：第 ${fs.join('、')} 层`, ugMile: (fs) => `含第 ${fs.join('、')} 层的里程碑奖励`,
       ugInParty: '在队伍中', ugBuddy: '伙伴', ugOrder: '按此顺序选',
       ugKeep: (n, g, fs, s) => `留给 ${n} 号：第 ${fs.join('、')} 层的${g}${s > 1 ? `，从第 ${s} 层出发` : ''}`, ugLater: (n) => `其余 ${n} 次等通道抽出后再算`,
@@ -277,7 +277,7 @@
         slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
         pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
-        ugPlan: '可派的宝可梦按当前能力值总和排名，每三只一队。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：好奖励在深层的那一次，留给打得到那一层的队伍；够不着好奖励的几次，派较弱的队。只列出通道已知的几次，按自己的编号重算，并试遍三只的六种顺序；为后面的传说晶洞留下的队伍写在「留给」里。价值按游戏数据折算：道具按卖价或商店价，碎片按活动商店兑换神奇糖果的比例，晶洞按开出宝石的碎片价。',
+        ugPlan: '可派的宝可梦按「能力值总和 × 属性系数」排名，每三只一队。属性系数按游戏的相克表：它的属性打这条通道的属性、通道的属性打它，各是几倍；通道未知时取六条通道的平均。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：深层有好晶洞的那一次留给打得到的队，够不着的几次派较弱的队。通道已知的几次再按这条通道挑队：晶洞多的优先，一样多就选属性更合适的，属性不对的强队留给别的通道；再按自己的编号试遍三只的六种顺序。为后面的传说晶洞留下的队伍写在「留给」里。只按晶洞计分（按开出宝石的碎片价加权），晶洞一样时选打得更多层的。',
         ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 250 层内各种晶洞在第几层。',
       },
     },
@@ -409,7 +409,7 @@
       ugWait: (b, d) => `${b} is back in ${d}; collect, then send`, ugCollect: (b) => `Collect ${b} first, then send`,
       ugStep: (k, n) => `${ordinal(k)} · #${n}`, ugStart: (f) => `from floor ${f}`, ugReach: (f) => `to floor ${f}`,
       ugReachAbout: (a, b) => (a === b ? `to about floor ${a}` : `to about floor ${a}–${b}, by tunnel`), ugNoFloor: 'cannot clear floor 1',
-      ugLost: { guard: 'stopped by a guard', wild: 'stopped by a wild Pokémon' }, ugTime: (d) => `about ${d}`, ugWorth: (v) => `worth ≈ ${v}`,
+      ugLost: { guard: 'stopped by a guard', wild: 'stopped by a wild Pokémon' }, ugTime: (d) => `about ${d}`,
       ugLegend: (g, fs) => `${g}: floor ${fs.join(', ')}`, ugMissed: (g, fs) => `A little deeper, another ${g}: floor ${fs.join(', ')}`, ugMile: (fs) => `with the floor ${fs.join(', ')} milestone`,
       ugInParty: 'In party', ugBuddy: 'Buddy', ugOrder: 'Pick them in this order',
       ugKeep: (n, g, fs, s) => `Kept for #${n}: the ${g} on floor ${fs.join(', ')}${s > 1 ? `, from floor ${s}` : ''}`, ugLater: (n) => `${n} more once their tunnels are drawn`,
@@ -431,7 +431,7 @@
         slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
         pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
-        ugPlan: "Pokémon that can go are ranked by the sum of their stats now, three to a team. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor; then an expedition whose good loot lies deep is kept for a team that gets that deep, and the ones whose good loot is out of reach get weaker teams. Only expeditions with a known tunnel are listed, played again on their own numbers in all six orders of the team; a team kept for a later legendary geode says so. Worth follows game data: items at sell or shop price, shards at the event shop's rare candy rate, geodes at the shard price of the gem they open into.",
+        ugPlan: "Pokémon that can go are ranked by the sum of their stats times a type factor, three to a team. The factor follows the game's type chart: how its types hit the tunnel's and how the tunnel's hit it, averaged over the six tunnels when the tunnel is unknown. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor; then an expedition with good geodes deep is kept for a team that gets that deep, and the ones out of reach get weaker teams. An expedition with a known tunnel then takes the team suiting it: more geodes first, then the better types, so a strong team of the wrong types stays for another tunnel; it is played again on its own number in all six orders. A team kept for a later legendary geode says so. Only geodes count, weighted by the shard price of the gem they open into; with equal geodes, the team clearing more floors.",
         ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 250 floors.',
       },
     },
@@ -2884,25 +2884,19 @@
     }
     return out;
   }
-  // What loot is worth in money, by the game's own prices: an item at its sell value, else at the shop's; shards at the
-  // event shop's rare candy deal; a geode at the gem it opens into, a tier higher by chance; a fossil as a fossil item;
-  // a plate the game already gave turns into its geode, so it counts as that geode
-  function ugPrices() {
-    const C = NS.CONFIG, U = UGC(), sell = C.SELL?.VALUE || {};
-    const deal = (C.EVENT_SHOP || []).find((x) => x.id === 'rare-candy' && x.cost === 'shards' && x.price > 0);
-    const shard = deal ? (+sell['rare-candy'] || 0) * (deal.amount || 1) / deal.price : 0;
-    const geode = [0, 1, 2, 3].map((t) => {
+  // What a geode counts for: the shard price of the gem it opens into, a tier higher by chance as the game rolls it. A
+  // plate the game already gave turns into its geode, so it counts as that geode.
+  function ugGeodeW() {
+    const U = UGC();
+    return [0, 1, 2, 3].map((t) => {
       let reach = 1, gems = 0;
       for (let k = t; k <= 3; k++) { const stay = k < 3 ? 1 - (+U.GEODE_UP?.[k] || 0) : 1; gems += reach * stay * (+U.GEM_PRICE?.[k] || 0); reach *= 1 - stay; }
-      return gems * shard;
+      return gems;
     });
-    const fossil = Math.max(0, ...Object.values(UG_FOSSIL_ITEM).map((id) => +sell[id] || 0));
-    const item = (id) => +sell[id] || +C.EXP_CANDIES?.[id]?.price || +(C.SHOP || []).find((x) => x.id === id && x.price > 0)?.price || 0;
-    return { shard, geode, fossil, item };
   }
-  const ugWorth = (x, P) => (x.k === 'money' ? x.n : x.k === 'shards' ? x.n * P.shard : x.k === 'item' ? P.item(x.id)
-    : x.k === 'geode' || x.k === 'plate' ? P.geode[x.t] || 0 : x.k === 'fossil' ? P.fossil : 0);
-  // One expedition number from a start floor: the worth gathered by each floor and the floors of its legendary geodes,
+  // An item's price in the game (sell value, else Exp. Candy or shop price), only to show the dearest loot first
+  const ugItemPrice = (id) => { const C = NS.CONFIG; return +C.SELL?.VALUE?.[id] || +C.EXP_CANDIES?.[id]?.price || +(C.SHOP || []).find((x) => x.id === id && x.price > 0)?.price || 0; };
+  // One expedition number from a start floor: the geodes gathered by each floor and the floors of its legendary ones,
   // cached a minute (what the game can give follows the save slowly)
   let ugCache = { stamp: '', map: new Map() };
   function ugForecast(n, start, themeKey = null) {
@@ -2913,17 +2907,20 @@
     if (ugCache.stamp !== stamp) ugCache = { stamp, map: new Map() };
     const id = `${n}|${start}|${themeKey}`;
     if (ugCache.map.has(id)) return ugCache.map.get(id);
-    const P = ugPrices(), floors = ugLoot(n, start, UG_SCAN, themeKey), worth = [], legend = [];
+    const W = ugGeodeW(), floors = ugLoot(n, start, UG_SCAN, themeKey), geodes = [], legend = [];
     let sum = 0;
     floors.forEach((list, i) => {
-      for (const x of list) { sum += ugWorth(x, P); if ((x.k === 'geode' || x.k === 'plate') && x.t === 3) legend.push(i + 1); }
-      worth.push(sum);
+      for (const x of list) if (x.k === 'geode' || x.k === 'plate') { sum += W[x.t] || 0; if (x.t === 3) legend.push(i + 1); }
+      geodes.push(sum);
     });
-    const f = { n, start, floors, worth, legend };
+    const f = { n, start, floors, geodes, legend };
     ugCache.map.set(id, f);
     return f;
   }
-  const ugWorthTo = (f, floors) => (floors >= f.start ? f.worth[Math.min(floors, f.worth.length) - 1] || 0 : 0);
+  // What a run to a floor brings: its geodes, then (in ugGain, below any geode) the floors it clears, as the rest of
+  // the loot comes with depth
+  const ugGeo = (f, floors) => (floors >= f.start ? f.geodes[Math.min(floors, f.geodes.length) - 1] || 0 : 0);
+  const ugGain = (f, floors) => (floors >= f.start ? ugGeo(f, floors) * 1e4 + floors - f.start + 1 : 0);
   // The loot of floors from..to added up as the game pays it out
   function ugTally(floors, to) {
     const sum = { money: 0, shards: 0, items: {}, geodes: [0, 0, 0, 0], fossils: [], plates: [] };
@@ -2940,9 +2937,10 @@
     return sum;
   }
   // Who can go, as Underground.why has it: in your PC, party and buddy included, not on a Candy Factory run, allowed in
-  // Sinnoh while the regions are apart, and not gone yet today. Strength: the sum of a Pokémon's stats now.
+  // Sinnoh while the regions are apart, and not gone yet today. Strength: the sum of a Pokémon's stats now, times how its
+  // types fare in each tunnel (ugFit); ranked by the average over the six, the tunnels after the next being unknown.
   function ugPool(st) {
-    const G = NS.Game, out = [];
+    const G = NS.Game, out = [], themes = st.C.THEMES.map((x) => x.key);
     let candy = new Set();
     try { candy = new Set((NS.CandyRun?.run()?.mons || []).map((m) => m.src)); } catch {}
     for (const mon of G.S.mons || []) {
@@ -2950,11 +2948,23 @@
       try { if (G.can(mon, 'region', 'sinnoh')) continue; } catch { continue; }
       let power = 0;
       try { power = Object.values(G.statsOf(mon)).reduce((s, v) => s + (+v || 0), 0); } catch {}
-      out.push({ mon, power });
+      const fit = Object.fromEntries(themes.map((th) => [th, ugFit(mon, th)]));
+      out.push({ mon, power, fit, mean: themes.reduce((sum, th) => sum + fit[th], 0) / themes.length || 1 });
     }
-    return out.sort((a, b) => b.power - a.power);
+    return out.sort((a, b) => b.power * b.mean - a.power * a.mean);
   }
-  // Teams of three, strongest first: concentrating strength goes deepest, and depth is where the loot is
+  // How a Pokémon's types fare in a tunnel by the game's type chart: the wild Pokémon and guards there all share one of
+  // the tunnel's types, and each side attacks with its best move, its own types getting a bonus. So: the best of its
+  // types against the tunnel's, over what the tunnel's types do to it; 1 when either side's types are unknown.
+  function ugFit(mon, th) {
+    const chart = NS.TYPE_CHART || {}, mine = NS.Game.DEX?.[mon.id]?.types || [], theirs = ugTheme(th)?.types || [];
+    if (!mine.length || !theirs.length) return 1;
+    const eff = (a, d) => chart[a]?.[d] ?? 1;
+    const hit = theirs.reduce((sum, d) => sum + Math.max(...mine.map((a) => eff(a, d))), 0) / theirs.length;
+    const take = theirs.reduce((sum, a) => sum + mine.reduce((p, d) => p * eff(a, d), 1), 0) / theirs.length;
+    return (hit + 0.5) / (take + 0.5);
+  }
+  // Teams of three, strongest first: concentrating strength goes deepest, and depth is where the geodes are
   const ugTeams = (pool, k) => Array.from({ length: Math.min(k, Math.floor(pool.length / 3)) }, (_, i) => pool.slice(i * 3, i * 3 + 3).map((p) => p.mon));
   // The best way to give the next K expeditions one team each. gains[t][k][b + 1] is what team t brings on expedition k
   // ({ value, reach }), b being one of the F bays that send first (expeditions 0..F-1 take one each) or -1 for a tunnel
@@ -2988,9 +2998,9 @@
   }
   // ---- Today's plan: which team goes on which coming expedition, into which bay and from which floor ----
   // Each team is played through every tunnel from every start it can use, on the next expedition's number; the coming
-  // expeditions then get the teams bringing the most (ugAssign): a known tunnel for the bays sending first, the average
-  // of the six for the rest. The expeditions with a known tunnel are played again on their own numbers, in all six
-  // orders of their team, which changes how the fights go.
+  // expeditions then get the teams bringing the most geodes (ugAssign): a known tunnel for the bays sending first, the
+  // average of the six for the rest. Those with a known tunnel then take the team suiting that tunnel best, played again
+  // on their own numbers in all six orders of the team, which changes how the fights go.
   let ugPlan = null, ugJob = null;
   const UG_ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   async function ugSim(team, themeKey, start, n, job) {
@@ -3004,7 +3014,7 @@
     return { floors: Math.max(0, +r.floors || 0), lost: r.lost || null, ms: steps * UGC().STEP_MS };
   }
   async function ugCompute(st, job) {
-    const C = st.C, themes = C.THEMES.map((x) => x.key), starts = ugStarts(st), P = ugPrices();
+    const C = st.C, themes = C.THEMES.map((x) => x.key), starts = ugStarts(st), W = ugGeodeW();
     const pool = ugPool(st), teams = ugTeams(pool, st.left), T = teams.length, K = T;
     if (!K) return { n0: st.n, day: st.day, steps: [], pool: pool.length };
     // The bays sending first: free ones and ones back from their expedition, else the one coming back first
@@ -3013,7 +3023,7 @@
     const F = Math.min(first.length, K);
     // Depth of each team in each tunnel from each start, deeper while it still clears the floor it starts on: fresh,
     // a team can start past where it gives out from floor 1 and still reach a deep geode
-    job.total = T * themes.length * starts.length + F * UG_ORDERS.length * starts.length;
+    job.total = T * themes.length * starts.length + F * (3 + UG_ORDERS.length * starts.length);
     const ref = teams.map(() => ({}));
     for (let t = 0; t < T; t++) {
       for (const th of themes) {
@@ -3025,13 +3035,13 @@
       }
     }
     const reach = (t, th, s) => ref[t][th][s]?.floors || 0;
-    const milestones = (C.MILESTONES || []).filter((m) => m.geode != null && !st.miles[m.floor]).map((m) => ({ floor: m.floor, value: P.geode[m.geode] || 0 }));
+    const milestones = (C.MILESTONES || []).filter((m) => m.geode != null && !st.miles[m.floor]).map((m) => ({ floor: m.floor, value: (W[m.geode] || 0) * 1e4 }));
     // What a team brings on expedition k: in a known tunnel from its best start, or from the start best on average
     const gainIn = (t, k, th) => {
       let best = { value: -1, reach: 0, start: 1 };
       for (const s of starts) {
         if (!ref[t][th][s]) continue;
-        const r = reach(t, th, s), v = ugWorthTo(ugForecast(st.n + k, s, th), r);
+        const r = reach(t, th, s), v = ugGain(ugForecast(st.n + k, s, th), r);
         if (v > best.value) best = { value: v, reach: r, start: s };
       }
       return best;
@@ -3041,42 +3051,64 @@
       for (const s of starts) {
         const rs = themes.map((th) => (ref[t][th][s] ? reach(t, th, s) : -1));
         if (rs.some((r) => r < 0)) continue;
-        const v = rs.reduce((sum, r) => sum + ugWorthTo(ugForecast(st.n + k, s), r), 0) / rs.length;
+        const v = rs.reduce((sum, r) => sum + ugGain(ugForecast(st.n + k, s), r), 0) / rs.length;
         if (v > best.value) best = { value: v, reach: [...rs].sort((a, b) => a - b)[rs.length >> 1], start: s, low: Math.min(...rs), high: Math.max(...rs) };
       }
       return best;
     };
     const gains = teams.map((_, t) => Array.from({ length: K }, (__, k) => [gainAny(t, k), ...first.slice(0, F).map((b) => gainIn(t, k, b.next))]));
-    const plan = ugAssign(gains, T, K, F, milestones);
-    // The expeditions with a known tunnel, played on their own numbers in every order of their team
-    const steps = [];
-    for (let k = 0; k < plan.path.length; k++) {
-      const { team: t, bay: b } = plan.path[k], g = gains[t][k][b + 1], n = st.n + k;
-      const step = { k, n, team: teams[t], tier: t, bay: b >= 0 ? first[b].bay : null, theme: b >= 0 ? first[b].next : null, start: g.start, reach: g.reach, low: g.low, high: g.high, exact: false };
-      if (b >= 0) {
-        let best = null;
-        for (const order of UG_ORDERS) {
-          const team = order.map((i) => teams[t][i]);
-          for (const s of starts) {
-            if (s !== 1 && !(ref[t][step.theme]?.[s]?.floors >= s)) { job.done++; continue; }
-            const r = await ugSim(team, step.theme, s, n, job), v = ugWorthTo(ugForecast(n, s, step.theme), r.floors);
-            if (!best || v > best.v) best = { v, team, start: s, ...r };
-          }
-        }
-        Object.assign(step, { team: best.team, start: best.start, reach: best.floors, lost: best.lost, ms: best.ms, exact: true });
-      } else {
-        const runs = themes.map((th) => ref[t][th][g.start]).filter(Boolean);
+    const steps = ugAssign(gains, T, K, F, milestones).path.map(({ team: t, bay: b }, k) => {
+      const g = gains[t][k][b + 1];
+      return { k, n: st.n + k, team: teams[t], tier: t, bay: b >= 0 ? first[b].bay : null, theme: b >= 0 ? first[b].next : null, start: g.start, reach: g.reach, low: g.low, high: g.high, exact: false };
+    });
+    // A team kept for a later expedition's legendary geode stays out of the ones sent first
+    const busy = new Set();
+    for (const s of steps) if (s.bay == null && ugForecast(s.n, s.start).legend.some((x) => x <= s.reach)) for (const m of s.team) busy.add(m.uid);
+    const byUid = new Map(pool.map((p) => [p.mon.uid, p]));
+    const suits = (team, th) => team.reduce((sum, m) => { const p = byUid.get(m.uid); return sum + (p ? p.fit[th] / p.mean : 1); }, 0);
+    for (const step of steps) {
+      if (step.bay == null) {
+        const runs = themes.map((th) => ref[step.tier][th][step.start]).filter(Boolean);
         step.ms = runs.reduce((sum, r) => sum + r.ms, 0) / Math.max(1, runs.length);
+        continue;
       }
-      const f = ugForecast(n, step.start, step.theme);
-      step.value = ugWorthTo(f, step.reach);
+      // A known tunnel: the team the assignment gave it, against the three strongest here by their types and the three
+      // strongest of those faring here at least as well as on average. More geodes wins, then the types suiting this
+      // tunnel, so a strong team of the wrong types stays for a tunnel of its own.
+      const th = step.theme, free = pool.filter((p) => !busy.has(p.mon.uid));
+      const top = (list) => [...list].sort((a, b) => b.power * b.fit[th] - a.power * a.fit[th]).slice(0, 3).map((p) => p.mon);
+      const cands = [];
+      for (const team of [step.team, top(free), top(free.filter((p) => p.fit[th] >= p.mean))]) {
+        if (team.length === 3 && team.every((m) => !busy.has(m.uid)) && !cands.some((c) => team.every((m) => c.includes(m)))) cands.push(team);
+      }
+      job.done += 3 - cands.length;
+      let pick = null;
+      for (const team of cands) {
+        const r = await ugSim(team, th, step.start, step.n, job);
+        const c = { team, geo: ugGeo(ugForecast(step.n, step.start, th), r.floors), fit: suits(team, th), floors: r.floors };
+        if (!pick || c.geo > pick.geo || (c.geo === pick.geo && (c.fit > pick.fit || (c.fit === pick.fit && c.floors > pick.floors)))) pick = c;
+      }
+      // Then in every order, from each start while it still clears the floor it starts on
+      let best = null;
+      for (const order of UG_ORDERS) {
+        const team = order.map((i) => pick.team[i]);
+        for (const [i, s] of starts.entries()) {
+          const r = await ugSim(team, th, s, step.n, job), v = ugGain(ugForecast(step.n, s, th), r.floors);
+          if (!best || v > best.v) best = { v, team, start: s, ...r };
+          if (r.floors < s) { job.done += starts.length - 1 - i; break; }
+        }
+      }
+      Object.assign(step, { team: best.team, start: best.start, reach: best.floors, lost: best.lost, ms: best.ms, exact: true });
+      for (const m of best.team) busy.add(m.uid);
+    }
+    for (const step of steps) {
+      const f = ugForecast(step.n, step.start, step.theme);
       step.legend = f.legend.filter((x) => x <= step.reach);
       step.missed = f.legend.filter((x) => x > step.reach && x <= step.reach + 30);
-      steps.push(step);
     }
     // Milestones go to the first expedition reaching them
-    for (const m of milestones) { const s = steps.find((x) => x.reach >= m.floor); if (s) { s.value += m.value; (s.miles ||= []).push(m.floor); } }
-    return { n0: st.n, day: st.day, steps, pool: pool.length, total: steps.reduce((sum, s) => sum + s.value, 0) };
+    for (const m of milestones) { const s = steps.find((x) => x.reach >= m.floor); if (s) (s.miles ||= []).push(m.floor); }
+    return { n0: st.n, day: st.day, steps, pool: pool.length };
   }
   async function ugMakePlan() {
     const st = ugState();
@@ -4841,20 +4873,19 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
   const ugGeodeName = (i) => tr(UGC().LOOT.GEODES?.[i] || '');
   const ugThemeName = (key) => { const x = ugTheme(key); return x ? tr(x.name) : ''; };
   const ugHM = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return T().shHM(Math.floor(m / 60), m % 60); };
-  // Loot as icons, the worth most first
+  // Loot as icons: geodes from the legendary down, plates, fossils and shards, then items by the game's price
   function ugChips(sum, max = 9) {
-    const P = ugPrices(), L = UGC().LOOT, chips = [];
-    const add = (src, title, n, v) => chips.push({ v, h: `<span class="cc-ugi" title="${esc(title)}"><img src="${esc(src)}" alt="">${n > 1 ? `<small>×${big(n)}</small>` : ''}</span>` });
-    sum.geodes.forEach((n, i) => { if (n) add(ugGeodeSrc(i), ugGeodeName(i), n, n * P.geode[i]); });
-    for (const p of sum.plates) add(ugGeodeSrc(p.t), tr(L.PLATES?.[p.type] || ''), 1, P.geode[p.t]);
+    const L = UGC().LOOT, chips = [];
+    const add = (src, title, n) => chips.push(`<span class="cc-ugi" title="${esc(title)}"><img src="${esc(src)}" alt="">${n > 1 ? `<small>×${big(n)}</small>` : ''}</span>`);
+    for (const i of [3, 2, 1, 0]) if (sum.geodes[i]) add(ugGeodeSrc(i), ugGeodeName(i), sum.geodes[i]);
+    for (const p of sum.plates) add(ugGeodeSrc(p.t), tr(L.PLATES?.[p.type] || ''), 1);
     const fossils = {};
     for (const id of sum.fossils) fossils[id] = (fossils[id] || 0) + 1;
-    for (const [id, n] of Object.entries(fossils)) add(itemSrc(UG_FOSSIL_ITEM[id] || 'old-amber'), rawName(+id), n, n * P.fossil);
-    for (const [id, n] of Object.entries(sum.items)) add(itemSrc(id), itemName(id), n, n * P.item(id));
-    if (sum.shards) add(itemSrc('event-shard'), itemName('event-shard'), sum.shards, sum.shards * P.shard);
-    chips.sort((a, b) => b.v - a.v);
+    for (const [id, n] of Object.entries(fossils)) add(itemSrc(UG_FOSSIL_ITEM[id] || 'old-amber'), rawName(+id), n);
+    if (sum.shards) add(itemSrc('event-shard'), itemName('event-shard'), sum.shards);
+    for (const [id, n] of Object.entries(sum.items).sort((a, b) => ugItemPrice(b[0]) - ugItemPrice(a[0]))) add(itemSrc(id), itemName(id), n);
     const more = chips.length - max;
-    return `<div class="cc-ugl">${chips.slice(0, max).map((c) => c.h).join('')}${more > 0 ? `<span class="cc-ugi cc-dim">+${more}</span>` : ''}${sum.money ? `<span class="cc-ugm">${big(sum.money)} ₽</span>` : ''}</div>`;
+    return `<div class="cc-ugl">${chips.slice(0, max).join('')}${more > 0 ? `<span class="cc-ugi cc-dim">+${more}</span>` : ''}${sum.money ? `<span class="cc-ugm">${big(sum.money)} ₽</span>` : ''}</div>`;
   }
   // A team in the order it goes, marking who leaves the party or the buddy spot (the game takes them out when sent)
   function ugTeamHTML(mons, ordered) {
@@ -4888,7 +4919,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       s.miles?.length && `<div class="cc-ugn cc-ugy">${esc(t.ugMile(s.miles))}</div>`,
       s.missed.length && `<div class="cc-ugn">${esc(t.ugMissed(g, s.missed))}</div>`,
     ].filter(Boolean).join('');
-    return `<div class="cc-ugs${first ? ' cc-next' : ''}"><div class="cc-ugh"><b>${t.ugStep(s.k + 1, s.n)}</b><span>${where}</span><em>${t.ugWorth(big(s.value))}</em></div>${ugTeamHTML(s.team, s.exact)}
+    return `<div class="cc-ugs${first ? ' cc-next' : ''}"><div class="cc-ugh"><b>${t.ugStep(s.k + 1, s.n)}</b><span>${where}</span></div>${ugTeamHTML(s.team, s.exact)}
 <div class="cc-ugn">${[t.ugStart(s.start), reach, s.ms ? t.ugTime(ugHM(s.ms)) : ''].filter(Boolean).join(' · ')}</div>${notes}${ugChips(ugTally(f.floors, s.reach))}</div>`;
   }
   function ugPlanHTML(st) {
@@ -4903,14 +4934,15 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     else if (!ugPlan.steps.length) body = `<div class="cc-empty">${t.ugNoTeam}</div>`;
     else if (from >= ugPlan.steps.length) body = `<div class="cc-empty">${t.ugPlanDone}</div>`;
     else {
-      // The coming expeditions with a known tunnel (the next one in any case); of the later ones, only a team kept for
-      // a legendary geode it reaches there
+      // The coming expeditions with a known tunnel; of the later ones, only a team kept for a legendary geode it reaches
+      // there. A step without a known tunnel shows only while no tunnel is drawn at all: the ones sent first may have
+      // taken its Pokémon, so it is worked out again once its tunnel is drawn.
       const rest = ugPlan.steps.slice(from), bays = ugBays(st), redo = !rest[0].exact && bays.some((b) => b.next), g = ugGeodeName(3);
-      const shown = rest.filter((s, i) => !i || s.exact), later = rest.slice(shown.length);
+      const exact = rest.filter((s) => s.exact), shown = exact.length ? exact : redo ? [] : rest.slice(0, 1), later = rest.slice(shown.length);
       const keep = later.filter((s) => s.legend.length).map((s) => `<div class="cc-ugkeep"><span class="cc-ugsp">${s.team.map((m) => spr(m.id, 30, 26, !!m.shiny)).join('')}</span>
 <span class="cc-ugnames"><span>${s.team.map((m) => nameOf(m.id)).join(lang === 'zh' ? '、' : ', ')}</span><small>${esc(t.ugKeep(s.n, g, s.legend, s.start))}</small></span></div>`).join('');
       body = (redo ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugRedo}</div>` : '') + shown.map((s, i) => ugStepHTML(s, i === 0, bays)).join('')
-        + keep + (later.length ? `<div class="cc-ugfoot">${t.ugLater(later.length)}</div>` : '');
+        + keep + (later.length && shown.length ? `<div class="cc-ugfoot">${t.ugLater(later.length)}</div>` : '');
     }
     return `<div class="cc-sec"><div class="cc-label"><span>${t.ugPlan}</span>${helpBtn('ugPlan')}${btn}</div>${body}</div>`;
   }

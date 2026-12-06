@@ -2248,34 +2248,55 @@ test("build check: any of the game's own bundles passes under the verified BUILD
   }
   window.BUILD = 'ffffffffff'; assert.equal(ok(`${base}f203bbb4dc.js`), false);
 });
-test('underground plan: the strongest team is kept for the later expedition whose legendary geode it reaches, from a deeper start when it must; a weaker team takes the one without', async () => {
-  // The game's simulate, faked: from floor 1 the strong team gets 10 floors deep and the weak one 3; started at floor 25,
-  // the strong team gets to 32 while the weak one falls on the first floor
-  const g = game({ more: () => ({ Underground: {
-    dayKey: () => 'd1', themeOf: (key) => ({ key }), arceusOut: () => false, progress: () => null,
-    simulate: async (team, _theme, start) => ({ floors: team[0].uid.startsWith('strong') ? (start > 1 ? 32 : 10) : (start > 1 ? start - 1 : 3), lost: 'wild', at: [], steps: 10, end: 10 }),
-  } }) });
-  // Every roll lands on money, but expedition 1's wall roll on floor 30 lands on the legendary geode
-  Object.assign(g.ns.Game, { fixedRoll: (_key, seed, i) => (seed === '1:30' && i === 2 ? 0.9 : 0), statsOf: (mon) => ({ hp: mon.power }), can: () => null });
-  Object.assign(g.ns.CONFIG, {
-    SELL: { VALUE: { 'rare-candy': 20000 } }, EVENT_SHOP: [{ id: 'rare-candy', cost: 'shards', price: 30, amount: 3 }],
-    UNDERGROUND: {
-      OPEN_BADGE: 'Forêt', PER_DAY: 2, PER_BOUGHT: [1, 1, 2], SLOTS: 1, SLOT_BUY: [150, 500, 1000], STEP_MS: 2800, GUARD_EVERY: 0,
-      START_FLOORS: [25], START_BONUS: {}, MILESTONES: [], GEODE_UP: [], GEM_PRICE: [100, 170, 340, 1000], THEMES: [{ key: 'volcanic', name: 'Volcaniques', types: [] }],
-      LOOT: { BANDS: [1], FIGHT: [100], MONEY: [100], SHARDS: [1], GUARD_SHARDS: [1], GUARD_MULT: 3, WALL_ROLLS: 1, GUARD_ROLLS: 0, PLATE_THEME: 4,
-        ITEMS: [{ id: 'money', kind: 'money', w: [1] }, { id: 'geode3', kind: 'geode', tier: 3, w: [1] }], PLATES: {}, FOSSILS: {}, GEODES: [] },
-    },
-  });
-  g.state.under = { day: 'd1', sent: 0, used: {}, slots: [], next: {}, n: 0, best: 25 };
-  g.state.mons.push(...['strong1', 'strong2', 'strong3'].map((uid) => ({ uid, id: 1, power: 900 })), ...['weak1', 'weak2', 'weak3'].map((uid) => ({ uid, id: 2, power: 300 })));
+// Works an Underground plan out on a fake game, the game's simulate and fixedRoll faked; every wall roll that is not
+// money finds a geode of the given tier. Each simulation yields a turn to the page in between.
+async function ugPlanOf({ simulate, roll, geode, mons, ug = {}, under = {}, more = {}, dex = {} }) {
+  const g = game({ more: () => ({ ...more, Underground: { dayKey: () => 'd1', themeOf: (key) => ({ key }), arceusOut: () => false, progress: () => null, simulate } }) });
+  Object.assign(g.ns.Game, { fixedRoll: roll, statsOf: (mon) => ({ hp: mon.power }), can: () => null, DEX: dex });
+  Object.assign(g.ns.CONFIG, { UNDERGROUND: {
+    OPEN_BADGE: 'Forêt', PER_DAY: 2, PER_BOUGHT: [1, 1, 2], SLOTS: 1, SLOT_BUY: [150, 500, 1000], STEP_MS: 2800, GUARD_EVERY: 0,
+    START_FLOORS: [], START_BONUS: {}, MILESTONES: [], GEODE_UP: [], GEM_PRICE: [100, 170, 340, 1000], THEMES: [{ key: 'volcanic', name: 'Volcaniques', types: [] }],
+    LOOT: { BANDS: [1], FIGHT: [100], MONEY: [100], SHARDS: [1], GUARD_SHARDS: [1], GUARD_MULT: 3, WALL_ROLLS: 1, GUARD_ROLLS: 0, PLATE_THEME: 4,
+      ITEMS: [{ id: 'money', kind: 'money', w: [1] }, { id: `geode${geode}`, kind: 'geode', tier: geode, w: [1] }], PLATES: {}, FOSSILS: {}, GEODES: [] },
+    ...ug,
+  } });
+  g.state.under = { day: 'd1', sent: 0, used: {}, slots: [], next: {}, n: 0, best: 25, ...under };
+  g.state.mons.push(...mons);
   let plan = null;
   g.run('ugCompute(ugState(), { done: 0, total: 0, stop: false })').then((p) => { plan = p; });
-  // Each simulation yields a turn to the page in between
-  for (let i = 0; i < 100 && !plan; i++) {
+  for (let i = 0; i < 200 && !plan; i++) {
     await new Promise((resolve) => setImmediate(resolve));
     for (const [id, t] of [...g.timers]) { g.timers.delete(id); t.fn(); }
   }
   assert.ok(plan, 'the plan was worked out');
+  return plan;
+}
+const ugMons = (kind, id, power) => [1, 2, 3].map((i) => ({ uid: `${kind}${i}`, id, power }));
+test('underground plan: the strongest team is kept for the later expedition whose legendary geode it reaches, from a deeper start when it must; a weaker team takes the one without', async () => {
+  // From floor 1 the strong team gets 10 floors deep and the weak one 3; started at floor 25, the strong team gets to 32
+  // while the weak one falls on the first floor. Only expedition 1's wall roll on floor 30 finds a geode, a legendary one.
+  const plan = await ugPlanOf({
+    simulate: async (team, _theme, start) => ({ floors: team[0].uid.startsWith('strong') ? (start > 1 ? 32 : 10) : (start > 1 ? start - 1 : 3), lost: 'wild', at: [], steps: 10, end: 10 }),
+    roll: (_key, seed, i) => (seed === '1:30' && i === 2 ? 0.9 : 0), geode: 3, ug: { START_FLOORS: [25] },
+    mons: [...ugMons('strong', 1, 900), ...ugMons('weak', 2, 300)],
+  });
   assert.deepEqual(Array.from(plan.steps, (s) => [s.n, Array.from(s.team, (m) => m.uid), s.start]), [[0, ['weak1', 'weak2', 'weak3'], 1], [1, ['strong1', 'strong2', 'strong3'], 25]]);
   assert.deepEqual(Array.from(plan.steps, (s) => Array.from(s.legend)), [[], [30]]);
+});
+test('underground plan: in a known tunnel a strong team of the wrong types stays back when a team suiting the tunnel finds the same geodes, and goes when it finds more', async () => {
+  // A Flooded tunnel (Water) next and one expedition a day; three strong Fire Pokémon and three weak Grass ones. Only
+  // expedition 0's wall roll on floor 10 finds a geode.
+  const run = (floors) => ugPlanOf({
+    simulate: async (team) => ({ floors: floors[team[0].uid.replace(/\d/, '')], lost: 'wild', at: [], steps: 10, end: 10 }),
+    roll: (_key, seed, i) => (seed === '0:10' && i === 2 ? 0.9 : 0), geode: 2,
+    ug: { PER_DAY: 1, THEMES: [{ key: 'flooded', name: 'Inondées', types: ['water'] }, { key: 'volcanic', name: 'Volcaniques', types: ['fire'] }] },
+    more: { TYPE_CHART: { fire: { water: 0.5, grass: 2 }, water: { fire: 2, grass: 0.5 }, grass: { water: 2, fire: 0.5 } } },
+    dex: { 1: { types: ['fire'] }, 2: { types: ['grass'] } }, under: { next: { 0: 'flooded' } },
+    mons: [...ugMons('fire', 1, 900), ...ugMons('grass', 2, 300)],
+  });
+  const sent = (plan) => Array.from(plan.steps[0].team, (m) => m.uid).sort();
+  // Both get past the geode, the Fire team deeper: the Grass team goes, the Fire one stays for a tunnel of its own
+  assert.deepEqual(sent(await run({ fire: 20, grass: 12 })), ['grass1', 'grass2', 'grass3']);
+  // Only the Fire team gets there: more geodes come first
+  assert.deepEqual(sent(await run({ fire: 20, grass: 5 })), ['fire1', 'fire2', 'fire3']);
 });
