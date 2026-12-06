@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.1.0
+// @version      5.1.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, and what each Underground expedition brings with a plan for today's teams.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励和今天的派遣方案。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  window.__pcTools = '5.1.0';
+  window.__pcTools = '5.1.1';
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
   if (isOff()) { offNotice(); return; }
@@ -245,20 +245,21 @@
       eggPredOff: '服务器结果与本地算法不符，已关闭异色预测',
       eggLinkedTag: '本地预测', eggPredOffTag: '预测已关',
       ugLocked: (b) => `获得${b}后开放`, ugNoSave: '先在游戏里打开一次地下通道',
-      ugToday: '今天', ugLeft: (n, of) => `还能派 ${n}/${of} 次`, ugNextNo: (n) => `下一次 #${n}`, ugReset: (d) => `${d}后恢复次数`,
+      ugToday: '今天', ugLeft: (n, of) => `还能派 ${n}/${of} 次`, ugNextNo: (n) => `下一次是 ${n} 号`,
       ugBay: (b) => `${b} 号栏位`, ugFree: '空闲', ugBack: '已回来，可领取', ugFloor: (f, of) => `第 ${f}/${of} 层`, ugIn: (d) => `${d}后回来`,
       ugThen: (x) => `之后：${x}`, ugUnknownTheme: '通道未定',
       ugPlan: '派遣方案', ugCalc: '计算方案', ugRecalc: '重新计算', ugStop: '停止', ugCalcing: (a, b) => `计算中 ${a}/${b}`,
-      ugPlanNone: '按「计算方案」，用游戏自己的模拟算出今天剩下的每一次派哪三只、进哪个栏位、从几层出发。',
+      ugPlanNone: '算出今天每次派哪三只、从几层出发。',
       ugPlanStale: '派遣和方案不一样，或者已经过了一天；请重新计算。', ugPlanFail: '计算失败，请重试。', ugPlanDone: '方案里的派遣都已派出。',
       ugNoneLeft: '今天的次数用完了。', ugNoTeam: '可派的宝可梦不足 3 只。', ugRedo: '下一次的通道已经抽出，重新计算可得准确结果',
       ugWait: (b, d) => `${b}${d}后回来，领取后再派`, ugCollect: (b) => `先领取${b}再派`,
-      ugStep: (k, n) => `第 ${k} 次 · #${n}`, ugStart: (f) => `从第 ${f} 层出发`, ugReach: (f) => `到第 ${f} 层`,
+      ugStep: (k, n) => `第 ${k} 次 · ${n} 号`, ugStart: (f) => `从第 ${f} 层出发`, ugReach: (f) => `到第 ${f} 层`,
       ugReachAbout: (a, b) => (a === b ? `约到第 ${a} 层` : `约到第 ${a}–${b} 层（看通道）`), ugNoFloor: '过不了第 1 层',
-      ugLost: { guard: '倒在守卫前', wild: '倒在野生宝可梦前' }, ugTime: (d) => `约 ${d}`, ugWorth: (v) => `价值约 ${v}`, ugTotal: (v) => `合计价值约 ${v}`,
+      ugLost: { guard: '倒在守卫前', wild: '倒在野生宝可梦前' }, ugTime: (d) => `约 ${d}`, ugWorth: (v) => `价值约 ${v}`,
       ugLegend: (g, fs) => `${g}：第 ${fs.join('、')} 层`, ugMissed: (g, fs) => `再深一点还有${g}：第 ${fs.join('、')} 层`, ugMile: (fs) => `含第 ${fs.join('、')} 层的里程碑奖励`,
       ugInParty: '在队伍中', ugBuddy: '伙伴', ugOrder: '按此顺序选',
-      ugAhead: '奖励透视', ugFromH: '出发层', ugNoLegend: (g, n) => `${n} 层内没有${g}`, ugTo: (f, v) => `到 ${f} 层 ${v}`,
+      ugKeep: (n, g, fs, s) => `留给 ${n} 号：第 ${fs.join('、')} 层的${g}${s > 1 ? `，从第 ${s} 层出发` : ''}`, ugLater: (n) => `其余 ${n} 次等通道抽出后再算`,
+      ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       help: {
         route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
@@ -276,8 +277,8 @@
         slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
         pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
-        ugPlan: '可派的宝可梦按当前能力值总和排名，每三只一队。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：有传说晶洞的那一次留给够得着的队伍，没有的派较弱的队。通道已知的几次按自己的编号重算，并试遍三只的六种顺序；其余按六种通道取平均。价值按游戏数据折算：道具按卖价或商店价，碎片按活动商店兑换神奇糖果的比例，晶洞按开出宝石的碎片价。',
-        ugAhead: '每次探险的奖励在出发时就由编号定好，与队伍无关；队伍只决定走多深。这里是接下来每个编号的传说晶洞所在层，以及走到各层累计的价值。',
+        ugPlan: '可派的宝可梦按当前能力值总和排名，每三只一队。用游戏自带的模拟（不存档）跑出每队在各通道、各出发层能到几层，再分配：好奖励在深层的那一次，留给打得到那一层的队伍；够不着好奖励的几次，派较弱的队。只列出通道已知的几次，按自己的编号重算，并试遍三只的六种顺序；为后面的传说晶洞留下的队伍写在「留给」里。价值按游戏数据折算：道具按卖价或商店价，碎片按活动商店兑换神奇糖果的比例，晶洞按开出宝石的碎片价。',
+        ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 250 层内各种晶洞在第几层。',
       },
     },
     en: {
@@ -398,20 +399,21 @@
       eggPredOff: "Server results don't match the formula; shiny guesses are off",
       eggLinkedTag: 'Local guess', eggPredOffTag: 'Guesses off',
       ugLocked: (b) => `Opens after the ${b}`, ugNoSave: 'Open the Underground once in the game first',
-      ugToday: 'Today', ugLeft: (n, of) => `${n} of ${of} left`, ugNextNo: (n) => `next #${n}`, ugReset: (d) => `refills in ${d}`,
+      ugToday: 'Today', ugLeft: (n, of) => `${n} of ${of} left`, ugNextNo: (n) => `next #${n}`,
       ugBay: (b) => `Bay ${b}`, ugFree: 'Free', ugBack: 'Back, ready to collect', ugFloor: (f, of) => `floor ${f}/${of}`, ugIn: (d) => `back in ${d}`,
       ugThen: (x) => `then ${x}`, ugUnknownTheme: 'tunnel not drawn yet',
       ugPlan: 'Plan', ugCalc: 'Work it out', ugRecalc: 'Again', ugStop: 'Stop', ugCalcing: (a, b) => `Working it out ${a}/${b}`,
-      ugPlanNone: "Work it out: the game's own simulation finds, for each expedition left today, which three go, into which bay and from which floor.",
+      ugPlanNone: "Picks today's teams and start floors.",
       ugPlanStale: 'Expeditions left differently from the plan, or a new day began; work it out again.', ugPlanFail: 'Could not work it out; try again.', ugPlanDone: 'Every expedition in the plan has left.',
       ugNoneLeft: 'No expeditions left today.', ugNoTeam: 'Fewer than 3 Pokémon can go.', ugRedo: 'The next tunnel is drawn now; work it out again for an exact plan',
       ugWait: (b, d) => `${b} is back in ${d}; collect, then send`, ugCollect: (b) => `Collect ${b} first, then send`,
       ugStep: (k, n) => `${ordinal(k)} · #${n}`, ugStart: (f) => `from floor ${f}`, ugReach: (f) => `to floor ${f}`,
       ugReachAbout: (a, b) => (a === b ? `to about floor ${a}` : `to about floor ${a}–${b}, by tunnel`), ugNoFloor: 'cannot clear floor 1',
-      ugLost: { guard: 'stopped by a guard', wild: 'stopped by a wild Pokémon' }, ugTime: (d) => `about ${d}`, ugWorth: (v) => `worth ≈ ${v}`, ugTotal: (v) => `worth ≈ ${v} in all`,
+      ugLost: { guard: 'stopped by a guard', wild: 'stopped by a wild Pokémon' }, ugTime: (d) => `about ${d}`, ugWorth: (v) => `worth ≈ ${v}`,
       ugLegend: (g, fs) => `${g}: floor ${fs.join(', ')}`, ugMissed: (g, fs) => `A little deeper, another ${g}: floor ${fs.join(', ')}`, ugMile: (fs) => `with the floor ${fs.join(', ')} milestone`,
       ugInParty: 'In party', ugBuddy: 'Buddy', ugOrder: 'Pick them in this order',
-      ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugNoLegend: (g, n) => `No ${g} within ${n} floors`, ugTo: (f, v) => `to ${f}: ${v}`,
+      ugKeep: (n, g, fs, s) => `Kept for #${n}: the ${g} on floor ${fs.join(', ')}${s > 1 ? `, from floor ${s}` : ''}`, ugLater: (n) => `${n} more once their tunnels are drawn`,
+      ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       help: {
         route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
@@ -429,8 +431,8 @@
         slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
         pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
-        ugPlan: "Pokémon that can go are ranked by the sum of their stats now, three to a team. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor, then teams are handed out: an expedition with a legendary geode goes to a team that reaches it, one without to a weaker team. Expeditions with a known tunnel are played again on their own number, in all six orders of the team; the rest are averaged over the six tunnels. Worth follows game data: items at sell or shop price, shards at the event shop's rare candy rate, geodes at the shard price of the gem they open into.",
-        ugAhead: 'What an expedition brings is fixed by its number when it leaves, whatever the team; the team only decides how deep it gets. Here, for each coming number: its legendary geode floors, and what it is worth down to each floor.',
+        ugPlan: "Pokémon that can go are ranked by the sum of their stats now, three to a team. The game's own simulation (nothing saved) plays each team through every tunnel from every start floor; then an expedition whose good loot lies deep is kept for a team that gets that deep, and the ones whose good loot is out of reach get weaker teams. Only expeditions with a known tunnel are listed, played again on their own numbers in all six orders of the team; a team kept for a later legendary geode says so. Worth follows game data: items at sell or shop price, shards at the event shop's rare candy rate, geodes at the shard price of the gem they open into.",
+        ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 250 floors.',
       },
     },
   };
@@ -3009,15 +3011,16 @@
     const bays = ugBays(st), ready = bays.filter((b) => !b.slot || b.prog?.done);
     const first = (ready.length ? ready : bays.filter((b) => b.slot).sort((a, b) => (a.slot.end || 0) - (b.slot.end || 0)).slice(0, 1)).filter((b) => b.next);
     const F = Math.min(first.length, K);
-    // Depth of each team in each tunnel from each start: from floor 1, then from the starts it could reach
+    // Depth of each team in each tunnel from each start, deeper while it still clears the floor it starts on: fresh,
+    // a team can start past where it gives out from floor 1 and still reach a deep geode
     job.total = T * themes.length * starts.length + F * UG_ORDERS.length * starts.length;
     const ref = teams.map(() => ({}));
     for (let t = 0; t < T; t++) {
       for (const th of themes) {
-        const by = ref[t][th] = { 1: await ugSim(teams[t], th, 1, st.n, job) };
-        for (const s of starts.slice(1)) {
-          if (s <= by[1].floors + 10) by[s] = await ugSim(teams[t], th, s, st.n, job);
-          else job.done++;
+        const by = ref[t][th] = {};
+        let on = true;
+        for (const s of starts) {
+          if (on) { by[s] = await ugSim(teams[t], th, s, st.n, job); on = by[s].floors >= s; } else job.done++;
         }
       }
     }
@@ -3055,7 +3058,7 @@
         for (const order of UG_ORDERS) {
           const team = order.map((i) => teams[t][i]);
           for (const s of starts) {
-            if (s > g.reach + 10 && s !== 1) { job.done++; continue; }
+            if (s !== 1 && !(ref[t][step.theme]?.[s]?.floors >= s)) { job.done++; continue; }
             const r = await ugSim(team, step.theme, s, n, job), v = ugWorthTo(ugForecast(n, s, step.theme), r.floors);
             if (!best || v > best.v) best = { v, team, start: s, ...r };
           }
@@ -3759,7 +3762,14 @@
 #cc-panel .cc-uga{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
 #cc-panel .cc-ugfrom+.cc-uga,#cc-panel .cc-label+.cc-uga{border-top:0}
 #cc-panel .cc-ugno{font:20px/1 "Jersey 10",system-ui;color:var(--acc)}
-#cc-panel .cc-uga .cc-qn b{white-space:normal}
+#cc-panel .cc-ugno small{margin-left:1px;font:12px system-ui}
+#cc-panel .cc-ugg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0;font-size:12px;font-variant-numeric:tabular-nums}
+#cc-panel .cc-ugt{display:inline-flex;align-items:center;gap:3px}
+#cc-panel .cc-ugt img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
+#cc-panel .cc-ugt.cc-ugy{font-weight:600}
+#cc-panel .cc-ugkeep{display:flex;align-items:center;gap:8px;margin-top:8px;padding:7px 10px;border:1px dashed var(--line);border-radius:10px}
+#cc-panel .cc-ugkeep .cc-ugnames{flex-direction:column;gap:1px}
+#cc-panel .cc-ugkeep .cc-ugnames small{font-size:11.5px;color:var(--acc)}
 #cc-panel .cc-bets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #cc-panel .cc-bet{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);font-variant-numeric:tabular-nums}
 #cc-panel .cc-bet.cc-poor{opacity:.55}
@@ -4766,10 +4776,15 @@
   // Game Corner, read only: nothing here spins or launches. Slots: every bet's next 777 and BAR. Pachinko: the items the
   // middle hole gives next.
   const num = (n) => Math.round(n).toLocaleString('en-US');
-  // An amount from 10,000 up as 12.3K, 4.56M or 1.2B: three significant digits, a rounded 1,000 moving up a unit
+  // An amount from 10,000 up in three significant digits, a rounded 1,000 moving up a unit: 12.3K, 4.56M or 1.2B, and
+  // in Chinese 1.23 万 or 4.56 亿
   const big = (n) => {
     n = Math.round(n);
     if (Math.abs(n) < 1e4) return num(n);
+    if (lang === 'zh') {
+      const w = +(n / 1e4).toPrecision(3);
+      return Math.abs(w) < 1e4 ? `${w} 万` : `${+(n / 1e8).toPrecision(3)} 亿`;
+    }
     let i = 0, v = n;
     while (Math.abs(v) >= 1e3 && i < 3) { v /= 1e3; i++; }
     let s = +v.toPrecision(3);
@@ -4852,15 +4867,13 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
   }
   function ugTodayHTML(st) {
     const t = T(), now = NS.Game.time(), name = (key) => (key ? esc(ugThemeName(key)) : t.ugUnknownTheme);
-    // On the game's clock, which may run off the device's
-    let ends = '';
-    try { const ms = NS.Underground.dayEnds() - now; if (ms > 0) ends = ugHM(ms); } catch {}
+    // Times on the game's clock, which may run off the device's
     const rows = ugBays(st).map((b) => {
       if (!b.slot) return `<div class="cc-kv"><span>${t.ugBay(b.bay + 1)} · ${name(b.next)}</span><b class="cc-okc">${t.ugFree}</b></div>`;
       const state = b.prog?.done ? `<b class="cc-okc">${t.ugBack}</b>` : `<b>${t.ugFloor(b.prog?.floor ?? 0, +b.slot.res?.floors || 0)} · ${t.ugIn(ugHM(b.slot.end - now))}</b>`;
       return `<div class="cc-kv"><span>${t.ugBay(b.bay + 1)} · ${name(b.slot.theme)}<small>${t.ugThen(name(b.next))}</small></span>${state}</div>`;
     }).join('');
-    return `<div class="cc-sec"><div class="cc-label"><span>${t.ugToday}</span><span class="cc-meta">${t.ugLeft(st.left, st.perDay)} · ${t.ugNextNo(st.n)}</span>${helpBtn('ugToday')}</div>${rows}${ends ? `<div class="cc-ugfoot">${t.ugReset(ends)}</div>` : ''}</div>`;
+    return `<div class="cc-sec"><div class="cc-label"><span>${t.ugToday}</span><span class="cc-meta">${t.ugLeft(st.left, st.perDay)} · ${t.ugNextNo(st.n)}</span>${helpBtn('ugToday')}</div>${rows}</div>`;
   }
   function ugStepHTML(s, first, bays) {
     const t = T(), f = ugForecast(s.n, s.start, s.theme), g = ugGeodeName(3);
@@ -4890,22 +4903,32 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     else if (!ugPlan.steps.length) body = `<div class="cc-empty">${t.ugNoTeam}</div>`;
     else if (from >= ugPlan.steps.length) body = `<div class="cc-empty">${t.ugPlanDone}</div>`;
     else {
-      // An estimated next step whose tunnel has since been drawn: working it out again plays it exactly
-      const rest = ugPlan.steps.slice(from), bays = ugBays(st), redo = !rest[0].exact && bays.some((b) => b.next);
-      body = (redo ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugRedo}</div>` : '') + rest.map((s, i) => ugStepHTML(s, i === 0, bays)).join('')
-        + `<div class="cc-ugfoot">${t.ugTotal(big(rest.reduce((sum, s) => sum + s.value, 0)))}</div>`;
+      // The coming expeditions with a known tunnel (the next one in any case); of the later ones, only a team kept for
+      // a legendary geode it reaches there
+      const rest = ugPlan.steps.slice(from), bays = ugBays(st), redo = !rest[0].exact && bays.some((b) => b.next), g = ugGeodeName(3);
+      const shown = rest.filter((s, i) => !i || s.exact), later = rest.slice(shown.length);
+      const keep = later.filter((s) => s.legend.length).map((s) => `<div class="cc-ugkeep"><span class="cc-ugsp">${s.team.map((m) => spr(m.id, 30, 26, !!m.shiny)).join('')}</span>
+<span class="cc-ugnames"><span>${s.team.map((m) => nameOf(m.id)).join(lang === 'zh' ? '、' : ', ')}</span><small>${esc(t.ugKeep(s.n, g, s.legend, s.start))}</small></span></div>`).join('');
+      body = (redo ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugRedo}</div>` : '') + shown.map((s, i) => ugStepHTML(s, i === 0, bays)).join('')
+        + keep + (later.length ? `<div class="cc-ugfoot">${t.ugLater(later.length)}</div>` : '');
     }
     return `<div class="cc-sec"><div class="cc-label"><span>${t.ugPlan}</span>${helpBtn('ugPlan')}${btn}</div>${body}</div>`;
   }
-  // Today's coming numbers (or tomorrow's first when none is left), read from the chosen start floor
+  // Today's coming numbers (or tomorrow's first when none is left) from the chosen start floor: where their geodes lie
   function ugAheadHTML(st) {
-    const t = T(), starts = ugStarts(st), from = starts.includes(ugFrom) ? ugFrom : 1, g = ugGeodeName(3);
+    const t = T(), starts = ugStarts(st), from = starts.includes(ugFrom) ? ugFrom : 1, sep = lang === 'zh' ? '、' : ', ';
     const seg = starts.length > 1 ? `<div class="cc-ugfrom"><span>${t.ugFromH}</span><div class="cc-seg cc-turns">${starts.map((s) => `<button type="button" data-ug-from="${s}"${s === from ? ' class="cc-sel"' : ''}>${s}</button>`).join('')}</div></div>` : '';
     const rows = Array.from({ length: Math.max(1, st.left) }, (_, k) => {
-      const n = st.n + k, f = ugForecast(n, from);
-      const legend = f.legend.length ? `<b class="cc-ugy">${esc(t.ugLegend(g, f.legend))}</b>` : `<b class="cc-dim">${esc(t.ugNoLegend(g, UG_SCAN))}</b>`;
-      const marks = [50, 100, 150, 200, 250].filter((x) => x > from).map((x) => t.ugTo(x, big(ugWorthTo(f, x)))).join(' · ');
-      return `<div class="cc-uga"><span class="cc-ugno">#${n}</span><span class="cc-qn">${legend}<small class="cc-wrap">${marks}</small></span></div>`;
+      const n = st.n + k, at = [[], [], [], []];
+      ugForecast(n, from).floors.forEach((list, i) => { for (const x of list) if (x.k === 'geode' || x.k === 'plate') at[x.t]?.push(i + 1); });
+      // Most precious first, a floor holding two of a tier written once
+      const groups = [3, 2, 1, 0].filter((i) => at[i].length).map((i) => {
+        const fs = [];
+        for (const f of at[i]) { const last = fs[fs.length - 1]; if (last?.f === f) last.n++; else fs.push({ f, n: 1 }); }
+        const list = fs.map((x) => (x.n > 1 ? `${x.f}×${x.n}` : x.f)).join(sep);
+        return `<span class="cc-ugt${i === 3 ? ' cc-ugy' : ''}" title="${esc(ugGeodeName(i))}"><img src="${esc(ugGeodeSrc(i))}" alt="">${esc(t.ugFloors(list, fs.length))}</span>`;
+      }).join('');
+      return `<div class="cc-uga"><span class="cc-ugno">${lang === 'zh' ? `${n}<small>号</small>` : `#${n}`}</span><span class="cc-ugg">${groups || `<span class="cc-dim">${esc(t.ugNoGeode(UG_SCAN))}</span>`}</span></div>`;
     }).join('');
     return `<div class="cc-sec"><div class="cc-label"><span>${t.ugAhead}</span>${helpBtn('ugAhead')}</div>${seg}${rows}</div>`;
   }
