@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.13.0
+// @version      5.13.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.13.0';
+  const VERSION = '5.13.1';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -205,7 +205,7 @@
       shOnlyBerry: (b) => `需${b}生效`, shBerryHave: (b, n) => `${b} ×${n}`,
       shOnlyIn: (regs) => `仅在${regs.join('、')}为异色`, shOnlyRun: (n, regs) => `第 ${n} 场仅在${regs.join('、')}为异色`, shWhenAway: (regs) => `（仅在${regs.join('、')}为异色）`,
       shAwayFirst: (n, k, regs) => `更早的第 ${n} 场仅在${regs.join('、')}为异色，还要 ${k} 场`,
-      shEat: (b) => `自动使用${b}`, shEatTip: (b, k) => `需${b}生效才是异色的那一场，到上述时间从游戏「消耗品」使用一颗；速度未知时，在该场前 ${k} 场内使用。当前效果能持续到那一场则不使用`,
+      shEat: (b) => `自动使用${b}`, shEatTip: (b) => `自动使用${b}：只有${b}生效才是异色的那一场，按「后续野生异色」里写的时间吃一颗；生效中的那颗撑得到就不吃。`,
       shEatAt: (b, n) => `第 ${n} 场后使用${b}`, shEatLasts: (b, n) => `当前${b}可持续到第 ${n} 场`, shEatSoon: (b, n) => `即将为第 ${n} 场使用${b}`,
       shEatNone: (b) => `${b}已用完`, shEatNoBag: () => '需在冒险页面使用', shEatFailed: (b, n) => `第 ${n} 场使用${b}失败，本场不再尝试`,
       shAhead: (n) => `场后为异色 · 第 ${n} 场`, shNextUp: (n) => `下一场即为异色 · 第 ${n} 场`,
@@ -214,8 +214,8 @@
       shCatchBerry: (b) => `需先使用${b}`, shCatchEat: (b) => `届时自动使用${b}`, shDrawEat: (b) => `选定后届时自动使用${b}`,
       shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色在本步`), shNotRun: (n) => `第 ${n} 场异色不在本轮`, shShiny: '异色',
       shTargets: '异色目标', shSearch: '搜索宝可梦，设为异色目标', shOwned: '已有异色', shAdd: '添加',
-      shAuto: '异色定位', shAutoTip: (a, b) => `下一只异色进入 ${a} 场内时，前往能让它落在目标上的章节等待，并在合适时机重开，排在前面的目标优先；需要${b}才能捕获时，届时从游戏「消耗品」使用，选定的宝可梦要吃蕉香果或谜芝果才出现时也一样。捕获由游戏的自动捕捉完成`,
-      shAutoPick: '自动选定', shAutoPickTip: (a) => `自动选定：下一只异色进入 ${a} 场内、未选定且异色目标都落不到时，选定「推荐」中攻略名次最高、一球可捕获、不用吃蕉香果或谜芝果的宝可梦。可改选；取消后该场不再自动选定`,
+      shAuto: '异色定位', shAutoTip: (a) => `异色定位：下一只异色还有 ${a} 场以内时，换到能让它落在目标上的章节，在合适的时候重开（需打开游戏的自动捕捉）。要吃果子才抓得住或才出现时，到时替你吃一颗。`,
+      shAutoPick: '自动选定', shAutoPickTip: (a) => `自动选定：下一只异色还有 ${a} 场以内、你没选、目标也落不到时，从「推荐」里选攻略名次最高、抓得住的那只（不选要吃蕉香果或谜芝果的）。可以改选或取消。`,
       shCanBe: (n) => `第 ${n} 场可捕获`, shCanBeNone: (n) => `第 ${n} 场在可安排的范围内无可捕获的宝可梦`, shWhenBerry: (b) => `（需${b}）`,
       shOptWorth: (k) => `推荐 ${k}`, shOptAll: (k) => `全部 ${k}`, shOptNoWorth: (k) => `本场没有目标或推荐的宝可梦；「全部」中有 ${k} 种`,
       shOptRec: (k, to) => `攻略推荐第 ${k} 名${to ? `，进化为${to}` : ''}`,
@@ -302,24 +302,24 @@
       btWbNoLeft: '今天的攻击已经用完，明天再来。', btWbDmg: (n) => `伤害 ${n}`, btWbTip: (lo, hi, s) => `实际在 ${lo} 到 ${hi} 之间（游戏随机 ±10%）；这支队伍撑 ${s} 秒`,
       btWbGame: '游戏自选', btWbNext: (k) => `第 ${k} 次`, btWbTotal: (k, total, game) => `今天 ${k} 次合计伤害 ${total}${game ? `（全按游戏自选是 ${game}）` : ''}`,
       help: {
-        route: '每格一步：金色为目标，绿线为重玩点，星标为野生异色所在场，白框为当前步。点格子查看该步内容。',
-        mons: '点击设为目标，再次点击取消；绿点表示未收录。自动模式选「目标」后，越过最后一个目标即重玩本章。',
-        drops: '自开始本章（或清零）起，游戏自身计数的增量；道具含购买所得。',
-        auto: '目标：越过本章最后一个目标后重玩。道具：取完本轮道具点后重玩。第 N 步：到达该步后重玩。队列：按追捕页的队列跨章节捕捉。重玩前追加的步数在右上角设置中调整。',
-        queue: '自上而下捕捉，拖动左侧把手排序；只前往已解锁且当前可捕获的地点。自动模式选「队列」开始。',
-        roam: '击败地区冠军后出现，定时移动；加入队列即可追捕。',
-        dex: '仅缺失的种类可加入队列；可升级进化的改为捕捉低阶。赠送、化石、交换等途径仅列出。点击一行查看全部来源。',
-        shNext: '野生战斗按顺序编号：编号决定是否异色、遇到哪只，以及投球能否捕获。战斗中途重开或换章，编号会退回。',
-        shList: '亮星为异色；暗星需果子生效才是异色。右侧为该场选定的宝可梦。',
-        shTargets: '异色临近时，排在前面的目标优先；下方还可为单场另选一只。',
-        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序；选定的宝可梦因时段、天气、进度等变化这一场抓不到时标为「失效」并写明原因，期间按异色目标安排，能抓时自动换回。「推荐」含异色目标、攻略推荐（奖牌数字为攻略名次）和游戏「稀有」宝可梦（标「稀有」，还没有异色的排前面；异色各项能力值高 10%，已有异色的也列出；不会自动选定）。没标条件的现在就能落到；前面带时段、天气或潮汐图标和时间的，是未来 24 小时里换成这些条件时这一场才会是它（按游戏自己的时钟和天气预报，正在生效的果子只算到用完），要在那段时间打到这一场；选定它会标「待条件」，到时自动安排。名字后的「出现」是这一场异色以该形态出现的机会，形态每次重开重新抽；捕获由场次固定，列出的都抓得住。果子图标表示需要该果子，灰色表示届时不会自动使用：捕获果子让球抓得住；蕉香果、谜芝果改变这一场出现哪只（不改变是否异色），背包里有时也列出只有吃了才出现的，悬停可看何时使用，开着异色定位选定后会届时自动使用。正在生效的果子按最近的速度算到那一场前用完的，不再计入。',
-        eggs: '根据存档推算孵化器、下一颗蛋与异色蛋。',
-        slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
-        pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
-        ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
-        ugPlan: '每条通道各找一队和二队，都从整个 PC 里挑，只为展示这条通道的极限层：不同通道会用到同一只，实际派哪几只以派遣顺序为准。挑法用游戏自己的模拟（在沙盒里，不存档）：先按「能力值总和 × 属性系数」选出在这条通道里最强的 12 只（属性系数按游戏的相克表：它的属性打通道的属性、通道的属性打它，各是几倍），各自单独打一遍；单独走得最深的 8 只再三只一组，按单独层数之和挑 20 组一起打。守卫前的胜负看每个编号的随机数，所以最深的 4 组再用后面两个编号各打一遍，三次平均最深的就是一队。二队从剩下的宝可梦里用同样的方法找。三只要符合游戏选队时的规则：同一种宝可梦一队只能带一只（异色和普通的分开算），莱希拉姆不能和酋雷姆、焰白酋雷姆同队，捷克罗姆不能和酋雷姆、暗黑酋雷姆同队。每队再试你已解锁的出发层，选拿到最多的：传说晶洞优先，再比晶洞，最后比层数。派遣顺序给这条通道排了编号时，层数和出发层就是那个编号上的；没排时是三次的平均（带「约」），悬停可看每次的结果。同一种宝可梦有好几只时，异色的那只名字后标 (闪)，悬停可看等级和能力值总和。头像角上的罗马数字是等阶（I 到 V），地下按等阶提高能力值。每个编号掉什么是定好的，下一趟总是用下一个编号，所以强队要留给只有它挖得到好东西的编号，前面的编号派弱一点的队。派遣顺序就是这样排的：下一条通道已知的栏位，各在今天接下来 6 个编号里选一个，配这条通道的一队或二队，出发层选在那个编号上拿到最多的（用游戏的模拟打那个编号，队伍不变的话真正派出会到同样的层数）。没排到的编号之后也会派，所以每支队伍在一个编号上只按它比这些队伍的中位数多拿的算；合计最多的排法胜出（一样多时选总共拿得多的），不重复用宝可梦，下一个编号必须由现在空着的栏位派，空着的栏位不闲置；每晚一个编号按少一个普通晶洞算，所以只有大多数队伍拿不到的传说晶洞，或多拿的晶洞比这个多，才值得让栏位等。栏位出发时会随机抽出它的下一条通道：不会是它这趟去的，也不会是别的栏位正在去或下一趟要去的。所以三个栏位、六条通道时，三个栏位都派出一次后，它们的下一条通道一定是这一轮没去的三条（哪个栏位抽到哪条随机）；派遣顺序也会排这三条通道：某条通道的队伍在后面某个编号能比大多数队伍多拿传说晶洞时，就把这队留给它，等抽到这条通道的栏位回来再派。排好后，每个编号再用同样的方法，从其他编号的队伍剩下的宝可梦里找在它那条通道走得最深的三只，在这个编号上拿得更多就换成这三只（一队被别的编号用了时，常常比二队强）。没排到栏位的编号等它之前派出的栏位回来再派（留给后面编号的栏位不动）。每派出一趟就重新计算一次，后面的安排可能会变。现在要派的编号标着「现在派」；空着、但要留给后面编号的栏位标着「先留着」，先别用。每个编号那一行的「应用」把这三只放进那个栏位的队伍，和在地下页选队一样（它们在别的栏位的队伍里时会被拿掉）；这次载入游戏后打开过地下页的话，出发层也一起选好。不会派出。出发层没选上时，那一行会写要在地下页选第几层，打开地下页后再按一次「应用」也行。栏位出去了要等它回来才能应用；队伍里有宝可梦已经派出、进了糖果工厂或不在电脑里时不会应用，要重新计算。',
-        ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 400 层内各种晶洞在第几层。',
-        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。「胜率」是另外 60 场模拟里赢下的比例，50% 附近最多可能差约 13 个百分点；新队伍要在这 60 场里赢得更多才会给出；当前队伍不满时（比如只上了 5 只），先用最强的补满再比，给出的总是满队；哪支队伍都赢不了时胜率是 0%，标「都打不过」，PC 里离赢最近的队伍（比如补满 6 只）仍会给出。「全部计算」把当前标签里的对战（传说和精英按地区）依次算完，「停止」会停下剩下的。「团体战」标签和游戏的团体战页面一样，放阿尔宙斯、今日团体战、糖果工厂、宝可方块首领和对战塔。今日团体战：你的 2 只加 2 位同伴（每位带 2 只）。同伴就是游戏给出的那些：游戏已经载入的好友排在前面，然后是游戏的训练家。在存档副本上用游戏的战斗引擎打首领，从 PC 和这些同伴里找胜率最高的组合；胜率一样时选打倒首领回合更少的（每轮投一次球，越快投得越多），再选好友多的。模拟里首领的捕获率设为 0，不会抓到、记录或分享任何东西。「应用」写入你的 2 只和同伴的选择并存档。团体战要登录游戏账号；游戏还没载入今天的团体战，或还没在存档里备好同伴时，先在游戏里打开一次。阿尔宙斯：一次攻击的伤害由游戏只按队伍的攻击力算定（队伍越强撑得越久，但有上限），这里直接用游戏的算法，取随机 ±10% 的中间值。今天剩下的攻击一起安排，每只一天只能攻击一次：先按游戏自己的选法（攻击力最高、每种一只），再在几次攻击之间交换宝可梦，让当天的总伤害更高。「当前」是游戏会派出的队伍，今天还没选过时就是游戏自选；「应用」写入下一次攻击的队伍并记为今天已选，打开游戏的世界首领页面时不会被换掉。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。对战塔：队伍由游戏自己安排（每种宝可梦取能力值总和最高的一只，派还能上场的前 6 只；倒下的这一局不再上场，等级比本层低 10 级以上的也不能上场），所以不找队伍，只算能爬到第几层：从第 1 层重新开始，以及有进行中的一局时，带着剩下的宝可梦从它的层数接着打，各模拟最多 30 局；模拟不刷新记录、不进排行榜、不发动态。悬停在结果上可以看到细节（赢了几场、团体战平均几回合打倒首领、阿尔宙斯的伤害范围、首领掉落、最远层数、对战塔最低和最高的一局）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
+        route: '每格是一步：金框是目标，绿线是重玩点，星星是野生异色那一场，白框是当前这一步。点格子看这一步有什么。',
+        mons: '点一下设为目标，再点取消。绿点：还没抓到；变淡：已经有了。底部模式选「目标」，走过最后一个目标就重玩本章。',
+        drops: '从开始挂这一章（或清零）起拿到了多少，按游戏自己的计数；道具也算买到的。',
+        auto: '目标：走过最后一个目标后重玩本章。\n道具：拿完这一轮的道具后重玩。\n第 N 步：走到第 N 步后重玩。\n队列：按追捕页的队列换章节去抓。\n重玩前多走几步，在右上角设置里调。',
+        queue: '从上往下抓，拖左边的把手调整顺序。只去已解锁、现在就抓得到的地方。底部模式选「队列」开始。',
+        roam: '打败地区冠军后出现，过一阵会换地方。加入队列就会去追。',
+        dex: '缺的才能加入队列；靠升级进化得到的，会改为抓它的低阶。赠送、化石、交换等只列出来。点一行看全部获取途径。',
+        shNext: '每场野生战斗都有编号，编号决定这一场是不是异色、球能不能抓住。战斗打到一半重开或换章，编号不算用掉。',
+        shList: '亮星：异色。暗星：要标题旁那种果子生效才是异色。右边是这一场选定的宝可梦。',
+        shTargets: '下一只异色快到时，排在前面的目标优先。下面还可以给某一场单独选一只。',
+        shOpts: '选定一只，这一场异色就只为它安排，之后再按目标来。\n「推荐」：异色目标、攻略推荐（奖牌上是攻略名次）和游戏标「稀有」的宝可梦。\n没写条件的现在就能落到；带时段、天气或潮汐图标的，要等到那个时候。\n「出现」后的百分比：这一场异色是这个形态的机会（每次重开重新抽）。列出的都抓得住。\n果子图标：要先吃这种果子，灰色表示不会替你吃。蕉香果、谜芝果改变出现哪只，不改变是不是异色。',
+        eggs: '根据存档推算孵化器里的蛋、下一颗蛋和下一颗异色蛋。',
+        slots: '数字是还要转几次。绿色：你的钱够转到那一次。小奖下面是那一转赢的代币。',
+        pachi: '中间的洞有时会留住弹珠并给一件道具。第几颗给什么是定好的，这里列出接下来的奖品。',
+        ugToday: '派遣次数每天巴黎时间午夜恢复，每只宝可梦每天只能去一次。每个栏位只知道下一条通道（再下一条要等出发时随机抽）。',
+        ugPlan: '「计算」用游戏自己的模拟（不存档），为每条通道找出最强的两队。\n派遣顺序：每次探险都有编号，掉什么由编号定好。强队留给只有它拿得到好东西（尤其传说晶洞）的编号，前面的编号派弱一点的队。\n「现在派」：现在该派的编号。「先留着」：空着但要留给后面编号的栏位。\n「应用」把三只放进那个栏位的队伍，和在地下页选队一样；不会替你派出。\n每派出一次再算一遍，后面的安排可能会变。头像角上的 I–V 是等阶，地下按等阶加强能力。',
+        ugAhead: '探险按派出的先后编号（从第一次起累计，不按天重置）。每层掉什么由编号定好，队伍只决定走多深。这里列出接下来每个编号的晶洞在第几层。',
+        battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战模拟很多遍（不存档、不联网），算出当前队伍的胜率，并从 PC 里找出胜率最高的队伍。\n「应用」像在游戏里选队一样换上它；道馆换的是主队伍。\n胜率来自 60 场模拟，接近 50% 时最多可能差约 13 个百分点。\n「团体战」标签里还有今日团体战（含最佳同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔。悬停结果可看细节。',
       },
     },
     en: {
@@ -399,7 +399,7 @@
       shOnlyBerry: (b) => `shiny only while a ${b} is active`, shBerryHave: (b, n) => `${b} ×${n}`,
       shOnlyIn: (regs) => `shiny only in ${regs.join(', ')}`, shOnlyRun: (n, regs) => `Battle ${n} is shiny only in ${regs.join(', ')}`, shWhenAway: (regs) => ` (shiny only in ${regs.join(', ')})`,
       shAwayFirst: (n, k, regs) => `Battle ${n} comes first, shiny only in ${regs.join(', ')}; ${k} to go`,
-      shEat: (b) => `Eat a ${b} when it's time`, shEatTip: (b, k) => `For a battle only the ${b} makes shiny, taps the ${b} in the game's Consumables box at the time shown above; before your pace is known, within ${k} battles of it. Not while the active one lasts`,
+      shEat: (b) => `Eat a ${b} when it's time`, shEatTip: (b) => `Eat a ${b} when it's time: for a battle only the ${b} makes shiny, eats one at the time its row under Wild shinies ahead gives. Not while the active one lasts until then.`,
       shEatAt: (b, n) => `eats a ${b} after battle ${n}`, shEatLasts: (b, n) => `the active ${b} lasts until battle ${n}`, shEatSoon: (b, n) => `eating a ${b} for battle ${n}`,
       shEatNone: (b) => `no ${b} left`, shEatNoBag: () => 'eats on the Adventure screen', shEatFailed: (b, n) => `eating a ${b} for battle ${n} did not work; not trying again for it`,
       shAhead: (n) => `wild battles to go · shiny battle ${n}`, shNextUp: (n) => `The next wild battle is shiny · battle ${n}`,
@@ -408,8 +408,8 @@
       shCatchBerry: (b) => `needs a ${b} first`, shCatchEat: (b) => `eats a ${b} in time`, shDrawEat: (b) => `eats a ${b} in time once picked`,
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
       shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shOwned: 'shiny owned', shAdd: 'Add',
-      shAuto: 'Steer to shinies', shAutoTip: (a, b) => `Within ${a} wild battles of the next shiny, moves to the chapter where it can land on a target and waits there, then restarts at the right moment, earlier targets first; when the one ball needs a ${b}, taps the ${b} in the game's Consumables box in time, and likewise the Nanab or Enigma Berry a pick needs to appear; the game's auto capture catches it`,
-      shAutoPick: 'Pick for me', shAutoPickTip: (a) => `Pick for me: when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the best-ranked guide pick in Worth it whose one ball holds and that needs no Nanab or Enigma Berry. Change it, or cancel it and that shiny gets no automatic pick`,
+      shAuto: 'Steer to shinies', shAutoTip: (a) => `Steer to shinies: when the next shiny is within ${a} wild battles, moves to a chapter where it lands on a target and restarts at the right moment (the game's auto capture must be on). When a berry is needed to catch it or make it appear, eats one in time.`,
+      shAutoPick: 'Pick for me', shAutoPickTip: (a) => `Pick for me: when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the top-ranked one in Worth it that can be caught (never one needing a Nanab or Enigma Berry). Change or cancel it anytime.`,
       shCanBe: (n) => `What battle ${n} can catch`, shCanBeNone: (n) => `Battle ${n} catches nothing anywhere still in reach`, shWhenBerry: (b) => ` (with a ${b})`,
       shOptWorth: (k) => `Worth it ${k}`, shOptAll: (k) => `All ${k}`, shOptNoWorth: (k) => `No target or guide pick at this battle; All has ${k}`,
       shOptRec: (k, to) => `Guide rank ${k}${to ? `, evolves into ${to}` : ''}`,
@@ -496,24 +496,24 @@
       btWbNoLeft: 'No attack left today; come back tomorrow.', btWbDmg: (n) => `${n} damage`, btWbTip: (lo, hi, s) => `${lo} to ${hi} as the game rolls it (±10%); this team holds ${s} s`,
       btWbGame: 'Game’s pick', btWbNext: (k) => `Attack ${k}`, btWbTotal: (k, total, game) => `Today’s ${k} attacks: ${total} damage${game ? ` (the game’s own picks: ${game})` : ''}`,
       help: {
-        route: 'One cell a step: gold holds a target, the green line is the replay point, the star is the wild shiny battle, the white frame is the step you are on. Tap a cell for what it holds.',
-        mons: 'Click a Pokémon to target it, again to drop it; a green dot means not caught yet. With Auto on Targets, the chapter replays after the last one.',
-        drops: "What the game's own counters gained since this chapter started here (or a reset); items include bought ones.",
-        auto: 'Targets: replay the chapter after its last target. Items: after this run’s item steps. Step N: after that step. Queue: hunt the Hunt tab’s queue across chapters. Extra steps before a replay are under Settings, top right.',
-        queue: 'Hunted top down; drag a row by its handle to reorder. Only unlocked places where it can be caught now. Set Auto to Queue to start.',
-        roam: 'They appear after a region’s Champion and move from time to time; queue one to chase it.',
-        dex: 'Only missing species can be queued; level-up evolutions hunt the lower form. Gifts, fossils and trades are listed only. Click a row for every source.',
-        shNext: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
-        shList: 'A bright star is a shiny; a dim one is shiny only while a berry is active. On the right, the Pokémon picked for that battle.',
-        shTargets: 'When a shiny is near, earlier targets go first; below you can also pick one for a single battle.',
-        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. A pick this battle can no longer catch (time of day, weather, progress…) is marked not catchable now, with why; meanwhile steering goes for your targets, and the pick takes over again once it can be caught. Worth it lists shiny targets, guide picks (the medal number is the guide rank) and Pokémon the game ranks Rare, marked Rare, those whose shiny you do not have first (a shiny has 10% higher stats, so those you have are listed too; never picked for you). A row with no conditions can be landed now; one led by time of day, weather or tide icons and a time is what this battle gives only once those hold, in the next 24 hours by the game\'s own clock and weather forecast (a berry working now counts until it runs out), so the battle has to come then; picked, it waits for its time and is steered for then. The chance after the name is how often the shiny shows as that form, drawn anew on each restart; the capture is fixed by the battle, so each one listed is caught. A berry icon means it needs that berry; greyed, it will not be eaten for you. A capture berry gets the ball to hold; a Nanab or Enigma Berry changes which Pokémon this battle is (not whether it is shiny): with one in your bag, what only it gives is listed too, its tooltip says when to eat it, and once picked with steering on it is eaten in time. A berry working now that runs out before the battle at your recent pace no longer counts.',
-        eggs: 'The incubator, the next egg and the next shiny egg, worked out from your save.',
-        slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
-        pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
-        ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
-        ugPlan: "Each tunnel gets a first and a second team, both from your whole PC, only to show how deep it can go there: tunnels share Pokémon, so send what the order says. They are picked with the game's own simulation (in its sandbox, nothing saved). The 12 Pokémon strongest there by the sum of their stats times a type factor (how their types hit the tunnel's and how the tunnel's hit them, by the game's type chart) each go alone; the 8 going deepest alone then go in threes, the 20 threes deepest alone together first. A number's dice decide close fights at a guard, so the 4 deepest threes go again on the next two numbers, and the deepest on average is the first team. The second team is found the same way among the Pokémon left. A three keeps to the rules of the game's team picker: one of each Pokémon (a shiny one and a plain one of a kind count apart), Reshiram never with Kyurem or White Kyurem, Zekrom never with Kyurem or Black Kyurem. Each team then starts from the floor you have opened that brings the most: legendary geodes, then geodes, then floors. Once the order gives a tunnel a number, its rows show the floor and start floor on that number; otherwise the floor is the average of the three (marked ~), hover for each. When several of one species show, the shiny one is marked (shiny); hover for level and stat total. The Roman numeral on a sprite's corner is its rank (I to V), which raises its stats underground. What each number brings is fixed and the next expedition always takes the next number, so a strong team should wait for a number whose finds only it reaches while weaker teams take the numbers before. The order does that: each bay whose next tunnel is known takes one of today's next 6 numbers with that tunnel's first or second team, from the start floor bringing the most on that number (the game's simulation plays that very number; as long as the team does not change, the expedition gets just as deep). A number left out still goes later today, so on a number a team counts only for what it brings beyond what most of these teams bring there. The arrangement counting the most in all wins (of two alike, the one bringing more), no Pokémon twice, the next number from a bay free now and no free bay left idle; each number later counts a common geode less, so a bay waits only for a legendary geode most teams miss, or for more geodes than that. A bay draws its next tunnel at random as it leaves, never the one it goes to nor one another bay is in or goes to next. So with three bays and six tunnels, once each bay has gone, their next tunnels are sure to be the three this round leaves out (which bay gets which is chance), and the order plans those too: a tunnel's team reaching more legendary geodes than most on a later number is kept for it, to go once the bay that drew that tunnel is back. Then each number looks the same way for the three going deepest in its tunnel among the Pokémon the other numbers' teams leave, and sends them when they bring more there (with its first team gone to another number, they often beat its second). A number no bay takes waits for a bay gone before it to come back (bays kept for later numbers stay put). Work it out again after each one leaves: what follows may change. The numbers to send now are marked Now, and the free bays to keep for later numbers Keep. Apply, on a number's row, puts its three in that bay's team as picking them on the Underground screen does (taking them out of any other bay's team) and, once the game's Underground screen has been opened since the game loaded, picks the start floor too; it never sends. When the start floor could not be picked, the line says which to pick there; Apply again once that screen has been opened does it too. A bay out can be applied to once it is back; a team one of which has gone, is on a Candy Factory run or left the PC is not applied: work it out again.",
-        ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 400 floors.',
-        battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Wins is the share of 60 more runs won, and can be up to about 13 points off near 50%; a new team is offered only when it wins more of them. A current team short of a full one (five, say) is weighed filled up with the strongest that fit, so the team offered is always full. When no team wins, it is 0%, marked No team wins, and the team in your PC that comes closest (a full one, say) is still offered. Work out all works out the fights of the tab picked (a region's, for Legends and Elite) one after another; Stop stops the rest. The Raids tab holds what the game's Raids page does: Arceus, today's raids, the Candy Factory, the Pokéblock boss and the Battle Tower. Today's raid: your two and two allies with two Pokémon each, the allies being those the game offers, the friends it has loaded first, then its trainers. The boss is fought in the game's engine on a copy of your save, and the team found is the pair from your PC with the allies winning most, then taking the boss down in fewer turns (each loop throws one ball, so a faster team throws more), then with more friends. In the copy the boss's catch rate is 0, so nothing is caught, recorded or shared. Apply writes your two and the allies picked, and saves. Raids need you signed in to the game: when it has not loaded today's, or drawn the raid's trainers in your save, open it there once. Arceus: the game reckons an attack from the team's power alone (a stronger team holds longer, up to a cap), so it is worked out with the game's own reckoning, at the middle of its ±10% spread. Today's attacks left are planned together, a Pokémon attacking once a day: first as the game picks (highest power, one of each Pokémon), then swapping Pokémon between the attacks while the day's damage grows. Current is the team the game will send, its own pick when none was picked today; Apply writes the next attack's team and marks today's pick made, so the game keeps it when its World Boss page opens. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. The Battle Tower: the game picks the team itself (of each kind the one with the highest stat total, the first six still standing; those down stay down for the run, and those more than 10 levels under the floor's level cannot go), so there is no team to find, only how far it goes: starting over from floor 1 and, with a run under way, going on from its floor with the Pokémon it has left, up to 30 runs each; nothing played sets a record, reaches the leaderboard or posts news. Hover a result for its details (runs won, a raid's turns, Arceus's spread, the boss's Pokéblocks, the furthest floor, the Tower's lowest and highest run); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
+        route: 'Each cell is a step: gold holds a target, the green line is where the run replays, the star is the wild shiny battle, and the white frame is where you are. Tap a cell to see what it holds.',
+        mons: 'Click to target a Pokémon, again to drop it. Green dot: not caught yet; faded: you have it. With Auto on Targets, the chapter replays after the last target.',
+        drops: 'What you’ve gained since this chapter started here (or since Reset), by the game’s own counters; items include bought ones.',
+        auto: 'Targets: replay the chapter after its last target.\nItems: replay after this run’s items.\nStep N: replay after step N.\nQueue: hunt the Hunt tab’s queue across chapters.\nExtra steps before a replay: Settings, top right.',
+        queue: 'Caught top to bottom; drag a row by its handle to reorder. It only goes where the Pokémon can be caught now. Set Auto to Queue to start.',
+        roam: 'They appear after a region’s Champion is beaten and move every so often; queue one to chase it.',
+        dex: 'Only missing species can be queued; one you get by levelling up queues its lower form. Gifts, fossils and trades are listed only. Click a row for every source.',
+        shNext: 'Every wild battle gets a number, and the number decides whether it is shiny and whether the ball holds. Leaving mid-battle doesn’t use the number up.',
+        shList: 'Bright star: shiny. Dim star: shiny only with the berry named in the header working. On the right: the Pokémon picked for that battle.',
+        shTargets: 'When a shiny is near, earlier targets go first. Below, you can also pick one for a single battle.',
+        shOpts: 'Pick one, and that shiny is steered for it alone; then your targets take over again.\nWorth it: your shiny targets, guide picks (the medal is the guide rank) and Pokémon the game ranks Rare.\nA row with no condition can be landed now; one with a time, weather or tide icon needs that condition first.\nThe chance after the name: how likely the shiny shows as that form (redrawn on each restart). Every row listed is caught.\nA berry icon means eat that berry first; greyed, it won’t be eaten for you. Nanab and Enigma Berries change which Pokémon appears, not whether it’s shiny.',
+        eggs: 'The eggs in the incubator, the next egg and the next shiny egg, worked out from your save.',
+        slots: 'Numbers are spins to go. Green: your money lasts that long. Under the small win: the coins that spin pays.',
+        pachi: 'The middle hole sometimes keeps a ball and gives an item. What each kept ball gives is fixed, so the next prizes are listed here.',
+        ugToday: 'Expeditions refill at midnight Paris time, and each Pokémon can go once a day. Each bay only knows its next tunnel (the one after is drawn when it leaves).',
+        ugPlan: 'Work it out uses the game’s own simulation (nothing saved) to find the two best teams for each tunnel.\nOrder: every expedition has a number that fixes its loot. Strong teams wait for the numbers where only they reach the best finds (legendary geodes above all); weaker teams take the numbers before.\nNow: the number to send now. Keep: a free bay saved for a later number.\nApply puts a number’s three Pokémon in its bay’s team, as the Underground screen does; it never sends them.\nWork it out again after each expedition leaves: the plan may change. The I–V on a sprite is its rank, which boosts its stats underground.',
+        ugAhead: 'Expeditions are numbered in the order they leave (counting from your first, not per day). What each floor holds is fixed by the number; your team only decides how deep it gets. Listed: the floors of each coming number’s geodes.',
+        battle: 'Work it out plays the fight many times in the game’s own battle engine, on a copy of your save (nothing saved or sent), for your current team’s chance and the best team in your PC.\nApply puts that team in, as picking it in the game does; for a gym, as your main team.\nChances come from 60 simulated fights, so near 50% they can be off by up to about 13 points.\nThe Raids tab covers today’s raid (with the best allies), Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower. Hover a result for details.',
       },
     },
   };
@@ -6095,9 +6095,8 @@
     try { have = f.top ? Math.max(0, +NS.Game.itemCount(f.top[0]) || 0) : 0; } catch {}
     const EAT = { lasts: t.shEatLasts, at: t.shEatAt, soon: t.shEatSoon, none: t.shEatNone, failed: t.shEatFailed, nobag: t.shEatNoBag };
     const berry = f.top ? esc(itemName(f.top[0])) : '';
-    // The switches: steering, with the capture berry it eats, and the shiny berry
-    const cap = topBerry('capture');
-    const steerTip = t.shAutoTip(LAND_AHEAD, cap ? itemName(cap[0]) : '') + '\n' + t.shAutoPickTip(LAND_AHEAD) + (f.top ? '\n' + t.shEatTip(itemName(f.top[0]), BERRY_BLIND) : '');
+    // The switches: steering, picking for you and the shiny berry
+    const steerTip = t.shAutoTip(LAND_AHEAD) + '\n' + t.shAutoPickTip(LAND_AHEAD) + (f.top ? '\n' + t.shEatTip(itemName(f.top[0])) : '');
     const tog = (act, on, label) => `<button class="cc-tog${on ? ' cc-on' : ''}" type="button" data-act="${act}" aria-pressed="${on}"><span>${label}</span><span class="cc-switch"><i></i></span></button>`;
     let steer = tog('shauto', shinyAuto, t.shAuto) + (shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : '')
       + (shinyAuto && drawState ? sub(EAT[drawState.k](esc(itemName(drawState.key)), drawState.n)) : '') + tog('shautopick', shinyAutoPick, t.shAutoPick);
