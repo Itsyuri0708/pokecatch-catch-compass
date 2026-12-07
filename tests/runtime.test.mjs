@@ -2634,6 +2634,16 @@ test('underground order: the strong team waits for the number whose legendary ge
   Object.assign(g.state.under, { n: 2, sent: 2, slots: [slot('e1', 1, 'flooded'), slot('e2', 0, 'volcanic')], next: { 0: 'flooded', 1: 'volcanic' } });
   assert.deepEqual(kept(), []);
 });
+test("underground order: a number's team is the three going deepest on that very number, not the best over the next ones", async () => {
+  // a3 shines on numbers 1 and 2 but less on number 0, where b1 does: over the next three numbers the a's go deepest,
+  // on number 0 a1, a2 and b1
+  const deep = { a1: [30, 30, 30], a2: [30, 30, 30], a3: [10, 40, 40], b1: [25, 0, 0], c1: [5, 5, 5], c2: [5, 5, 5], c3: [5, 5, 5] };
+  const g = ugGame({ simulate: async (team, _theme, _start, n) => ({ floors: team.reduce((sum, m) => sum + deep[m.uid][n], 0) }),
+    under: { next: { 0: 'volcanic' } }, mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)) });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(ugUids(out.rows[0].teams[0]), ['a1', 'a2', 'a3']);
+  assert.deepEqual([ugUids(out.plan.steps[0]), out.plan.steps[0].floors], [['a1', 'a2', 'b1'], 85]);
+});
 test('underground order: a number whose legendary geode every team reaches keeps no bay waiting: the bays take the next numbers', async () => {
   // As above, but number 2's legendary geode lies on floor 3, which every team gets past: whoever takes number 2 later
   // finds it, so no bay waits for it
@@ -2720,11 +2730,11 @@ test('mining record: each expedition counts once; a team keeps its deepest run w
 
 // Battles on a fake game: its team rules as the game has them (one of each Pokémon, Reshiram and Zekrom kept apart from
 // Kyurem, one legendary in Elite), and an engine where a run is won when the team's power reaches what that run's seed
-// asks. The legend's battle starts at the first step, the share of its health the team's power falls short of left in
-// it, and is settled at the next. As in the game, the legend's step is left either way: with the victory, or with the
-// legend fleeing once the team is down; and a zone shut on the game's clock (shut(time)) sends the team out at the
-// first step.
-function battleGame({ mons, need, zoneTeam = null, elite = false, shut = () => false }) {
+// asks (or, with rule, when rule(team, seed) says so). The legend's battle starts at the first step, the share of its
+// health the team's power falls short of left in it, and is settled at the next. As in the game, the legend's step is
+// left either way: with the victory, or with the legend fleeing once the team is down; and a zone shut on the game's
+// clock (shut(time)) sends the team out at the first step.
+function battleGame({ mons, need, rule = null, zoneTeam = null, elite = false, shut = () => false }) {
   const zone = { id: 145, region: 'unova', level: 100, zone: 'Zone', dex: [1, 649] };
   let clock = null;
   const now = () => clock ?? Date.now();
@@ -2759,7 +2769,7 @@ function battleGame({ mons, need, zoneTeam = null, elite = false, shut = () => f
       if (shut(now())) { S.adv.nodes = []; return [{ type: 'zoneShut' }]; }
       if (!S.adv.battle) { S.adv.battle = { enemies: [{ hp: Math.max(0, Math.round(100 - (100 * power) / need(dice.seed))) }] }; return [{ type: 'battleStart' }]; }
       S.adv.node++;
-      return power < need(dice.seed) ? [{ type: 'allyKo' }, { type: 'fled' }] : [{ type: 'victory' }];
+      return (rule ? rule(S.team, dice.seed) : power >= need(dice.seed)) ? [{ type: 'victory' }] : [{ type: 'allyKo' }, { type: 'fled' }];
     },
   });
   Object.assign(g.ns.CONFIG, { TEAM_SIZE: 6, MAX_LEVEL: 100, ELITE: { TIERS: [1, 2, 3, 4, 5], LEGENDS: 1 }, LEGEND_ZONE: { WILD: 4, WILD_LV: [12, 6] } });
@@ -2826,6 +2836,14 @@ test('battles: a team in place short of a full one stays the best as it is when 
   const res = await battleOf(g);
   assert.deepEqual([res.now.wins, res.best.wins], [60, 60]);
   assert.deepEqual(Array.from(res.best.uids), five.map((m) => m.uid));
+});
+test('battles: a swap winning the first runs by luck is not offered: the best swaps of a round must do better on more runs', async () => {
+  // Kyurem in for f1 wins the first 8 runs, which teams are first weighed on, and none after; Reshiram in for any of
+  // the six wins three runs in four
+  const rule = (team, seed) => (team.includes('kyurem') && !team.includes('f1') ? seed < 8 : team.includes('reshiram') && seed % 4 !== 3);
+  const res = await battleOf(battleGame({ need: () => 1000, rule, mons: [...fillers(), { uid: 'kyurem', id: 646, power: 5 }, { uid: 'reshiram', id: 643, power: 5 }] }));
+  assert.equal(res.best.wins, 45);
+  assert.ok(res.best.uids.includes('reshiram'));
 });
 test('battles: Pokémon out on an expedition count as the box\'s, under the game\'s rules; Apply waits until they are collected', async () => {
   // Every run asks 140 power. The Kyurem out on an expedition with five others gets there; the weaker one in the box does

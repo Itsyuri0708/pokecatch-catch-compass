@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.14.0
+// @version      5.15.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.14.0';
+  const VERSION = '5.15.0';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -3323,12 +3323,13 @@
   // on average is where it starts. Then, up to UG_ROUNDS times, each place of that three takes each other candidate the
   // game lets go with the two left (ugCanGo); the UG_KEEP deepest of those on the next number go on the others too, and
   // the deepest on average takes over when it gets deeper. The second team is found the same way among the Pokémon
-  // left, so both can leave together. Each team then starts from the floor you have opened that brings the most on
-  // those numbers: legendary geodes, then geodes, then floors. A team's Pokémon go strongest first: the order hardly
-  // matters, as they fight one at a time.
+  // left, so both can leave together, and the order (ugPlanBays) searches the same way on the one number an expedition
+  // takes. Each team then starts from the floor you have opened that brings the most on those numbers: legendary
+  // geodes, then geodes, then floors. A team's Pokémon go strongest first: the order hardly matters, as they fight one
+  // at a time.
   const UG_CANDS = 10, UG_SEEDS = 12, UG_KEEP = 3, UG_ROUNDS = 3, UG_NUMS = 3;
-  // The simulations a search takes, about, for the progress bar
-  const UG_PICK = UG_SEEDS + 3 * UG_KEEP * (UG_NUMS - 1) + 2 * 3 * UG_CANDS;
+  // The simulations a search takes, about, for the progress bar: on the next UG_NUMS numbers, and on one number
+  const UG_PICK = UG_SEEDS + 3 * UG_KEEP * (UG_NUMS - 1) + 2 * 3 * UG_CANDS, UG_ONE = UG_SEEDS + 2 * 3 * UG_CANDS;
   let ugBest = null, ugJob = null;
   // A team's floors in a tunnel from a start floor on a number, each played once a search (the plan meets many the team
   // search played), whatever order its Pokémon go in: the game's simulate gets as deep in any
@@ -3356,47 +3357,55 @@
   const ugCanGo = (ps) => ps.every((p, i) => !NS.Game.holdsOne(ps.slice(0, i).map((q) => q.mon.uid), p.mon));
   async function ugTunnel(th, pool, starts, n0, job) {
     const nums = Array.from({ length: UG_NUMS }, (_, k) => n0 + k), score = (p) => p.power * p.fit[th], power = (p) => p.power;
-    const keyOf = (ps) => ps.map((p) => p.mon.uid).sort().join('|');
-    // Each three's floors on each number, by its uids: a later search starts from the threes an earlier one played
-    const played = new Map();
-    const play = async (ps, k) => {
-      const key = keyOf(ps);
-      if (!played.has(key)) played.set(key, { ps, at: [] });
-      const x = played.get(key);
-      if (x.at[k] == null) x.at[k] = await ugSim(ps.map((p) => p.mon), th, 1, nums[k], job);
-      return x;
+    // Each three's floors by number, by its uids; and the threes searches found, which later searches start from
+    const played = new Map(), found = [];
+    const three = (ps) => {
+      const key = ps.map((p) => p.mon.uid).sort().join('|');
+      if (!played.has(key)) played.set(key, { ps, by: new Map() });
+      return played.get(key);
     };
-    // Of some threes, the UG_KEEP deepest on the next number, played on the others too: the deepest on average, of two
-    // as deep the deeper on the next number
-    const deepest = async (list) => {
-      const first = new Set();
-      for (const ps of list) first.add(await play(ps, 0));
-      const few = [...first].sort((a, b) => b.at[0] - a.at[0]).slice(0, UG_KEEP);
-      for (const x of few) for (let k = 1; k < UG_NUMS; k++) await play(x.ps, k);
-      return few.sort((a, b) => ugMean(b.at) - ugMean(a.at) || b.at[0] - a.at[0])[0] || null;
+    const on = async (x, n) => { if (!x.by.has(n)) x.by.set(n, await ugSim(x.ps.map((p) => p.mon), th, 1, n, job)); return x.by.get(n); };
+    const mean = (x, ns) => ugMean(ns.map((n) => x.by.get(n)));
+    // Of some threes, the UG_KEEP deepest on the first of some numbers, played on the others too: the deepest on
+    // average, of two as deep the deeper on the first
+    const deepest = async (list, ns) => {
+      const few = [...new Set(list)];
+      for (const x of few) await on(x, ns[0]);
+      few.sort((a, b) => b.by.get(ns[0]) - a.by.get(ns[0])).splice(UG_KEEP);
+      for (const x of few) for (const n of ns.slice(1)) await on(x, n);
+      return few.sort((a, b) => mean(b, ns) - mean(a, ns) || b.by.get(ns[0]) - a.by.get(ns[0]))[0] || null;
     };
-    // The three going deepest here among the Pokémon a set of uids leaves
-    const pick = async (taken) => {
+    // The three going deepest on some numbers (the next UG_NUMS, or the one an expedition takes) among the Pokémon a
+    // set of uids leaves
+    const pick = async (taken, ns = nums) => {
       const free = pool.filter((p) => !taken.has(p.mon.uid)), top = (f) => [...free].sort((a, b) => f(b) - f(a)).slice(0, UG_CANDS);
       const cands = [...new Set([...top(power), ...top(score)])], sum = (f) => (ps) => ps.reduce((s, p) => s + f(p), 0);
-      const seeds = [...played.values()].map((x) => x.ps).filter((ps) => ps.every((p) => !taken.has(p.mon.uid))), seen = new Set(seeds.map(keyOf));
-      const all = ugThrees(cands).filter(ugCanGo), byScore = [...all].sort((a, b) => sum(score)(b) - sum(score)(a)), byPower = [...all].sort((a, b) => sum(power)(b) - sum(power)(a));
+      // It starts from the threes found before and those already played on the first number that these Pokémon make,
+      // and the UG_SEEDS new threes of the candidates strongest by either measure
+      const seeds = [...new Set([...found, ...played.values()])].filter((x) => x.ps.every((p) => !taken.has(p.mon.uid)) && (found.includes(x) || x.by.has(ns[0])));
+      const seen = new Set(seeds), all = ugThrees(cands).filter(ugCanGo);
+      const byScore = [...all].sort((a, b) => sum(score)(b) - sum(score)(a)), byPower = [...all].sort((a, b) => sum(power)(b) - sum(power)(a));
       for (let i = 0, fresh = 0; fresh < UG_SEEDS && i < all.length; i++) {
-        for (const ps of [byScore[i], byPower[i]]) if (fresh < UG_SEEDS && !seen.has(keyOf(ps))) { seen.add(keyOf(ps)); seeds.push(ps); fresh++; }
+        for (const ps of [byScore[i], byPower[i]]) {
+          const x = fresh < UG_SEEDS && three(ps);
+          if (x && !seen.has(x)) { seen.add(x); seeds.push(x); fresh++; }
+        }
       }
-      let cur = await deepest(seeds);
+      let cur = await deepest(seeds, ns);
+      // Then each place of the deepest takes each other candidate
       for (let r = 0; cur && r < UG_ROUNDS; r++) {
         const next = [];
         for (let i = 0; i < 3; i++) for (const p of cands) {
           if (cur.ps.includes(p)) continue;
           const ps = cur.ps.map((q, j) => (j === i ? p : q));
-          if (ugCanGo(ps)) next.push(ps);
+          if (ugCanGo(ps)) next.push(three(ps));
         }
-        const won = await deepest(next);
-        if (!won || ugMean(won.at) <= ugMean(cur.at)) break;
+        const won = await deepest(next, ns);
+        if (!won || mean(won, ns) <= mean(cur, ns)) break;
         cur = won;
       }
-      return cur && { ps: [...cur.ps].sort((a, b) => b.power - a.power), at: cur.at };
+      if (cur && !found.includes(cur)) found.push(cur);
+      return cur && { ps: [...cur.ps].sort((a, b) => b.power - a.power), at: ns.map((n) => cur.by.get(n)) };
     };
     // A three found, from the start floor you have opened bringing the most on those numbers
     const team = async (x) => {
@@ -3424,7 +3433,7 @@
     // The simulations the tunnels and the order take, about, for the progress bar (the order's second round adds its own)
     const one = UG_PICK + (starts.length - 1) * UG_NUMS;
     const per = 2 * one, hold = Math.min(st.left, UG_HOLD), known = ugBays(st).filter((b) => b.next).length;
-    job.total = themes.length * per + known * ((2 * hold + 1) * starts.length + UG_PICK);
+    job.total = themes.length * per + known * ((2 * hold + 1) * starts.length + UG_ONE);
     const searches = new Map();
     for (const [i, th] of themes.entries()) {
       const { teams, pick } = await ugTunnel(th, pool, starts, st.n, job);
@@ -3486,7 +3495,7 @@
     if (!K || !bays.length) return null;
     const drawn = bays.length < K ? (ugDrawn(st) || []).map((th) => ({ bay: null, th, drawn: true, teams: teamsOf(th) })) : [];
     const all = [...bays, ...drawn];
-    if (drawn.length) job.total += drawn.reduce((s, d) => s + d.teams.length, 0) * (K - bays.length) * starts.length;
+    if (drawn.length) job.total += drawn.reduce((s, d) => s + d.teams.length, 0) * (K - bays.length) * starts.length + drawn.length * UG_ONE;
     // Three Pokémon on number p from the start floor bringing the most there
     const play = async (mons, th, p) => {
       let top = null;
@@ -3556,14 +3565,14 @@
       }
     };
     walk(0, 0, 0);
-    // Then each pick, in the order of its number, sends the three going deepest in its tunnel of the Pokémon the other
-    // picks leave, from the start floor bringing the most on its number, when they bring more than the team picked (a
-    // free bay picked with none, always): a second team picked only because its first went elsewhere is often beaten
-    // by the best of what is left
+    // Then each pick, in the order of its number, sends the three going deepest on that very number in its tunnel, of
+    // the Pokémon the other picks leave (each number's dice set fights apart: the team best over the next few numbers is
+    // often not the best on one), from the start floor bringing the most there, when they bring more than the team
+    // picked (a free bay picked with none, always)
     const chosen = (best?.picks || []).sort((a, b) => a.p - b.p);
     const uidsOf = (x) => (x.k == null ? x.rest || [] : all[x.i].teams[x.k].mons).map((m) => m.uid);
     for (const x of chosen) {
-      const b = all[x.i], got = await searches.get(b.th)?.(new Set(chosen.filter((y) => y !== x).flatMap(uidsOf)));
+      const b = all[x.i], got = await searches.get(b.th)?.(new Set(chosen.filter((y) => y !== x).flatMap(uidsOf)), [st.n + x.p]);
       if (!got) continue;
       const mons = got.ps.map((p) => p.mon), top = await play(mons, b.th, x.p);
       if (x.k != null && x.value >= top.value) continue;
@@ -3676,9 +3685,13 @@
   // A fight is played by the game's own battle engine on a copy of the save, as the game's Underground planner plays
   // expeditions (Game.sandbox: the game's save does nothing in there, and the real save stays as it was). Each run seeds
   // the game's dice, so on the same run two teams meet the same rolls and the better one shows in fewer runs.
-  const BT_SCREEN = 8, BT_FINAL = 60, BT_MS = 15000;
-  // A Candy Factory run goes on until the team falls, so fewer of them; its floors count out of BT_TOP
-  const BT_CANDY_SCREEN = 3, BT_CANDY_FINAL = 12, BT_TOP = 1000;
+  // A team is weighed on BT_SCREEN runs; the BT_KEEP best of a round go on BT_CONFIRM runs more, and a team takes over
+  // only when it does better there (btTop). The swaps take the BT_CANDS strongest by the game's matchup reckoning and
+  // the BT_CANDS strongest by stats (btCands), up to BT_ROUNDS times, none begun past BT_CAP however slow the fights.
+  // BT_MS is the time the other searches take.
+  const BT_SCREEN = 4, BT_CONFIRM = 24, BT_KEEP = 3, BT_CANDS = 10, BT_ROUNDS = 4, BT_CAP = 30000, BT_FINAL = 60, BT_MS = 15000;
+  // A Candy Factory run goes on until the team falls, so fewer of them and fewer candidates; its floors count out of BT_TOP
+  const BT_CANDY_SCREEN = 3, BT_CANDY_CONFIRM = 6, BT_CANDY_CANDS = 4, BT_CANDY_FINAL = 12, BT_TOP = 1000;
   // A Battle Tower run also goes on until no Pokémon is left: as many as the time allows, at least BT_TOWER_MIN and at
   // most BT_TOWER_RUNS, for a fresh run and as many again for the run under way
   const BT_TOWER_MIN = 4, BT_TOWER_RUNS = 30;
@@ -3978,12 +3991,28 @@
     const seen = new Set();
     return out.sort((a, b) => b.value - a.value).filter((p) => { const k = kind(p.mon), key = k && k + (p.out ? '|out' : ''); return !key || (!seen.has(key) && !!seen.add(key)); });
   }
+  // The candidates a search swaps in: the n strongest here by the game's matchup reckoning (the pool's order) and the n
+  // strongest by their stats as the game's battles reckon them
+  function btCands(pool, n) {
+    const stat = new Map(pool.map((p) => { let v = 0; try { const s = NS.Game.statsOf(p.mon); v = s.hp + s.atk + s.def + s.spa + s.spd + s.spe; } catch {} return [p, v]; }));
+    return [...new Set([...pool.slice(0, n), ...[...pool].sort((a, b) => stat.get(b) - stat.get(a)).slice(0, n)].map((p) => p.mon.uid))];
+  }
+  // Of some teams, the BT_KEEP doing best on the first runs played on more (from run 100 on, apart from those and from
+  // the runs shown): the best there, as a search reckons it (measure plays a team on some runs, before tells whether
+  // one does better than another). A team doing well on a few runs by luck seldom keeps it up on more.
+  async function btTop(teams, measure, before, screen, confirm) {
+    const order = (a, b) => (before(a, b) ? -1 : before(b, a) ? 1 : 0), few = [];
+    for (const team of teams) few.push({ team, ...(await measure(team, 0, screen)) });
+    few.sort(order).splice(BT_KEEP);
+    for (const [i, x] of few.entries()) few[i] = { team: x.team, ...(await measure(x.team, 100, confirm)) };
+    return few.sort(order)[0] || null;
+  }
   // The best team. The one in place (filled up with the strongest that fit when short of a full one), the game's
-  // Optimiser pick, the strongest by matchup and the strongest in the box alone are played on the same runs; then each
-  // place in turn takes each of the strongest here, kept when it does better on those runs (more runs once a team wins
-  // them all). Of two doing as well, the one with fewer Pokémon out on an expedition, so it can go in now. Last, the
-  // team in place and the best are played on 60 runs not used to pick, the chances shown; the best must win more of
-  // them to be shown, or, when neither wins any, come closer.
+  // Optimiser pick, the strongest by matchup and the strongest in the box alone are played on a few runs, the best of
+  // them on more (btTop); then each place of the best takes each candidate (btCands), and the best of those takes over
+  // when it does better on those runs. Of two doing as well, the one with fewer Pokémon out on an expedition, so it can
+  // go in now. Last, the team in place and the best are played on 60 runs not used to pick, the chances shown; the best
+  // must win more of them to be shown, or, when neither wins any, come closer.
   async function btSearch(f, job) {
     const G = NS.Game, A = NS.Adventure, base = JSON.parse(JSON.stringify(G.S));
     const mons = new Map([...(base.mons || []), ...(base.under?.slots || []).flatMap((s) => (Array.isArray(s?.mons) ? s.mons : []))].filter(Boolean).map((m) => [m.uid, m]));
@@ -3993,7 +4022,7 @@
     const now = btTeamNow(f).filter((u) => mons.has(u)), held = btHeld(f).filter((u) => mons.has(u));
     if (!size) return { none: true, at: Date.now() };
     const runs = new Map();
-    let slice = Date.now(), spent = 0, played = 0;
+    let slice = Date.now();
     const play = async (team, from, n) => {
       const key = team.join(), rs = runs.get(key) || runs.set(key, []).get(key);
       let state = null;
@@ -4002,14 +4031,13 @@
         if (job.stop) throw new Error('stopped');
         state ||= JSON.stringify({ ...base, mons: team.map((u) => { const m = { ...mons.get(u) }; delete m.hp; delete m.status; return m; }), team, road: null, muted: true,
           ...(f.kind === 'candy' ? { eventTeams: { [f.team]: team }, candy: { ...base.candy, run: null, played: null } } : { eventTeams: {} }) });
-        const t = Date.now();
         rs[i] = (f.kind === 'candy' ? btCandyTrial : btTrial)(f, JSON.parse(state), i, when);
-        spent += Date.now() - t; played++; job.runs++;
+        job.runs++;
         if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
       }
       return rs.slice(from, from + n);
     };
-    const score = async (team, n) => (await play(team, 0, n)).reduce((s, r) => s + (r.win ? 1 : r.prog / 2), 0) / n;
+    const score = async (team, from, n) => ({ s: (await play(team, from, n)).reduce((s, r) => s + (r.win ? 1 : r.prog / 2), 0) / n });
     // Filled up to a full team with the strongest that fit the rules, the given ones first while they fit; with home,
     // none out on an expedition
     const away = new Set(pool.filter((p) => p.out).map((p) => p.mon.uid)), outN = (team) => team.filter((u) => away.has(u)).length;
@@ -4024,26 +4052,19 @@
     // weighed at the end
     const full = fill(now), starts = [];
     for (const t of [...(full.length > now.length ? [] : [now]), full, fill(opt), fill([]), fill(now, true)]) if (t.length && !starts.some((s) => s.join() === t.join())) starts.push(t);
-    let n = f.kind === 'candy' ? BT_CANDY_SCREEN : BT_SCREEN, best = null;
-    const better = (team, s) => !best || s > best.s || (s === best.s && outN(team) < outN(best.team));
-    for (const team of starts) { const s = await score(team, n); if (better(team, s)) best = { team, s }; }
-    while (best.s === 1 && n < 32) { n *= 2; best.s = await score(best.team, n); }
-    // As many of the strongest as the time allows, at least 4
-    const t0 = Date.now(), k = Math.max(4, Math.min(16, Math.floor(BT_MS / (2 * size * n * Math.max(0.5, spent / Math.max(1, played))))));
-    const short = pool.slice(0, k).map((p) => p.mon.uid);
-    search: for (let pass = 0; pass < 3 && best.s < 1; pass++) {
-      let moved = false;
-      for (let i = 0; i < best.team.length; i++) {
-        for (const u of short) {
-          if (best.team.includes(u)) continue;
-          const team = best.team.map((x, j) => (j === i ? u : x));
-          if (!btFits(f, team)) continue;
-          const s = await score(team, n);
-          if (better(team, s)) { best = { team, s }; moved = true; }
-          if (best.s === 1 || Date.now() - t0 > BT_MS) break search;
-        }
+    const candy = f.kind === 'candy', screen = candy ? BT_CANDY_SCREEN : BT_SCREEN, confirm = candy ? BT_CANDY_CONFIRM : BT_CONFIRM;
+    const cands = btCands(pool, candy ? BT_CANDY_CANDS : BT_CANDS), before = (x, y) => x.s > y.s || (x.s === y.s && outN(x.team) < outN(y.team));
+    const t0 = Date.now();
+    let best = await btTop(starts, score, before, screen, confirm);
+    for (let r = 0; r < BT_ROUNDS && !(best.s === 1 && !outN(best.team)) && Date.now() - t0 < BT_CAP; r++) {
+      const next = [];
+      for (let i = 0; i < best.team.length; i++) for (const u of cands) {
+        const team = best.team.map((x, j) => (j === i ? u : x));
+        if (!best.team.includes(u) && btFits(f, team)) next.push(team);
       }
-      if (!moved) break;
+      const won = await btTop(next, score, before, screen, confirm);
+      if (!won || !before(won, best)) break;
+      best = won;
     }
     // Played on runs not used to pick: the runs won and how close the others come; for the Candy Factory the floor
     // reached on average and at best
@@ -4180,11 +4201,11 @@
   // Today's raid: your two and two allies, each a friend's pair or a trainer's as the game offers them. Your two come
   // from the box's strongest by the game's matchup reckoning against the boss, expeditions included, under its team
   // rules; the allies from all it offers. The two in place with the allies picked, and the strongest by matchup with
-  // those allies and with the strongest allies, are played on the same runs; then each place, yours and the allies',
-  // takes each of the others in turn, kept when it does better: more runs won, then the boss down in fewer turns (each
-  // loop of a raid throws one ball, so a faster team throws more), then fewer out on an expedition, then more friends.
-  // Last, the team in place and the best are played on 60 runs not used to pick; the best is offered when it wins more
-  // of them, or as many in fewer turns.
+  // those allies and with the strongest allies, are played as the best team's search plays them (btTop); then each
+  // place, yours and the allies', takes each candidate (btCands) or offer, and the best of those takes over when it
+  // does better: more runs won, then the boss down in fewer turns (each loop of a raid throws one ball, so a faster team
+  // throws more), then fewer out on an expedition, then more friends. Last, the team in place and the best are played
+  // on 60 runs not used to pick; the best is offered when it wins more of them, or as many in fewer turns.
   async function btRaidSearch(f, job) {
     const G = NS.Game, C = NS.CONFIG.RAID, base = JSON.parse(JSON.stringify(G.S));
     const mons = new Map([...(base.mons || []), ...(base.under?.slots || []).flatMap((s) => (Array.isArray(s?.mons) ? s.mons : []))].filter(Boolean).map((m) => [m.uid, m]));
@@ -4195,7 +4216,7 @@
     const ranked = [...offers].sort((a, b) => ov.get(b.key) - ov.get(a.key) || b.friend - a.friend).map((o) => o.key), friend = new Set(offers.filter((o) => o.friend).map((o) => o.key));
     const held = btHeld(f).filter((u) => mons.has(u)), picked = [...new Set(base.raids?.pick?.[f.reg] || [])].filter((k) => k && ov.has(k));
     const runs = new Map();
-    let slice = Date.now(), spent = 0, played = 0;
+    let slice = Date.now();
     const play = async (t, from, n) => {
       const key = `${t.mine.join()}|${t.allies.join()}`, rs = runs.get(key) || runs.set(key, []).get(key);
       let state = null;
@@ -4204,25 +4225,23 @@
         if (job.stop) throw new Error('stopped');
         state ||= JSON.stringify({ ...base, mons: t.mine.map((u) => { const m = { ...mons.get(u) }; delete m.hp; delete m.status; return m; }), team: [...t.mine], road: null, muted: true,
           eventTeams: { [f.team]: [...t.mine] }, raids: { ...base.raids, pick: { ...base.raids?.pick, [f.reg]: [...t.allies] } } });
-        const at = Date.now();
         rs[i] = btRaidTrial(f, JSON.parse(state), i);
         if (!rs[i]) throw new Error('the raid would not start');
-        spent += Date.now() - at; played++; job.runs++;
+        job.runs++;
         if (Date.now() - slice > 30) { await btYield(); slice = Date.now(); }
       }
       return rs.slice(from, from + n);
     };
     const away = new Set(pool.filter((p) => p.out).map((p) => p.mon.uid)), outN = (t) => t.mine.filter((u) => away.has(u)).length, friends = (t) => t.allies.filter((k) => friend.has(k)).length;
-    const score = async (t, n) => {
-      const rs = await play(t, 0, n), won = rs.filter((r) => r.win);
-      return { ...t, s: rs.reduce((s, r) => s + (r.win ? 1 : r.prog / 2), 0) / n, turns: won.length ? won.reduce((s, r) => s + r.turns, 0) / won.length : Infinity };
+    const score = async (t, from, n) => {
+      const rs = await play(t, from, n), won = rs.filter((r) => r.win);
+      return { s: rs.reduce((s, r) => s + (r.win ? 1 : r.prog / 2), 0) / n, turns: won.length ? won.reduce((s, r) => s + r.turns, 0) / won.length : Infinity };
     };
     const better = (x, y) => {
-      if (!y) return true;
       if (Math.abs(x.s - y.s) > 1e-9) return x.s > y.s;
       if (x.turns < y.turns * BT_RAID_FASTER) return true;
       if (y.turns < x.turns * BT_RAID_FASTER) return false;
-      return outN(x) < outN(y) || (outN(x) === outN(y) && friends(x) > friends(y));
+      return outN(x.team) < outN(y.team) || (outN(x.team) === outN(y.team) && friends(x.team) > friends(y.team));
     };
     // Your two filled up with the strongest that fit the rules, the given ones first while they fit (with home, none out
     // on an expedition); the allies with the strongest, the given ones first
@@ -4237,26 +4256,18 @@
       if (t && t.mine.length === mine && t.allies.length === two && !starts.some((s) => s.mine.join() === t.mine.join() && s.allies.join() === t.allies.join())) starts.push(t);
     }
     if (!starts.length) return { none: true, at: Date.now() };
-    const n = BT_SCREEN;
-    let best = null;
-    for (const t of starts) { const x = await score(t, n); if (better(x, best)) best = x; }
-    // As many of the strongest as the time allows, at least 4
-    const t0 = Date.now(), k = Math.max(4, Math.min(16, Math.floor(BT_MS / (2 * (mine + two) * n * Math.max(0.5, spent / Math.max(1, played))))));
-    const short = pool.slice(0, k).map((p) => p.mon.uid);
-    search: for (let pass = 0; pass < 3; pass++) {
-      let moved = false;
-      const tries = [];
-      for (let i = 0; i < mine; i++) for (const u of short) tries.push({ i, u });
-      for (let j = 0; j < two; j++) for (const a of ranked) tries.push({ j, a });
-      for (const m of tries) {
-        if (m.u != null ? best.mine.includes(m.u) : best.allies.includes(m.a)) continue;
-        const t = m.u != null ? { mine: best.mine.map((x, i) => (i === m.i ? m.u : x)), allies: best.allies } : { mine: best.mine, allies: best.allies.map((x, j) => (j === m.j ? m.a : x)) };
-        if (m.u != null && !btFits(f, t.mine)) continue;
-        const x = await score(t, n);
-        if (better(x, best)) { best = x; moved = true; }
-        if (Date.now() - t0 > BT_MS) break search;
+    const cands = btCands(pool, BT_CANDS), t0 = Date.now();
+    let best = await btTop(starts, score, better, BT_SCREEN, BT_CONFIRM);
+    for (let r = 0; r < BT_ROUNDS && Date.now() - t0 < BT_CAP; r++) {
+      const { mine: ms, allies: as } = best.team, next = [];
+      for (let i = 0; i < mine; i++) for (const u of cands) {
+        const t = { mine: ms.map((x, l) => (l === i ? u : x)), allies: as };
+        if (!ms.includes(u) && btFits(f, t.mine)) next.push(t);
       }
-      if (!moved) break;
+      for (let j = 0; j < two; j++) for (const a of ranked) if (!as.includes(a)) next.push({ mine: ms, allies: as.map((x, l) => (l === j ? a : x)) });
+      const won = await btTop(next, score, better, BT_SCREEN, BT_CONFIRM);
+      if (!won || !better(won, best)) break;
+      best = won;
     }
     // Played on runs not used to pick: the runs won, how close the others come, and the turns the boss held
     const final = async (t) => {
@@ -4264,7 +4275,7 @@
       return { uids: t.mine, allies: t.allies, wins: won.length, n: BT_FINAL, prog: rs.reduce((s, r) => s + r.prog, 0) / BT_FINAL, turns: won.length ? won.reduce((s, r) => s + r.turns, 0) / won.length : 0 };
     };
     const now = cur ? await final(cur) : null;
-    let top = await final(best);
+    let top = await final(best.team);
     if (now && !(top.wins > now.wins || (top.wins && top.wins === now.wins && top.turns < now.turns * BT_RAID_FASTER) || (!top.wins && !now.wins && top.prog > now.prog))) top = now;
     // The allies shown as offered when worked out
     const who = new Map(offers.map((o) => [o.key, o]));
