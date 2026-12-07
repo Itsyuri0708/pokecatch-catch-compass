@@ -2496,6 +2496,28 @@ test("underground order: free bays take the next numbers with their next tunnels
   assert.deepEqual(ugSteps(out.plan), [[0, 0, 'volcanic', null], [1, 1, 'flooded', 0], [2, null]]);
   assert.deepEqual([ugUids(out.plan.steps[0]), out.plan.steps[0].floors], [['v1', 'v2', 'x1'], 45]);
 });
+test("underground apply: a number's three go in its bay's team as the game's team picker keeps them, out of any other bay's, and not once one has gone", async () => {
+  // As in the test above: bay 1 sends Flooded's first team (f1, f2, star) on number 1, bay 0 the v's and x1 on number 0.
+  // Bay 0's team holds star and x3 as you left it, bay 1's x2.
+  const deep = { star: { volcanic: 50, flooded: 50 } };
+  for (const i of [1, 2]) Object.assign(deep, { [`v${i}`]: { volcanic: 20, flooded: 10 }, [`f${i}`]: { volcanic: 1, flooded: 20 } });
+  for (const i of [1, 2, 3]) deep[`x${i}`] = { volcanic: 5, flooded: 5 };
+  const g = ugGame({ simulate: ugDepths(deep), ug: { THEMES: UG_TWO }, under: { extra: 1, next: { 0: 'volcanic', 1: 'flooded' } }, mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)) });
+  g.state.eventTeams = { 'under:0': ['star', 'x3'], 'under:1': ['x2'] };
+  g.ns.Game.eventTeam = (key) => (g.state.eventTeams[key] ||= []);
+  g.document.querySelector = () => null;
+  await ugTeamsOf(g);
+  const teams = () => Object.fromEntries(Object.entries(g.state.eventTeams).map(([key, list]) => [key, Array.from(list).sort()]));
+  assert.equal(g.run('ugApply(1)'), true);
+  assert.deepEqual(teams(), { 'under:0': ['x3'], 'under:1': ['f1', 'f2', 'star'] });
+  assert.deepEqual(g.calls, [['save']]);
+  assert.equal(g.run('ugHolds([...ugPlanOf(ugState()).values()].find((x) => x.n === 1))'), true);
+  // v1 has gone since the order was worked out: number 0's team is left as it is, to work out again
+  g.state.under.used = { v1: true };
+  assert.equal(g.run('ugApply(0)'), false);
+  assert.deepEqual(teams(), { 'under:0': ['x3'], 'under:1': ['f1', 'f2', 'star'] });
+  assert.equal(g.run('ugBest.stale'), 0);
+});
 test('underground order: the strong team waits for the number whose legendary geode only it reaches while the other free bay takes the next; a bay gone otherwise is kept no more', async () => {
   // Only number 2's wall roll on floor 30 finds a geode, a legendary one. The s's get 36 floors deep in Volcanic (bay
   // 1's next tunnel) and 6 in Flooded, the f's 24 in Flooded: only the s's reach it, and only from bay 1. With two bays
