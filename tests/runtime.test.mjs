@@ -2530,6 +2530,27 @@ test("underground order: a free bay whose tunnel's two teams both go from other 
   const sent = Array.from(out.plan.steps).filter((x) => x.bay != null).map((x) => [x.k, ugUids(x), x.floors]).sort((a, b) => b[2] - a[2]);
   assert.deepEqual(sent, [[0, ['s1', 's2', 's3'], 30], [1, ['v1', 'v2', 'v3'], 15], [null, ['w1', 'w2', 'w3'], 9]]);
 });
+test("underground teams shown: no Pokémon twice; a bay sends the best three the other bays leave when they beat its tunnel's second team; a tunnel no bay goes to gets its teams from the rest", async () => {
+  // "star" leads every tunnel. Volcanic's bay sends star, v1 and v2, so Flooded's first team (star, f1, f2) is gone and
+  // its second (the x's) gets 15 floors where f1, f2 and x1 get 45. Dark is no bay's next tunnel: its first team, without
+  // star, is the d's; Volcanic's second then comes from what is left, x4 included though 13th by stats.
+  const deep = { star: { volcanic: 50, flooded: 50, dark: 50 } };
+  for (const i of [1, 2]) Object.assign(deep, { [`v${i}`]: { volcanic: 20, flooded: 2, dark: 2 }, [`f${i}`]: { volcanic: 2, flooded: 20, dark: 2 } });
+  for (const i of [1, 2, 3, 4]) Object.assign(deep, { [`d${i}`]: { volcanic: 1, flooded: 1, dark: 15 }, [`x${i}`]: { volcanic: 5, flooded: 5, dark: 5 } });
+  const power = { star: 900, v: 500, f: 500, d: 400, x: 100 };
+  const g = ugGame({
+    simulate: ugDepths(deep), ug: { THEMES: [...UG_TWO, { key: 'dark', name: 'Sombres', types: [] }] }, under: { extra: 1, next: { 0: 'volcanic', 1: 'flooded' } },
+    mons: Object.keys(deep).map((uid) => ugMon(uid, power[uid.replace(/\d/, '')])),
+  });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(ugSteps(out.plan), [[0, 0, 'volcanic', 0], [1, 1, 'flooded', null], [2, null]]);
+  assert.deepEqual([ugUids(out.plan.steps[1]), out.plan.steps[1].floors], [['f1', 'f2', 'x1'], 45]);
+  assert.deepEqual(Array.from(out.show, (r) => [r.th, Array.from(r.teams, ugUids)]), [
+    ['volcanic', [['star', 'v1', 'v2'], ['x2', 'x3', 'x4']]],
+    ['flooded', [['f1', 'f2', 'x1']]],
+    ['dark', [['d1', 'd2', 'd3']]],
+  ]);
+});
 test('mining record: each expedition counts once; a team keeps its deepest run whatever order its Pokémon went in; a malformed record starts over', () => {
   const g = ugGame({ simulate: async () => ({ floors: 0 }), stored: { 'cc-ugLog': '{"teams":5}' } });
   const ids = { a: 289, b: 445, c: 149, d: 25 };
