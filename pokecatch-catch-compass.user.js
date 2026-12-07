@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.11.0
+// @version      5.12.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.11.0';
+  const VERSION = '5.12.0';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -262,21 +262,18 @@
       ugNoneLeft: '今天的次数用完了。', ugNoTeam: '可派的宝可梦不足 3 只。',
       ugTeam: ['一队', '二队'], ugNoTeam2: '剩下的宝可梦不足 3 只',
       ugDeep: (f, exact) => (exact ? `${f} 层` : `约 ${f} 层`), ugDeepTip: (list) => `按接下来 ${list.length} 次的编号模拟：${list.map(([n, f]) => `${n} 号到第 ${f} 层`).join('，')}`,
-      ugNextOf: (b) => `${b}的下一条`, ugSendTo: (b, n) => `${b}派 ${n} 号`, ugStart: (f) => `从第 ${f} 层出发`,
+      ugNextOf: (b) => `${b}的下一条`, ugSendTo: (b, n) => `${b}派 ${n} 号`, ugStart: (f) => `${f} 层出发`,
       ugKeepTo: (b, n) => `${b}留到 ${n} 号`, ugBackTo: (b, n) => `${b}回来后派 ${n} 号`, ugFor: (n) => `派 ${n} 号`,
-      ugOrder: '派遣顺序', ugAny: '任选计划外的 3 只', ugWait: '等有栏位回来再派',
-      ugWaitFor: (b) => `等 ${b}回来再派`, ugOr: '或 ', ugTwinTip: (lv, sum) => `Lv.${lv} · 能力值总和 ${sum}`,
-      ugRedoEach: '每派出一趟就重新计算一次：栏位出发时会抽出它的下一条通道，后面的安排可能会变。',
+      ugOrder: '派遣顺序', ugAny: '任选计划外的 3 只', ugWait: '等栏位回来',
+      ugWaitFor: (b) => `等 ${b}回来`, ugOr: '或 ', ugTwinTip: (lv, sum) => `Lv.${lv} · 能力值总和 ${sum}`,
       ugRest: '剩下最强的三只', ugShiny: '(闪)', ugDrawnBay: (th) => `抽到${th}的栏位`, ugDrawnTo: (n) => `抽到它的栏位派 ${n} 号`,
-      ugDrawnNote: (list) => `这一轮每个栏位都派出后，它们的下一条通道一定是${list.join('、')}（哪个栏位抽到哪条随机），所以后面的编号按通道排：等抽到那条通道的栏位回来再派，先回来的栏位先等着。`,
-      ugRowsNote: '下面每条通道的队伍都从整个 PC 里挑，只为展示这条通道的极限层；不同通道会用到同一只，实际派哪几只以派遣顺序为准。',
+      ugNowTag: '现在派', ugKeepTag: '先留着', rankTip: (r) => `等阶 ${r}`,
       ugApplyTip: '把这三只放进这个栏位的队伍，和在地下页选队一样，出发层也一起选好；不会派出。', ugApplyAway: '栏位回来后才能应用',
       ugFromPick: (n) => `出发层要在地下页选第 ${n} 层`, ugApplyStale: '这支队伍有宝可梦已经派出、进了糖果工厂或不在电脑里，请重新计算。',
-      ugTip: (go, keep) => `${go.length ? `现在${go.length > 1 ? '依次' : ''}派 ${go.map(([b, n]) => `${n} 号（${b}）`).join('、')}` : '现在先等栏位回来'}${keep.length ? `；${keep.map(([b, n]) => `${b}留到 ${n} 号`).join('、')}，先别用` : ''}。`,
-      ugMore: (n) => `后面还有 ${n} 次，派完这些再算`,
-      ugLegend: (g, fs) => `${g}：第 ${fs.join('、')} 层`, ugInParty: '在队伍中', ugBuddy: '伙伴', ugInCandy: '在糖果工厂',
-      ugLog: '挖矿记录', ugLogNone: '派出探险后，这里会记下每支队伍挖到的最深层数。', ugRuns: (n) => `共 ${n} 次`,
-      ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs} 层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
+      ugMore: (n) => `另有 ${n} 次，派完这些再排`,
+      ugInParty: '队伍中', ugBuddy: '伙伴', ugInCandy: '糖果工厂',
+      ugLog: '挖矿记录', ugLogNone: '还没有记录', ugRuns: (n) => `共 ${n} 次`,
+      ugAhead: '奖励透视', ugFromH: '出发层', ugFloors: (fs) => `${fs}\u00a0层`, ugNoGeode: (n) => `${n} 层内没有晶洞`,
       ugAway: '探险中', ugStill: '还会拿到', ugGot: '带回',
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
       btTabs: { raid: '团体战', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
@@ -320,7 +317,7 @@
         slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
         pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
         ugToday: '次数每天巴黎午夜恢复；每只宝可梦每天只能去一次。栏位的下一条通道在上一趟出发时随机抽出，所以每个栏位只能提前知道一条。',
-        ugPlan: '每条通道各找一队和二队，都从整个 PC 里挑，只为展示这条通道的极限层：不同通道会用到同一只，实际派哪几只以派遣顺序为准。挑法用游戏自己的模拟（在沙盒里，不存档）：先按「能力值总和 × 属性系数」选出在这条通道里最强的 12 只（属性系数按游戏的相克表：它的属性打通道的属性、通道的属性打它，各是几倍），各自单独打一遍；单独走得最深的 8 只再三只一组，按单独层数之和挑 20 组一起打。守卫前的胜负看每个编号的随机数，所以最深的 4 组再用后面两个编号各打一遍，三次平均最深的就是一队。二队从剩下的宝可梦里用同样的方法找。三只要符合游戏选队时的规则：同一种宝可梦一队只能带一只（异色和普通的分开算），莱希拉姆不能和酋雷姆、焰白酋雷姆同队，捷克罗姆不能和酋雷姆、暗黑酋雷姆同队。每队再试你已解锁的出发层，选拿到最多的：传说晶洞优先，再比晶洞，最后比层数。层数是三次的平均，悬停可看每次的结果。同一种宝可梦有好几只时，异色的那只名字后标 (闪)，悬停可看等级和能力值总和。每个编号掉什么是定好的，下一趟总是用下一个编号，所以强队要留给只有它挖得到好东西的编号，前面的编号派弱一点的队。派遣顺序就是这样排的：下一条通道已知的栏位，各在今天接下来 6 个编号里选一个，配这条通道的一队或二队，出发层选在那个编号上拿到最多的（用游戏的模拟打那个编号，队伍不变的话真正派出会到同样的层数）。没排到的编号之后也会派，所以每支队伍在一个编号上只按它比这些队伍的中位数多拿的算；合计最多的排法胜出（一样多时选总共拿得多的），不重复用宝可梦，下一个编号必须由现在空着的栏位派，空着的栏位不闲置；每晚一个编号按少一个普通晶洞算，所以只有大多数队伍拿不到的传说晶洞，或多拿的晶洞比这个多，才值得让栏位等。栏位出发时会随机抽出它的下一条通道：不会是它这趟去的，也不会是别的栏位正在去或下一趟要去的。所以三个栏位、六条通道时，三个栏位都派出一次后，它们的下一条通道一定是这一轮没去的三条（哪个栏位抽到哪条随机）；派遣顺序也会排这三条通道：某条通道的队伍在后面某个编号能比大多数队伍多拿传说晶洞时，就把这队留给它，等抽到这条通道的栏位回来再派。排好后，每个编号再用同样的方法，从其他编号的队伍剩下的宝可梦里找在它那条通道走得最深的三只，在这个编号上拿得更多就换成这三只（一队被别的编号用了时，常常比二队强）。没排到栏位的编号等它之前派出的栏位回来再派（留给后面编号的栏位不动）。每派出一趟就重新计算一次，后面的安排可能会变。最上面一行写着现在依次派哪几号、各用哪个栏位，以及哪些空着的栏位留到几号先别用。编号下面的「应用」把这三只放进那个栏位的队伍，和在地下页选队一样（它们在别的栏位的队伍里时会被拿掉）；这次载入游戏后打开过地下页的话，出发层也一起选好。不会派出。出发层没选上时，那一行会写要在地下页选第几层，打开地下页后再按一次「应用」也行。栏位出去了要等它回来才能应用；队伍里有宝可梦已经派出、进了糖果工厂或不在电脑里时不会应用，要重新计算。',
+        ugPlan: '每条通道各找一队和二队，都从整个 PC 里挑，只为展示这条通道的极限层：不同通道会用到同一只，实际派哪几只以派遣顺序为准。挑法用游戏自己的模拟（在沙盒里，不存档）：先按「能力值总和 × 属性系数」选出在这条通道里最强的 12 只（属性系数按游戏的相克表：它的属性打通道的属性、通道的属性打它，各是几倍），各自单独打一遍；单独走得最深的 8 只再三只一组，按单独层数之和挑 20 组一起打。守卫前的胜负看每个编号的随机数，所以最深的 4 组再用后面两个编号各打一遍，三次平均最深的就是一队。二队从剩下的宝可梦里用同样的方法找。三只要符合游戏选队时的规则：同一种宝可梦一队只能带一只（异色和普通的分开算），莱希拉姆不能和酋雷姆、焰白酋雷姆同队，捷克罗姆不能和酋雷姆、暗黑酋雷姆同队。每队再试你已解锁的出发层，选拿到最多的：传说晶洞优先，再比晶洞，最后比层数。层数是三次的平均，悬停可看每次的结果。同一种宝可梦有好几只时，异色的那只名字后标 (闪)，悬停可看等级和能力值总和。头像角上的罗马数字是等阶（I 到 V），地下按等阶提高能力值。每个编号掉什么是定好的，下一趟总是用下一个编号，所以强队要留给只有它挖得到好东西的编号，前面的编号派弱一点的队。派遣顺序就是这样排的：下一条通道已知的栏位，各在今天接下来 6 个编号里选一个，配这条通道的一队或二队，出发层选在那个编号上拿到最多的（用游戏的模拟打那个编号，队伍不变的话真正派出会到同样的层数）。没排到的编号之后也会派，所以每支队伍在一个编号上只按它比这些队伍的中位数多拿的算；合计最多的排法胜出（一样多时选总共拿得多的），不重复用宝可梦，下一个编号必须由现在空着的栏位派，空着的栏位不闲置；每晚一个编号按少一个普通晶洞算，所以只有大多数队伍拿不到的传说晶洞，或多拿的晶洞比这个多，才值得让栏位等。栏位出发时会随机抽出它的下一条通道：不会是它这趟去的，也不会是别的栏位正在去或下一趟要去的。所以三个栏位、六条通道时，三个栏位都派出一次后，它们的下一条通道一定是这一轮没去的三条（哪个栏位抽到哪条随机）；派遣顺序也会排这三条通道：某条通道的队伍在后面某个编号能比大多数队伍多拿传说晶洞时，就把这队留给它，等抽到这条通道的栏位回来再派。排好后，每个编号再用同样的方法，从其他编号的队伍剩下的宝可梦里找在它那条通道走得最深的三只，在这个编号上拿得更多就换成这三只（一队被别的编号用了时，常常比二队强）。没排到栏位的编号等它之前派出的栏位回来再派（留给后面编号的栏位不动）。每派出一趟就重新计算一次，后面的安排可能会变。现在要派的编号标着「现在派」；空着、但要留给后面编号的栏位标着「先留着」，先别用。每个编号那一行的「应用」把这三只放进那个栏位的队伍，和在地下页选队一样（它们在别的栏位的队伍里时会被拿掉）；这次载入游戏后打开过地下页的话，出发层也一起选好。不会派出。出发层没选上时，那一行会写要在地下页选第几层，打开地下页后再按一次「应用」也行。栏位出去了要等它回来才能应用；队伍里有宝可梦已经派出、进了糖果工厂或不在电脑里时不会应用，要重新计算。',
         ugAhead: '探险按派出顺序编号，从开始玩累计，不按天重置。每一层掉什么由编号和层数定好，与队伍无关；队伍只决定走多深。这里列出接下来每个编号 400 层内各种晶洞在第几层。',
         battle: '「计算」用游戏自己的战斗引擎，在存档副本上把这场对战打很多遍：不写存档，不联网。先算当前队伍的胜率，再从 PC 里找胜率最高的队伍，最多约 20 秒。队伍遵守游戏的组队规则：同一只宝可梦只能上一只（精英和联盟按种类算），莱希拉姆、捷克罗姆都不能和酋雷姆同队，精英最多一只传说或幻之宝可梦，跨连接地区不能上场的也不会选。「应用」把队伍写进这场对战并存档，和在游戏里选队一样；道馆写入主队伍。传说区域连同路上 4 场野生对战一起算；道馆从道馆训练家打起，开场满血。「胜率」是另外 60 场模拟里赢下的比例，50% 附近最多可能差约 13 个百分点；新队伍要在这 60 场里赢得更多才会给出；当前队伍不满时（比如只上了 5 只），先用最强的补满再比，给出的总是满队；哪支队伍都赢不了时胜率是 0%，标「都打不过」，PC 里离赢最近的队伍（比如补满 6 只）仍会给出。「全部计算」把当前标签里的对战（传说和精英按地区）依次算完，「停止」会停下剩下的。「团体战」标签和游戏的团体战页面一样，放阿尔宙斯、今日团体战、糖果工厂、宝可方块首领和对战塔。今日团体战：你的 2 只加 2 位同伴（每位带 2 只）。同伴就是游戏给出的那些：游戏已经载入的好友排在前面，然后是游戏的训练家。在存档副本上用游戏的战斗引擎打首领，从 PC 和这些同伴里找胜率最高的组合；胜率一样时选打倒首领回合更少的（每轮投一次球，越快投得越多），再选好友多的。模拟里首领的捕获率设为 0，不会抓到、记录或分享任何东西。「应用」写入你的 2 只和同伴的选择并存档。团体战要登录游戏账号；游戏还没载入今天的团体战，或还没在存档里备好同伴时，先在游戏里打开一次。阿尔宙斯：一次攻击的伤害由游戏只按队伍的攻击力算定（队伍越强撑得越久，但有上限），这里直接用游戏的算法，取随机 ±10% 的中间值。今天剩下的攻击一起安排，每只一天只能攻击一次：先按游戏自己的选法（攻击力最高、每种一只），再在几次攻击之间交换宝可梦，让当天的总伤害更高。「当前」是游戏会派出的队伍，今天还没选过时就是游戏自选；「应用」写入下一次攻击的队伍并记为今天已选，打开游戏的世界首领页面时不会被换掉。宝可方块首领：游戏按日期和队伍（连同出场顺序）算定这次进攻，这里直接用游戏自己的算法算出结果，不用多次模拟：同一天、同样的队伍和顺序，实际进攻就是这个结果。最佳队伍连顺序一起找，「应用」按这个顺序写入。糖果工厂：每局从第 1 层打到全队倒下，在存档副本上用游戏的战斗引擎模拟，按平均到达的层数比较队伍；有一局正在进行时不能计算。两者都要先在游戏里打开一次，让游戏载入今天的首领、口味或属性。对战塔：队伍由游戏自己安排（每种宝可梦取能力值总和最高的一只，派还能上场的前 6 只；倒下的这一局不再上场，等级比本层低 10 级以上的也不能上场），所以不找队伍，只算能爬到第几层：从第 1 层重新开始，以及有进行中的一局时，带着剩下的宝可梦从它的层数接着打，各模拟最多 30 局；模拟不刷新记录、不进排行榜、不发动态。悬停在结果上可以看到细节（赢了几场、团体战平均几回合打倒首领、阿尔宙斯的伤害范围、首领掉落、最远层数、对战塔最低和最高的一局）；探险中的宝可梦图标变淡，悬停「应用」可以看到何时回来。',
       },
@@ -463,16 +460,13 @@
       ugKeepTo: (b, n) => `${b}: keep for #${n}`, ugBackTo: (b, n) => `${b}: #${n} once back`, ugFor: (n) => `for #${n}`,
       ugOrder: 'Order', ugAny: 'any three the order leaves', ugWait: 'Once a bay is back',
       ugWaitFor: (b) => `Once ${b} is back`, ugOr: ' or ', ugTwinTip: (lv, sum) => `Lv.${lv} · stat total ${sum}`,
-      ugRedoEach: 'Work it out again after each one leaves: its bay draws its next tunnel as it leaves, and what follows may change.',
       ugRest: 'best three left', ugShiny: ' (shiny)', ugDrawnBay: (th) => `the bay drawing ${th}`, ugDrawnTo: (n) => `the bay drawing it: #${n}`,
-      ugDrawnNote: (list) => `Once every bay has gone this round, their next tunnels are sure to be ${list.join(', ')} (which bay gets which is chance), so the numbers after go by tunnel: wait for the bay that drew it to come back, holding back any before it.`,
-      ugRowsNote: "Each tunnel's teams below come from your whole PC, only to show how deep it can go; tunnels share Pokémon, so send what the order says.",
+      ugNowTag: 'Now', ugKeepTag: 'Keep', rankTip: (r) => `Rank ${r}`,
       ugApplyTip: "Puts these three in the bay's team, as picking them on the Underground screen does, with the start floor; it does not send them.", ugApplyAway: 'Once the bay is back',
       ugFromPick: (n) => `Pick start floor ${n} on the Underground screen`, ugApplyStale: 'One of this team has gone, is on a Candy Factory run or left the PC: work it out again.',
-      ugTip: (go, keep) => `${go.length ? `Send ${go.map(([b, n]) => `#${n} from ${b}`).join(', then ')} now` : 'Wait for a bay to come back first'}${keep.length ? `; keep ${keep.map(([b, n]) => `${b} for #${n}`).join(', ')}` : ''}.`,
-      ugMore: (n) => `${n} more after these: work them out once these have gone`,
-      ugLegend: (g, fs) => `${g}: floor ${fs.join(', ')}`, ugInParty: 'In party', ugBuddy: 'Buddy', ugInCandy: 'In the Candy Factory',
-      ugLog: 'Mining record', ugLogNone: 'Once expeditions leave, each team’s deepest floor shows here.', ugRuns: (n) => `${n} runs`,
+      ugMore: (n) => `${n} more once these have gone`,
+      ugInParty: 'In party', ugBuddy: 'Buddy', ugInCandy: 'Candy run',
+      ugLog: 'Mining record', ugLogNone: 'No record yet', ugRuns: (n) => `${n} runs`,
       ugAhead: 'Rewards ahead', ugFromH: 'Start floor', ugFloors: (fs, n) => `${n > 1 ? 'floors' : 'floor'} ${fs}`, ugNoGeode: (n) => `No geodes within ${n} floors`,
       ugAway: 'Out now', ugStill: 'Still to come', ugGot: 'Bringing back',
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
@@ -517,7 +511,7 @@
         slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
         pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
         ugToday: 'Expeditions refill at midnight in Paris, and each Pokémon goes once a day. A bay’s next tunnel is drawn when its expedition leaves, so one tunnel per bay is known ahead.',
-        ugPlan: "Each tunnel gets a first and a second team, both from your whole PC, only to show how deep it can go there: tunnels share Pokémon, so send what the order says. They are picked with the game's own simulation (in its sandbox, nothing saved). The 12 Pokémon strongest there by the sum of their stats times a type factor (how their types hit the tunnel's and how the tunnel's hit them, by the game's type chart) each go alone; the 8 going deepest alone then go in threes, the 20 threes deepest alone together first. A number's dice decide close fights at a guard, so the 4 deepest threes go again on the next two numbers, and the deepest on average is the first team. The second team is found the same way among the Pokémon left. A three keeps to the rules of the game's team picker: one of each Pokémon (a shiny one and a plain one of a kind count apart), Reshiram never with Kyurem or White Kyurem, Zekrom never with Kyurem or Black Kyurem. Each team then starts from the floor you have opened that brings the most: legendary geodes, then geodes, then floors. The floor shown is the average of the three; hover for each. When several of one species show, the shiny one is marked (shiny); hover for level and stat total. What each number brings is fixed and the next expedition always takes the next number, so a strong team should wait for a number whose finds only it reaches while weaker teams take the numbers before. The order does that: each bay whose next tunnel is known takes one of today's next 6 numbers with that tunnel's first or second team, from the start floor bringing the most on that number (the game's simulation plays that very number; as long as the team does not change, the expedition gets just as deep). A number left out still goes later today, so on a number a team counts only for what it brings beyond what most of these teams bring there. The arrangement counting the most in all wins (of two alike, the one bringing more), no Pokémon twice, the next number from a bay free now and no free bay left idle; each number later counts a common geode less, so a bay waits only for a legendary geode most teams miss, or for more geodes than that. A bay draws its next tunnel at random as it leaves, never the one it goes to nor one another bay is in or goes to next. So with three bays and six tunnels, once each bay has gone, their next tunnels are sure to be the three this round leaves out (which bay gets which is chance), and the order plans those too: a tunnel's team reaching more legendary geodes than most on a later number is kept for it, to go once the bay that drew that tunnel is back. Then each number looks the same way for the three going deepest in its tunnel among the Pokémon the other numbers' teams leave, and sends them when they bring more there (with its first team gone to another number, they often beat its second). A number no bay takes waits for a bay gone before it to come back (bays kept for later numbers stay put). Work it out again after each one leaves: what follows may change. The top line says which numbers to send now, in turn and from which bays, and which free bays to keep for later numbers. Apply, under a number, puts its three in that bay's team as picking them on the Underground screen does (taking them out of any other bay's team) and, once the game's Underground screen has been opened since the game loaded, picks the start floor too; it never sends. When the start floor could not be picked, the line says which to pick there; Apply again once that screen has been opened does it too. A bay out can be applied to once it is back; a team one of which has gone, is on a Candy Factory run or left the PC is not applied: work it out again.",
+        ugPlan: "Each tunnel gets a first and a second team, both from your whole PC, only to show how deep it can go there: tunnels share Pokémon, so send what the order says. They are picked with the game's own simulation (in its sandbox, nothing saved). The 12 Pokémon strongest there by the sum of their stats times a type factor (how their types hit the tunnel's and how the tunnel's hit them, by the game's type chart) each go alone; the 8 going deepest alone then go in threes, the 20 threes deepest alone together first. A number's dice decide close fights at a guard, so the 4 deepest threes go again on the next two numbers, and the deepest on average is the first team. The second team is found the same way among the Pokémon left. A three keeps to the rules of the game's team picker: one of each Pokémon (a shiny one and a plain one of a kind count apart), Reshiram never with Kyurem or White Kyurem, Zekrom never with Kyurem or Black Kyurem. Each team then starts from the floor you have opened that brings the most: legendary geodes, then geodes, then floors. The floor shown is the average of the three; hover for each. When several of one species show, the shiny one is marked (shiny); hover for level and stat total. The Roman numeral on a sprite's corner is its rank (I to V), which raises its stats underground. What each number brings is fixed and the next expedition always takes the next number, so a strong team should wait for a number whose finds only it reaches while weaker teams take the numbers before. The order does that: each bay whose next tunnel is known takes one of today's next 6 numbers with that tunnel's first or second team, from the start floor bringing the most on that number (the game's simulation plays that very number; as long as the team does not change, the expedition gets just as deep). A number left out still goes later today, so on a number a team counts only for what it brings beyond what most of these teams bring there. The arrangement counting the most in all wins (of two alike, the one bringing more), no Pokémon twice, the next number from a bay free now and no free bay left idle; each number later counts a common geode less, so a bay waits only for a legendary geode most teams miss, or for more geodes than that. A bay draws its next tunnel at random as it leaves, never the one it goes to nor one another bay is in or goes to next. So with three bays and six tunnels, once each bay has gone, their next tunnels are sure to be the three this round leaves out (which bay gets which is chance), and the order plans those too: a tunnel's team reaching more legendary geodes than most on a later number is kept for it, to go once the bay that drew that tunnel is back. Then each number looks the same way for the three going deepest in its tunnel among the Pokémon the other numbers' teams leave, and sends them when they bring more there (with its first team gone to another number, they often beat its second). A number no bay takes waits for a bay gone before it to come back (bays kept for later numbers stay put). Work it out again after each one leaves: what follows may change. The numbers to send now are marked Now, and the free bays to keep for later numbers Keep. Apply, on a number's row, puts its three in that bay's team as picking them on the Underground screen does (taking them out of any other bay's team) and, once the game's Underground screen has been opened since the game loaded, picks the start floor too; it never sends. When the start floor could not be picked, the line says which to pick there; Apply again once that screen has been opened does it too. A bay out can be applied to once it is back; a team one of which has gone, is on a Candy Factory run or left the PC is not applied: work it out again.",
         ugAhead: 'Expeditions are numbered in the order they leave, counting from your first, not by day. What each floor holds is fixed by the number and the floor, whatever the team; the team only decides how deep it gets. Here, for each coming number, the floors of its geodes within 400 floors.',
         battle: "Work it out plays the fight many times in the game's own battle engine, on a copy of your save: nothing is saved and nothing is sent. First the chance of the current team, then the team in your PC with the best chance, in about 20 seconds at most. Teams keep to the game's rules: one of each Pokémon (of each species in Elite and leagues), neither Reshiram nor Zekrom with Kyurem, one legendary or mythical at most in Elite, and none the game keeps out of a region across a link. Apply writes the fight's team and saves, as picking it in the game does; for a gym, the main team. Legend zones count the 4 wild battles on the way; gyms start at the gym's trainers, healed. Wins is the share of 60 more runs won, and can be up to about 13 points off near 50%; a new team is offered only when it wins more of them. A current team short of a full one (five, say) is weighed filled up with the strongest that fit, so the team offered is always full. When no team wins, it is 0%, marked No team wins, and the team in your PC that comes closest (a full one, say) is still offered. Work out all works out the fights of the tab picked (a region's, for Legends and Elite) one after another; Stop stops the rest. The Raids tab holds what the game's Raids page does: Arceus, today's raids, the Candy Factory, the Pokéblock boss and the Battle Tower. Today's raid: your two and two allies with two Pokémon each, the allies being those the game offers, the friends it has loaded first, then its trainers. The boss is fought in the game's engine on a copy of your save, and the team found is the pair from your PC with the allies winning most, then taking the boss down in fewer turns (each loop throws one ball, so a faster team throws more), then with more friends. In the copy the boss's catch rate is 0, so nothing is caught, recorded or shared. Apply writes your two and the allies picked, and saves. Raids need you signed in to the game: when it has not loaded today's, or drawn the raid's trainers in your save, open it there once. Arceus: the game reckons an attack from the team's power alone (a stronger team holds longer, up to a cap), so it is worked out with the game's own reckoning, at the middle of its ±10% spread. Today's attacks left are planned together, a Pokémon attacking once a day: first as the game picks (highest power, one of each Pokémon), then swapping Pokémon between the attacks while the day's damage grows. Current is the team the game will send, its own pick when none was picked today; Apply writes the next attack's team and marks today's pick made, so the game keeps it when its World Boss page opens. The Pokéblock boss: the game settles the attack from the day and the team in order, so it is worked out with the game's own reckoning, exactly and without runs: on the same day, the same team in the same order attacks just so. The best team comes with its order, which Apply keeps. The Candy Factory: each run goes from floor 1 until the team falls, played in the game's engine on a copy of your save; teams compare by the floor reached on average. Not while a run is under way. Both need today's boss or type, which the game loads when you open them there. The Battle Tower: the game picks the team itself (of each kind the one with the highest stat total, the first six still standing; those down stay down for the run, and those more than 10 levels under the floor's level cannot go), so there is no team to find, only how far it goes: starting over from floor 1 and, with a run under way, going on from its floor with the Pokémon it has left, up to 30 runs each; nothing played sets a record, reaches the leaderboard or posts news. Hover a result for its details (runs won, a raid's turns, Arceus's spread, the boss's Pokéblocks, the furthest floor, the Tower's lowest and highest run); a Pokémon out on an expedition is faded, and hovering Apply tells when it is back.",
       },
@@ -4581,14 +4575,28 @@
     img.style.width = Math.round(s.w * k) + 'px';
     img.style.height = Math.round(s.h * k) + 'px';
   }
+  // Paints the sprites drawn anew; one the panel kept from before (see morph) is painted already
   function hydrate(root) {
-    root.querySelectorAll('img[data-spr]').forEach((img) => {
+    root.querySelectorAll('img[data-spr]:not([src])').forEach((img) => {
       const src = img.dataset.spr;
       if (sprites.has(src)) paint(img, sprites.get(src));
       else crop(src).then((s) => paint(img, s));
     });
   }
   const spr = (id, w = 30, h = 26, shiny = false) => (Number.isInteger(+id) && +id > 0 ? `<img data-spr="assets/pokemon/${shiny ? 'shiny/' : ''}${+id}.png" data-w="${w}" data-h="${h}" alt="">` : '');
+  // A Pokémon's rank as the game counts it (none, then I to V), from the PC's copy while it is there; and its sprite
+  // carrying the rank in a corner as the game's boxes do, with its name, level, rank and anything more on hover
+  const RANKS = ['', 'I', 'II', 'III', 'IV', 'V'];
+  function rankOf(m) {
+    try { return Math.max(0, Math.floor(+NS.Game.rankOf((m?.uid && NS.Game.getMon(m.uid)) || m) || 0)); } catch { return 0; }
+  }
+  const rankBadge = (r) => (r > 0 ? `<i class="cc-rn">${RANKS[r] || r}</i>` : '');
+  function sprRank(m, cls = '', more = '') {
+    const r = rankOf(m), tip = [`${rawName(m.id)} Lv.${+m.level || 1}`, r && T().rankTip(RANKS[r] || r), more].filter(Boolean).join(' · ');
+    return `<span class="cc-pic${cls ? ` ${cls}` : ''}" title="${esc(tip)}">${spr(m.id, 30, 26, !!m.shiny)}${rankBadge(r)}</span>`;
+  }
+  // Something done, said with a check: a team applied
+  const doneHTML = (text) => `<span class="cc-done">${ico('check')}${text}</span>`;
 
   // ---------- UI ----------
   // Pixel icons in the style of the game's item sprites: the game's own where it has one (GAME_PX), drawn ones for the
@@ -4850,12 +4858,14 @@
 #cc-panel .cc-dexrow.cc-open .cc-qn small{display:none}
 #cc-panel .cc-qx{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer}
 #cc-panel .cc-qx:hover{color:var(--bad);background:rgba(255,123,123,.1)}
-#cc-panel .cc-radd{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+#cc-panel .cc-radd{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:border-color .15s,background .15s,color .15s,opacity .15s}
+#cc-panel .cc-radd:active:not(:disabled){background:var(--card2)}
 #cc-panel .cc-radd:hover:not(:disabled){border-color:var(--acc)}
 #cc-panel .cc-radd .cc-ico{width:14px;height:14px}
 #cc-panel .cc-radd.cc-in{border-color:rgba(246,196,69,.5);color:var(--acc)}
 #cc-panel .cc-radd:disabled{opacity:.55;cursor:default}
 #cc-panel .cc-radd.cc-pick{min-width:76px}
+#cc-panel .cc-dexrow .cc-radd{min-width:80px}
 #cc-panel .cc-dexrow{cursor:pointer}
 #cc-panel .cc-dexrow:hover,#cc-panel .cc-dexrow.cc-open{border-color:var(--line2)}
 #cc-panel .cc-dexmore{grid-column:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:4px 4px 8px;font-size:12px;color:var(--soft);overflow-wrap:anywhere;cursor:auto}
@@ -4935,30 +4945,38 @@
 #cc-panel .cc-bar{height:5px;margin-top:6px;border-radius:99px;background:var(--bg);overflow:hidden}
 #cc-panel .cc-bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#f6c445,#ffd978)}
 #cc-panel .cc-eggno{display:flex;align-items:flex-end;gap:10px;margin-bottom:10px}
-#cc-panel .cc-ugs{display:flex;flex-direction:column;gap:5px;padding:9px 10px;border:1px solid transparent;border-radius:10px;background:var(--card2)}
+#cc-panel .cc-ugs{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid transparent;border-radius:10px;background:var(--card2)}
 #cc-panel .cc-ugs+.cc-ugs{margin-top:8px}
 #cc-panel .cc-ugs.cc-next{border-color:rgba(246,196,69,.7);background:rgba(246,196,69,.07)}
 #cc-panel .cc-ugh{display:flex;align-items:baseline;gap:8px;min-width:0}
 #cc-panel .cc-ugh b{flex:none;font-weight:600}
 #cc-panel .cc-ugh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dim)}
 #cc-panel .cc-ugh em{flex:none;font-style:normal;font-size:12px;font-weight:600;color:var(--acc)}
-#cc-panel .cc-ugteam{display:flex;align-items:center;gap:8px;min-width:0}
-#cc-panel .cc-ugsp{display:flex;flex:none;gap:2px}
-#cc-panel .cc-ugnames{display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;font-size:12px}
-#cc-panel .cc-ugnames small{font-size:10.5px;color:var(--faint)}
-#cc-panel .cc-ugnames em{font-style:normal;font-size:11px;color:var(--acc)}
-#cc-panel .cc-ugtm{display:flex;align-items:center;gap:8px;min-width:0}
-#cc-panel .cc-ugk{flex:none;font-size:12px;font-weight:600;color:var(--soft)}
+#cc-panel .cc-pic{position:relative;display:inline-flex;flex:none}
+#cc-panel .cc-rn{position:absolute;right:-2px;bottom:-3px;min-width:13px;padding:0 2px;border-radius:4px;background:rgba(14,18,28,.9);box-shadow:inset 0 0 0 1px rgba(246,196,69,.5);color:var(--acc);font:700 9.5px/13px system-ui,sans-serif;font-style:normal;text-align:center;pointer-events:none}
+#cc-panel .cc-ugsp{display:flex;flex:none;gap:5px}
+#cc-panel .cc-ugmems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#cc-panel .cc-ugmem{display:flex;align-items:center;gap:4px;min-width:0}
+#cc-panel .cc-ugmem>span:last-child{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+#cc-panel .cc-ugmem b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500}
+#cc-panel .cc-ugmem small{display:flex;flex-wrap:wrap;gap:0 4px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+#cc-panel .cc-ugmem em{font-style:normal;color:var(--acc)}
+#cc-panel .cc-ugtm{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:3px 8px;min-width:0}
+#cc-panel .cc-ugtm+.cc-ugtm{margin-top:4px}
+#cc-panel .cc-ugk{grid-row:span 2;align-self:start;padding-top:6px;font-size:12px;font-weight:600;color:var(--soft)}
 #cc-panel .cc-ugpick .cc-ugk,#cc-panel .cc-ugpick .cc-ugd{color:var(--acc)}
-#cc-panel .cc-ugw{display:flex;flex:1;flex-direction:column;min-width:0;font-size:12px}
-#cc-panel .cc-ugw i{font-style:normal;white-space:nowrap}
-#cc-panel .cc-ugw small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--faint)}
-#cc-panel .cc-ugd{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
-#cc-panel .cc-ugout{display:flex;opacity:.4}
-#cc-panel .cc-uglog+.cc-uglog{margin-top:7px;padding-top:7px;border-top:1px solid var(--line)}
+#cc-panel .cc-ugnm{min-width:0;font-size:12px;color:var(--soft)}
+#cc-panel .cc-ugnm:last-child{grid-column:span 2}
+#cc-panel .cc-ugnm i{font-style:normal;white-space:nowrap}
+#cc-panel .cc-ugst{justify-self:end;font-size:11px;color:var(--faint);white-space:nowrap}
+#cc-panel .cc-ugd{flex:none;justify-self:end;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cc-panel .cc-ugout{opacity:.4}
+#cc-panel .cc-uglog{grid-template-columns:minmax(0,1fr) auto}
+#cc-panel .cc-uglog .cc-ugnm,#cc-panel .cc-uglog .cc-ugst{grid-column:1/-1;justify-self:start}
+#cc-panel .cc-uglog+.cc-uglog{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 #cc-panel .cc-ugn{font-size:12px;color:var(--dim)}
 #cc-panel .cc-ugy,#cc-panel .cc-ugn.cc-ugy{color:var(--acc)}
-#cc-panel .cc-ugl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#cc-panel .cc-ugl{display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
 #cc-panel .cc-ugi{display:inline-flex;align-items:center;gap:1px;font-size:11.5px;font-variant-numeric:tabular-nums}
 #cc-panel .cc-ugi img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
 #cc-panel .cc-ugi small{font-size:11px;color:var(--soft)}
@@ -4967,20 +4985,32 @@
 #cc-panel .cc-kv>span small{display:block;font-size:11px;color:var(--faint)}
 #cc-panel .cc-ugfrom{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--dim)}
 #cc-panel .cc-ugfrom .cc-seg{flex:1}
-#cc-panel .cc-uga{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+#cc-panel .cc-uga{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:start;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 #cc-panel .cc-ugfrom+.cc-uga,#cc-panel .cc-label+.cc-uga,#cc-panel .cc-ugh+.cc-uga{border-top:0}
-#cc-panel .cc-ugstep{align-items:start}
-#cc-panel .cc-ugnow .cc-ugw>b{color:var(--acc)}
-#cc-panel .cc-ugw small.cc-ugy{color:var(--acc)}
-#cc-panel .cc-ugno{font:20px/1 "Jersey 10",system-ui;color:var(--acc)}
+#cc-panel .cc-ugw{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px}
+#cc-panel .cc-ugsub{margin-top:-4px;font-size:11px;color:var(--faint)}
+#cc-panel .cc-ughd{display:flex;align-items:center;gap:6px;min-width:0;min-height:20px}
+#cc-panel .cc-ughd b{min-width:0;font-weight:600}
+#cc-panel .cc-ughd .cc-pill{height:18px;padding:0 7px}
+#cc-panel .cc-ughd .cc-ugd{margin-left:auto}
+#cc-panel .cc-ugnow .cc-ughd>b:first-child{color:var(--acc)}
+#cc-panel .cc-ugfoot>.cc-ugn{flex:none}
+#cc-panel .cc-ugleg{display:flex;align-items:center;gap:4px;color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
+#cc-panel .cc-ugleg img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
+#cc-panel .cc-ugfoot{display:flex;align-items:center;gap:8px;min-width:0}
+#cc-panel .cc-ugfoot>.cc-radd,#cc-panel .cc-ugfoot>.cc-done{flex:none;margin-left:auto}
+#cc-panel .cc-ugfoot>.cc-radd{height:28px}
+#cc-panel .cc-ugwait{align-items:center;padding:6px 0;color:var(--dim)}
+#cc-panel .cc-ugno{font:20px/1 "Jersey 10",system-ui;color:var(--acc);white-space:nowrap}
 #cc-panel .cc-ugno small{margin-left:1px;font:12px system-ui}
-#cc-panel .cc-ugapply{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}
-#cc-panel .cc-ugapply .cc-radd{height:26px}
-#cc-panel .cc-ugw .cc-ugapply small{white-space:normal}
-#cc-panel .cc-ugg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;min-width:0;font-size:12px;font-variant-numeric:tabular-nums}
-#cc-panel .cc-ugt{display:inline-flex;align-items:center;gap:3px}
-#cc-panel .cc-ugt img{width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
+#cc-panel .cc-ugno.cc-ugnos{font-size:16px}
+#cc-panel .cc-ugwait .cc-ugno{color:var(--dim)}
+#cc-panel .cc-ugg{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;font-size:12px;font-variant-numeric:tabular-nums}
+#cc-panel .cc-ugt{display:inline-flex;align-items:flex-start;gap:4px;line-height:20px}
+#cc-panel .cc-ugt img{flex:none;width:20px;height:20px;object-fit:contain;image-rendering:pixelated}
 #cc-panel .cc-ugt.cc-ugy{font-weight:600}
+#cc-panel .cc-done{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--good);white-space:nowrap}
+#cc-panel .cc-done .cc-ico{width:13px;height:13px}
 #cc-panel .cc-bt{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:var(--card2)}
 #cc-panel .cc-bt+.cc-bt{margin-top:8px}
 #cc-panel .cc-bth{display:flex;align-items:center;gap:8px;min-width:0}
@@ -4992,7 +5022,7 @@
 #cc-panel .cc-btk{display:flex;flex-direction:column;line-height:1.25}
 #cc-panel .cc-btl{color:var(--dim)}
 #cc-panel .cc-btp{font-size:14px;font-variant-numeric:tabular-nums}
-#cc-panel .cc-btg .cc-ugsp{flex-wrap:wrap;min-width:0}
+#cc-panel .cc-btg .cc-ugsp{flex-wrap:wrap;gap:3px;min-width:0}
 #cc-panel .cc-btout{opacity:.45}
 #cc-panel .cc-btcut{opacity:.35;filter:grayscale(1)}
 #cc-panel .cc-btsep{margin-left:8px}
@@ -6166,15 +6196,15 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     for (const set of by.values()) if (set.size > 1) for (const m of set.values()) out.set(m.uid, { mark: m.shiny ? t.ugShiny : '', tip: t.ugTwinTip(+m.level || 1, total(m)) });
     return out;
   }
-  // A team, marking who leaves the party or the buddy spot (the game takes them out when sent) and, faded, who is on a
-  // Candy Factory run now and cannot go
+  // A team as tiles: each one's sprite with its rank, name and level, marking who leaves the party or the buddy spot (the
+  // game takes them out when sent) and, faded, who is on a Candy Factory run now and cannot go; all of it on hover
   function ugTeamHTML(mons, twins) {
     const t = T(), S = NS.Game.S, party = new Set(S.team || []), buddy = S.buddy?.uid, candy = ugCandy();
-    const names = mons.map((m) => {
-      const tag = candy.has(m.uid) ? t.ugInCandy : party.has(m.uid) ? t.ugInParty : buddy && m.uid === buddy ? t.ugBuddy : '', tw = twins?.get(m.uid);
-      return `<span${tw ? ` title="${esc(tw.tip)}"` : ''}>${nameOf(m.id)}${tw ? tw.mark : ''}<small> Lv.${+m.level || 1}</small>${tag ? ` <em>${tag}</em>` : ''}</span>`;
-    }).join('');
-    return `<div class="cc-ugteam"><span class="cc-ugsp">${mons.map((m) => (candy.has(m.uid) ? `<span class="cc-ugout">${spr(m.id, 30, 26, !!m.shiny)}</span>` : spr(m.id, 30, 26, !!m.shiny))).join('')}</span><span class="cc-ugnames">${names}</span></div>`;
+    return `<div class="cc-ugmems">${mons.map((m) => {
+      const tag = candy.has(m.uid) ? t.ugInCandy : party.has(m.uid) ? t.ugInParty : buddy && m.uid === buddy ? t.ugBuddy : '', tw = twins?.get(m.uid), r = rankOf(m);
+      const tip = [rawName(m.id) + (tw ? tw.mark : ''), tw ? tw.tip : `Lv.${+m.level || 1}`, r && t.rankTip(RANKS[r] || r), tag].filter(Boolean).join(' · ');
+      return `<span class="cc-ugmem${candy.has(m.uid) ? ' cc-ugout' : ''}" title="${esc(tip)}"><span class="cc-pic">${spr(m.id, 30, 26, !!m.shiny)}${rankBadge(r)}</span><span><b>${nameOf(m.id)}${tw ? tw.mark : ''}</b><small>Lv.${+m.level || 1}${tag ? `<em>${tag}</em>` : ''}</small></span></span>`;
+    }).join('')}</div>`;
   }
   function ugTodayHTML(st) {
     const t = T(), now = NS.Game.time(), name = (key) => (key ? esc(ugThemeName(key)) : t.ugUnknownTheme), plan = ugPlanOf(st);
@@ -6227,58 +6257,63 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
         const types = (ugTheme(r.th)?.types || []).map((k) => t.typeNames[k] || k).join(' / ');
         const lines = t.ugTeam.map((label, k) => {
           const team = r.teams[k];
-          if (!team) return `<div class="cc-ugtm"><span class="cc-ugk">${label}</span><span class="cc-ugw"><small>${t.ugNoTeam2}</small></span></div>`;
+          if (!team) return `<div class="cc-ugtm"><span class="cc-ugk">${label}</span><small class="cc-ugnm">${t.ugNoTeam2}</small></div>`;
           const tip = t.ugDeepTip(team.nums.map((n, i) => [n, team.at[i]]));
-          return `<div class="cc-ugtm${picked.has(k) ? ' cc-ugpick' : ''}"><span class="cc-ugk">${label}</span><span class="cc-ugsp">${team.mons.map((m) => (gone(m) ? `<span class="cc-ugout">${spr(m.id, 30, 26, !!m.shiny)}</span>` : spr(m.id, 30, 26, !!m.shiny))).join('')}</span>
-<span class="cc-ugw"><span>${ugNames(team.mons, twins)}</span>${team.start > 1 ? `<small>${t.ugStart(team.start)}</small>` : ''}</span><b class="cc-ugd" title="${esc(tip)}">${t.ugDeep(team.floors, team.at.every((f) => f === team.at[0]))}</b></div>`;
+          return `<div class="cc-ugtm${picked.has(k) ? ' cc-ugpick' : ''}"><span class="cc-ugk">${label}</span><span class="cc-ugsp">${team.mons.map((m) => sprRank(m, gone(m) ? 'cc-ugout' : '')).join('')}</span><b class="cc-ugd" title="${esc(tip)}">${t.ugDeep(team.floors, team.at.every((f) => f === team.at[0]))}</b>
+<span class="cc-ugnm">${ugNames(team.mons, twins)}</span>${team.start > 1 ? `<small class="cc-ugst">${t.ugStart(team.start)}</small>` : ''}</div>`;
         }).join('');
         return `<div class="cc-ugs${steps.some((x) => go.includes(x)) ? ' cc-next' : ''}"><div class="cc-ugh"><b>${esc(ugThemeName(r.th))}</b><span>${esc(types)}</span>${tags ? `<em>${esc(tags)}</em>` : ''}</div>${lines}</div>`;
       }).join('');
       const inRun = new Set(all.map((m) => m.uid).filter((u) => candy.has(u))).size;
       body = (ugBest.day !== st.day || ugBest.n0 !== st.n ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugTeamsStale}</div>` : '')
-        + (inRun ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugCandyRedo(inRun)}</div>` : '') + ugPlanHTML(st, bays, plan, go, twins) + `<div class="cc-ugn">${t.ugRowsNote}</div>` + rows;
+        + (inRun ? `<div class="cc-ugn cc-ugy cc-ugredo">${t.ugCandyRedo(inRun)}</div>` : '') + ugPlanHTML(st, bays, plan, go, twins) + rows;
     }
     return `<div class="cc-sec"><div class="cc-label"><span>${t.ugPlan}</span>${helpBtn('ugPlan')}${btn}</div>${body}</div>`;
   }
-  // The order: first what to send now and which free bays to keep, then today's next numbers, each with the bay (or the
-  // bay drawing its tunnel after this round), team and start floor, how deep that team gets on that number in the
-  // game's simulate, its legendary geodes and what else it brings. A number no bay takes (or whose bay went otherwise)
-  // waits for a bay gone before it, or one the order keeps for nothing; the bays kept for later numbers stay put. A bay
-  // draws its next tunnel as it leaves, so the order is best worked out again after each one leaves.
+  // The order: today's next numbers, each with the bay (or the bay drawing its tunnel after this round), team and start
+  // floor, how deep that team gets on that number in the game's simulate, its legendary geodes and what else it brings;
+  // those to send now marked so, and those a free bay is kept for marked to keep it. A number no bay takes (or whose bay
+  // went otherwise) waits for a bay gone before it, or one the order keeps for nothing; numbers in a row waiting alike
+  // are said once. A bay draws its next tunnel as it leaves, so the order is best worked out again after each one leaves.
   function ugPlanHTML(st, bays, by, go, twins) {
     const t = T(), plan = ugBest.day === st.day ? ugBest.plan : null, steps = plan ? plan.steps.filter((x) => x.n >= st.n) : [];
     if (!steps.length) return '';
     const now = NS.Game.time(), name = (bay) => t.ugBay(bay + 1), kept = new Map([...by].map(([bay, x]) => [bay, x.n]));
     const away = (bay) => { const b = bays.find((y) => y.bay === bay); return !!b?.slot && !b.prog?.done; };
-    const rows = steps.map((x) => {
-      const no = `<span class="cc-ugno">${lang === 'zh' ? `${x.n}<small>号</small>` : `#${x.n}`}</span>`;
-      if (!x.drawn && by.get(x.bay) !== x) {
-        const back = bays.filter((b) => !(kept.get(b.bay) > x.n)).map((b) => name(b.bay));
-        return `<div class="cc-uga cc-ugstep">${no}<span class="cc-ugn">${back.length && back.length < bays.length ? t.ugWaitFor(back.join(t.ugOr)) : t.ugWait}</span></div>`;
-      }
-      const b = bays.find((y) => y.bay === x.bay), until = !x.drawn && away(x.bay) ? t.ugIn(ugHM(b.slot.end - now)) : '';
-      const where = x.drawn ? t.ugDrawnBay(esc(ugThemeName(x.th))) : `${name(x.bay)} · ${esc(ugThemeName(x.th))}`;
-      const head = `${where} · ${x.k != null ? t.ugTeam[x.k] : x.mons ? t.ugRest : t.ugAny}`;
-      const sub = [until, x.mons && x.start > 1 && t.ugStart(x.start), x.mons && t.ugDeep(x.floors, true)].filter(Boolean).join(' · ');
+    const no = (a, z = a) => `<span class="cc-ugno${z > a ? ' cc-ugnos' : ''}">${lang === 'zh' ? `${a}${z > a ? `–${z}` : ''}<small>号</small>` : `#${a}${z > a ? `–${z}` : ''}`}</span>`;
+    const rows = [];
+    for (const x of steps) {
+      if (x.drawn || by.get(x.bay) === x) { rows.push(x); continue; }
+      const back = bays.filter((b) => !(kept.get(b.bay) > x.n)).map((b) => name(b.bay)), last = rows[rows.length - 1];
+      const wait = back.length && back.length < bays.length ? t.ugWaitFor(back.join(t.ugOr)) : t.ugWait;
+      if (last?.wait === wait && last.z === x.n - 1) last.z = x.n;
+      else rows.push({ wait, a: x.n, z: x.n });
+    }
+    const html = rows.map((x) => {
+      if (x.wait) return `<div class="cc-uga cc-ugwait">${no(x.a, x.z)}<span>${x.wait}</span></div>`;
+      const out = !x.drawn && away(x.bay), b = bays.find((y) => y.bay === x.bay), bay = name(x.bay);
+      const head = x.drawn ? t.ugDrawnBay(esc(ugThemeName(x.th))) : `${bay} · ${esc(ugThemeName(x.th))}`;
+      const tag = go.includes(x) ? `<span class="cc-pill cc-gold" title="${esc(t.ugSendTo(bay, x.n))}">${t.ugNowTag}</span>`
+        : !x.drawn && !out ? `<span class="cc-pill" title="${esc(t.ugKeepTo(bay, x.n))}">${t.ugKeepTag}</span>` : '';
+      const sub = [x.k != null ? t.ugTeam[x.k] : x.mons ? t.ugRest : t.ugAny, out && t.ugIn(ugHM(b.slot.end - now)), x.mons && x.start > 1 && t.ugStart(x.start)].filter(Boolean).join(' · ');
       const f = x.mons && ugForecast(x.n, x.start, x.th), legend = f ? f.legend.filter((y) => y <= x.floors) : [];
-      const team = f ? ugTeamHTML(x.mons, twins) + (legend.length ? `<small class="cc-ugy">${esc(t.ugLegend(ugGeodeName(3), legend))}</small>` : '') + ugChips(ugTally(f.floors, x.floors)) : '';
-      return `<div class="cc-uga cc-ugstep${go.includes(x) ? ' cc-ugnow' : ''}">${no}<span class="cc-ugw"><b>${head}</b>${sub ? `<small>${sub}</small>` : ''}${team}${x.drawn || !x.mons ? '' : ugApplyHTML(st, x, away(x.bay))}</span></div>`;
+      const [apply, note] = f && !x.drawn ? ugApplyHTML(st, x, out) : ['', ''];
+      const team = f ? `${ugTeamHTML(x.mons, twins)}${legend.length ? ugLegendHTML(legend) : ''}<div class="cc-ugfoot">${ugChips(ugTally(f.floors, x.floors))}${apply}</div>${note}` : '';
+      return `<div class="cc-uga${go.includes(x) ? ' cc-ugnow' : ''}">${no(x.n)}<div class="cc-ugw"><div class="cc-ughd"><b>${head}</b>${tag}${x.mons ? `<b class="cc-ugd">${t.ugDeep(x.floors, true)}</b>` : ''}</div>${sub ? `<small class="cc-ugsub">${sub}</small>` : ''}${team}</div></div>`;
     }).join('');
-    // The free bays the order keeps for a number after those going now wait; the tunnels drawn after this round, said
-    // once
-    const keep = steps.filter((x) => !go.includes(x) && !x.drawn && by.get(x.bay) === x && !away(x.bay)).map((x) => [name(x.bay), x.n]);
-    const drawn = steps.some((x) => x.drawn) ? `<div class="cc-ugn">${esc(t.ugDrawnNote((plan.drawn || []).map((th) => ugThemeName(th))))}</div>` : '';
-    return `<div class="cc-ugs"><div class="cc-ugh"><b>${t.ugOrder}</b></div><div class="cc-ugn cc-ugy">${esc(t.ugTip(go.map((x) => [name(x.bay), x.n]), keep))}</div>${drawn}<div class="cc-ugn">${t.ugRedoEach}</div>${rows}${plan.more > 0 ? `<div class="cc-ugn">${t.ugMore(plan.more)}</div>` : ''}</div>`;
+    return `<div class="cc-ugs"><div class="cc-ugh"><b>${t.ugOrder}</b></div>${html}${plan.more > 0 ? `<div class="cc-ugn">${t.ugMore(plan.more)}</div>` : ''}</div>`;
   }
-  // A number's Apply: the button while its bay is free or back and is not set as the order says (its team, and the
-  // start floor the game sends it from, with what to pick on the Underground screen when the team is in but that floor
-  // is not); a bay out waits for it to be back
+  // The floors of a number's legendary geodes, by the game's icon for them
+  const ugLegendHTML = (fs) => `<div class="cc-ugleg" title="${esc(ugGeodeName(3))}"><img src="${esc(ugGeodeSrc(3))}" alt="">${esc(T().ugFloors(fs.join(lang === 'zh' ? '、' : ', '), fs.length))}</div>`;
+  // A number's Apply and what to say under it: the button while its bay is free or back and is not set as the order says
+  // (its team, and the start floor the game sends it from, with what to pick on the Underground screen when the team is
+  // in but that floor is not); a bay out waits for it to be back
   function ugApplyHTML(st, x, away) {
     const t = T();
-    if (away) return `<span class="cc-ugapply"><button type="button" class="cc-radd" disabled title="${esc(t.ugApplyAway)}">${t.btApply}</button></span>`;
+    if (away) return [`<button type="button" class="cc-radd" disabled title="${esc(t.ugApplyAway)}">${t.btApply}</button>`, ''];
     const held = ugHolds(x), from = ugFromOf(st, x.bay) === x.start;
     const note = ugBest.stale === x.n ? t.ugApplyStale : held && !from ? t.ugFromPick(x.start) : '';
-    return `<span class="cc-ugapply">${held && from ? `<span class="cc-btc">${t.btApplied}</span>` : `<button type="button" class="cc-radd" data-ug-apply="${x.n}" title="${esc(t.ugApplyTip)}">${t.btApply}</button>`}${note ? `<small class="cc-ugy">${esc(note)}</small>` : ''}</span>`;
+    return [held && from ? doneHTML(t.btApplied) : `<button type="button" class="cc-radd" data-ug-apply="${x.n}" title="${esc(t.ugApplyTip)}">${t.btApply}</button>`, note ? `<div class="cc-ugn cc-ugy">${esc(note)}</div>` : ''];
   }
   // A team's names, each kept whole when they wrap, marked when the teams hold several of its species
   const ugNames = (mons, twins) => mons.map((m) => { const tw = twins?.get(m.uid); return `<i${tw ? ` title="${esc(tw.tip)}"` : ''}>${nameOf(m.id)}${tw ? tw.mark : ''}</i>`; }).join(lang === 'zh' ? '、' : ', ');
@@ -6286,8 +6321,10 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
   function ugLogHTML() {
     const t = T(), who = trainerKey();
     const day = (ms) => (ms > 0 ? new Date(ms).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric' }) : '');
-    const rows = ugLog.teams.filter((e) => e.who === who).slice(0, 10).map((e) => `<div class="cc-ugtm cc-uglog"><span class="cc-ugsp">${e.mons.map((m) => spr(m.id, 30, 26, m.s)).join('')}</span>
-<span class="cc-ugw"><span>${ugNames(e.mons)}</span><small>${[e.th && esc(ugThemeName(e.th)), e.from > 1 && t.ugStart(e.from), day(e.at), e.runs > 1 && t.ugRuns(e.runs)].filter(Boolean).join(' · ')}</small></span><b class="cc-ugd">${t.ugDeep(e.best, true)}</b></div>`).join('');
+    const rows = ugLog.teams.filter((e) => e.who === who).slice(0, 10).map((e) => {
+      const meta = [e.th && esc(ugThemeName(e.th)), e.from > 1 && t.ugStart(e.from), day(e.at), e.runs > 1 && t.ugRuns(e.runs)].filter(Boolean).join(' · ');
+      return `<div class="cc-ugtm cc-uglog"><span class="cc-ugsp">${e.mons.map((m) => spr(m.id, 30, 26, m.s)).join('')}</span><b class="cc-ugd">${t.ugDeep(e.best, true)}</b><span class="cc-ugnm">${ugNames(e.mons)}</span>${meta ? `<small class="cc-ugst">${meta}</small>` : ''}</div>`;
+    }).join('');
     return `<div class="cc-sec"><div class="cc-label"><span>${t.ugLog}</span></div>${rows || `<div class="cc-empty">${t.ugLogNone}</div>`}</div>`;
   }
   // Today's coming numbers (or tomorrow's first when none is left) from the chosen start floor: where their geodes lie
@@ -6310,16 +6347,16 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
   }
   // The expeditions out: where they are, and what is still to come (all of it once back)
   function ugAwayHTML(st) {
-    const t = T(), now = NS.Game.time(), g = ugGeodeName(3);
+    const t = T(), now = NS.Game.time();
     const rows = st.slots.filter((s) => s.res && Array.isArray(s.mons)).map((s) => {
       let p = null;
       try { p = NS.Underground.progress(s); } catch {}
       const floors = Math.max(0, +s.res.floors || 0), at = p ? p.floor : 0, loot = Array.isArray(s.res.loot) ? s.res.loot : [];
-      const state = p?.done ? `<span class="cc-okc">${t.ugBack}</span>` : `${t.ugFloor(at, floors)} · ${t.ugIn(ugHM(s.end - now))}`;
+      const state = p?.done ? `<b class="cc-ugd cc-okc">${t.ugBack}</b>` : `<b class="cc-ugd">${t.ugFloor(at, floors)}</b>`;
       const legend = p?.done ? [] : loot.map((list, i) => (i >= at && i < floors && list.some((x) => (x.k === 'geode' || x.k === 'plate') && x.t === 3) ? i + 1 : 0)).filter(Boolean);
       const sum = p?.done ? ugTally(loot, at) : ugTally(loot.map((list, i) => (i >= at ? list : [])), floors);
-      return `<div class="cc-ugs"><div class="cc-ugh"><b>${t.ugBay((Number.isInteger(s.bay) ? s.bay : 0) + 1)}</b><span>${esc(ugThemeName(s.theme))}</span><em>${state}</em></div>${ugTeamHTML(s.mons)}
-<div class="cc-ugn">${p?.done ? t.ugGot : t.ugStill}${legend.length ? ` · <span class="cc-ugy">${esc(t.ugLegend(g, legend))}</span>` : ''}</div>${ugChips(sum)}</div>`;
+      return `<div class="cc-ugs"><div class="cc-ughd"><b>${t.ugBay((Number.isInteger(s.bay) ? s.bay : 0) + 1)} · ${esc(ugThemeName(s.theme))}</b>${state}</div>${p?.done ? '' : `<small class="cc-ugsub">${t.ugIn(ugHM(s.end - now))}</small>`}${ugTeamHTML(s.mons)}${legend.length ? ugLegendHTML(legend) : ''}
+<div class="cc-ugfoot"><span class="cc-ugn">${p?.done ? t.ugGot : t.ugStill}</span>${ugChips(sum)}</div></div>`;
     }).join('');
     return rows ? `<div class="cc-sec"><div class="cc-label"><span>${t.ugAway}</span></div>${rows}</div>` : '';
   }
@@ -6358,8 +6395,8 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
   function btTeamHTML(uids, cut = null, more = '') {
     const t = T();
     return `<span class="cc-ugsp">${uids.map((u) => [u, btMon(u)]).filter(([, m]) => m).map(([u, m]) => {
-      const out = !NS.Game.getMon(u), why = cut?.get(u), cls = why ? 'cc-btcut' : out ? 'cc-btout' : '';
-      return `<span${cls ? ` class="${cls}"` : ''} title="${esc(`${rawName(m.id)} Lv.${+m.level || 1}${why ? ` · ${why}` : out ? ` · ${t.btAwayTag}` : ''}`)}">${spr(m.id, 30, 26, !!m.shiny)}</span>`;
+      const out = !NS.Game.getMon(u), why = cut?.get(u);
+      return sprRank(m, why ? 'cc-btcut' : out ? 'cc-btout' : '', why || (out ? t.btAwayTag : ''));
     }).join('')}${more}</span>`;
   }
   // A raid's allies, after your two: each one's pair, set apart, with whose it is on hover
@@ -6452,7 +6489,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       // the day's damage, with the game's own picks' when they deal less
       const line = (label, x, end = '') => `<span class="cc-btk"><span class="cc-btl">${label}</span>${btScoreHTML(f, x)}</span>${btTeamHTML(x.uids)}<span class="cc-bte">${end}</span>`;
       const label = r.now.game ? t.btWbGame : t.btNow;
-      const head = r.best.uids.join() === r.now.uids.join() ? line(label, r.now, `<span class="cc-btc">${r.applied ? t.btApplied : t.btSame}</span>`)
+      const head = r.best.uids.join() === r.now.uids.join() ? line(label, r.now, r.applied ? doneHTML(t.btApplied) : `<span class="cc-btc">${t.btSame}</span>`)
         : line(label, r.now) + line(t.btBest, r.best, `<button type="button" class="cc-radd" data-bt-apply="${esc(f.key)}"${btJob ? ' disabled' : ''}>${t.btApply}</button>`);
       body = `<div class="cc-btg">${head}${r.later.map((x, i) => line(t.btWbNext(i + 2), x)).join('')}</div>`
         + (r.later.length ? `<div class="cc-btc">${esc(t.btWbTotal(r.later.length + 1, num(r.total), r.total > r.gameTotal ? num(r.gameTotal) : ''))}</div>` : '')
@@ -6474,7 +6511,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       const allies = raid ? `<div class="cc-btc">${esc(t.btRaidWith((same ? r.now : r.best).allies.map((k) => r.allies[k]).filter(Boolean).map(btAllyName).join(lang === 'zh' ? '、' : ', ')))}</div>` : '';
       const notes = [...new Set(cut.values())].map((why) => `<div class="cc-btc">${esc(t.btCutNote([...cut].filter(([, w]) => w === why).map(([u]) => rawName(btMon(u).id)).join(lang === 'zh' ? '、' : ', '), why))}</div>`).join('')
         + (r.when ? `<div class="cc-btc">${t.btAtOpen}</div>` : '') + (r.stale ? `<div class="cc-btc cc-btlo">${t.btStale}</div>` : '');
-      if (same) body = `<div class="cc-btg">${line(t.btNow, r.now, `<span class="cc-btc">${r.applied ? t.btApplied : lost ? t.btNoWin : t.btSame}</span>`)}</div>${allies}${notes}`;
+      if (same) body = `<div class="cc-btg">${line(t.btNow, r.now, r.applied ? doneHTML(t.btApplied) : `<span class="cc-btc">${lost ? t.btNoWin : t.btSame}</span>`)}</div>${allies}${notes}`;
       else {
         // Apply waits for the fight, run or raid under way and for Pokémon out on an expedition, saying why on hover
         const away = btAwayNote(r.best.uids), why = busy ? (f.kind === 'candy' ? t.btRunning : raid ? t.btRaidBusy : t.btFighting) : away;
@@ -6550,6 +6587,31 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     return h;
   }
 
+  // The page drawn anew goes into the panel in place: a node whose like is drawn at the same spot stays, taking the new
+  // attributes and children (a sprite keeps its painted image), and only the rest is swapped, so the panel updates
+  // without flashing and keeps what is under the pointer, focused or scrolled
+  function morph(el, html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    patch(el, tpl.content);
+  }
+  function patch(to, from) {
+    const olds = [...to.childNodes], news = [...from.childNodes];
+    news.forEach((y, i) => {
+      const x = olds[i];
+      if (!x) to.appendChild(y);
+      else if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && ['spr', 'w', 'h'].some((k) => x.dataset[k] !== y.dataset[k]))) to.replaceChild(y, x);
+      else if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; }
+      else {
+        // A sprite's image and size are its painting, not in the page drawn
+        const painted = x.dataset.spr != null;
+        for (const { name } of [...x.attributes]) if (!y.hasAttribute(name) && !(painted && (name === 'src' || name === 'style'))) x.removeAttribute(name);
+        for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+        patch(x, y);
+      }
+    });
+    for (let i = olds.length - 1; i >= news.length; i--) olds[i].remove();
+  }
   let lastHtml = '', lastRun = '';
   function render(force) {
     if (off) return;
@@ -6608,7 +6670,7 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     if (!NS) html = `<div class="cc-sec cc-empty">${document.readyState === 'complete' ? t.noHook : t.loading}</div>`;
     else if (!ADV() || !NS.STORY?.CHAPTERS) html = `<div class="cc-sec cc-empty">${t.loading}</div>`;
     else html = tab === 'queue' ? huntHTML() : tab === 'dex' ? dexHTML() : tab === 'shiny' ? shinyTabHTML() : tab === 'slots' ? casinoHTML() : tab === 'mine' ? mineHTML() : tab === 'battle' ? battleHTML() : chapterHTML();
-    if (force || html !== lastHtml) { body.innerHTML = html; lastHtml = html; hydrate(body); }
+    if (force || html !== lastHtml) { morph(body, html); lastHtml = html; hydrate(body); }
   }
 
   function tick(force) {
