@@ -2468,7 +2468,9 @@ test('underground teams: a team starts deeper when only from there it reaches a 
   const [row] = (await ugTeamsOf(g)).rows;
   assert.deepEqual(Array.from(row.teams, (t) => [ugUids(t), t.start, t.floors]), [[['strong1', 'strong2', 'strong3'], 25, 32], [['weak1', 'weak2', 'weak3'], 1, 3]]);
 });
-test("underground teams: free bays get their next tunnels' first or second teams, no Pokémon sent twice, the most floors in all", async () => {
+// The order's steps as [number, bay, tunnel, team], a number no bay takes as [number, null]
+const ugSteps = (plan) => Array.from(plan.steps, (x) => (x.bay == null ? [x.n, null] : [x.n, x.bay, x.th, x.k]));
+test("underground order: free bays take the next numbers with their next tunnels' first or second teams, no Pokémon sent twice, the most floors in all", async () => {
   // "star" goes deepest in both tunnels, so both first teams have it. Volcanic's second team (the x's) with Flooded's
   // first brings the most; Flooded's second team shares x1 with Volcanic's, and either first team alone brings less.
   const deep = { star: { volcanic: 50, flooded: 50 } };
@@ -2477,11 +2479,29 @@ test("underground teams: free bays get their next tunnels' first or second teams
   const g = ugGame({ simulate: ugDepths(deep), ug: { THEMES: UG_TWO }, under: { extra: 1, next: { 0: 'volcanic', 1: 'flooded' } }, mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)) });
   const out = await ugTeamsOf(g);
   assert.deepEqual(Array.from(out.rows, (r) => Array.from(r.teams, ugUids)), [[['star', 'v1', 'v2'], ['x1', 'x2', 'x3']], [['f1', 'f2', 'star'], ['v1', 'v2', 'x1']]]);
-  const sends = () => JSON.parse(g.run('JSON.stringify([...ugSends(ugState())].map(([bay, p]) => [bay, p.th, p.k]))'));
-  assert.deepEqual(sends(), [[0, 'volcanic', 1], [1, 'flooded', 0]]);
-  // Once star has gone, neither first team can: Flooded's second team goes, as Volcanic's shares x1 with it
-  g.state.under.used = { star: 1 };
-  assert.deepEqual(sends(), [[1, 'flooded', 1]]);
+  // No geode anywhere, so no number is worth waiting for: both bays go on the next two, the third waits for one back
+  assert.deepEqual(ugSteps(out.plan), [[0, 0, 'volcanic', 1], [1, 1, 'flooded', 0], [2, null]]);
+});
+test('underground order: the strong team waits for the number whose legendary geode only it reaches while the other free bay takes the next; a bay gone otherwise is kept no more', async () => {
+  // Only number 2's wall roll on floor 30 finds a geode, a legendary one. The s's get 36 floors deep in Volcanic (bay
+  // 1's next tunnel) and 6 in Flooded, the f's 24 in Flooded: only the s's reach it, and only from bay 1.
+  const deep = {};
+  for (const i of [1, 2, 3]) Object.assign(deep, { [`s${i}`]: { volcanic: 12, flooded: 2 }, [`v${i}`]: { volcanic: 4, flooded: 1 }, [`f${i}`]: { volcanic: 1, flooded: 8 } });
+  const g = ugGame({
+    simulate: ugDepths(deep), roll: (_key, seed, i) => (seed === '2:30' && i === 2 ? 0.9 : 0), geode: 3,
+    ug: { THEMES: UG_TWO, PER_DAY: 4 }, under: { extra: 1, next: { 0: 'volcanic', 1: 'flooded' } }, mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)),
+  });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(ugSteps(out.plan), [[0, 1, 'flooded', 0], [1, null], [2, 0, 'volcanic', 0], [3, null], [4, null]]);
+  assert.deepEqual(ugUids(out.plan.steps[2]), ['s1', 's2', 's3']);
+  const kept = () => JSON.parse(g.run('JSON.stringify([...ugPlanOf(ugState())].map(([bay, x]) => [bay, x.n]))'));
+  // Number 0 has gone from bay 2 as planned, its next tunnel drawn: bay 1 is still kept for number 2
+  const slot = (id, bay, theme) => ({ id, bay, theme, start: 0, end: 9e15, mons: [], res: { floors: 1 } });
+  Object.assign(g.state.under, { n: 1, sent: 1, slots: [slot('e1', 1, 'flooded')], next: { 0: 'volcanic', 1: 'volcanic' } });
+  assert.deepEqual(kept(), [[0, 2]]);
+  // Bay 1 went on number 1 instead, and its next tunnel was drawn again: it is kept no more
+  Object.assign(g.state.under, { n: 2, sent: 2, slots: [slot('e1', 1, 'flooded'), slot('e2', 0, 'volcanic')], next: { 0: 'flooded', 1: 'volcanic' } });
+  assert.deepEqual(kept(), []);
 });
 test('mining record: each expedition counts once; a team keeps its deepest run whatever order its Pokémon went in; a malformed record starts over', () => {
   const g = ugGame({ simulate: async () => ({ floors: 0 }), stored: { 'cc-ugLog': '{"teams":5}' } });
