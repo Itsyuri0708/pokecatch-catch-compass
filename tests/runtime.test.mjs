@@ -2470,9 +2470,10 @@ test('underground teams: a team starts deeper when only from there it reaches a 
 });
 // The order's steps as [number, bay, tunnel, team], a number no bay takes as [number, null]
 const ugSteps = (plan) => Array.from(plan.steps, (x) => (x.bay == null ? [x.n, null] : [x.n, x.bay, x.th, x.k]));
-test("underground order: free bays take the next numbers with their next tunnels' first or second teams, no Pokémon sent twice, the most floors in all", async () => {
-  // "star" goes deepest in both tunnels, so both first teams have it. Volcanic's second team (the x's) with Flooded's
-  // first brings the most; Flooded's second team shares x1 with Volcanic's, and either first team alone brings less.
+test("underground order: free bays take the next numbers with their next tunnels' teams, no Pokémon sent twice, the most floors in all", async () => {
+  // "star" goes deepest in both tunnels, so both first teams have it. Flooded's first brings the most; Volcanic's first
+  // shares star with it and its second team (the x's) brings less than most, so Volcanic's bay sends the deepest three
+  // the plan leaves there, v1, v2 and x1, which bring more than the x's.
   const deep = { star: { volcanic: 50, flooded: 50 } };
   for (const i of [1, 2]) Object.assign(deep, { [`v${i}`]: { volcanic: 20, flooded: 10 }, [`f${i}`]: { volcanic: 1, flooded: 20 } });
   for (const i of [1, 2, 3]) deep[`x${i}`] = { volcanic: 5, flooded: 5 };
@@ -2480,7 +2481,8 @@ test("underground order: free bays take the next numbers with their next tunnels
   const out = await ugTeamsOf(g);
   assert.deepEqual(Array.from(out.rows, (r) => Array.from(r.teams, ugUids)), [[['star', 'v1', 'v2'], ['x1', 'x2', 'x3']], [['f1', 'f2', 'star'], ['v1', 'v2', 'x1']]]);
   // No geode anywhere, so no number is worth waiting for: both bays go on the next two, the third waits for one back
-  assert.deepEqual(ugSteps(out.plan), [[0, 0, 'volcanic', 1], [1, 1, 'flooded', 0], [2, null]]);
+  assert.deepEqual(ugSteps(out.plan), [[0, 0, 'volcanic', null], [1, 1, 'flooded', 0], [2, null]]);
+  assert.deepEqual([ugUids(out.plan.steps[0]), out.plan.steps[0].floors], [['v1', 'v2', 'x1'], 45]);
 });
 test('underground order: the strong team waits for the number whose legendary geode only it reaches while the other free bay takes the next; a bay gone otherwise is kept no more', async () => {
   // Only number 2's wall roll on floor 30 finds a geode, a legendary one. The s's get 36 floors deep in Volcanic (bay
@@ -2502,6 +2504,31 @@ test('underground order: the strong team waits for the number whose legendary ge
   // Bay 1 went on number 1 instead, and its next tunnel was drawn again: it is kept no more
   Object.assign(g.state.under, { n: 2, sent: 2, slots: [slot('e1', 1, 'flooded'), slot('e2', 0, 'volcanic')], next: { 0: 'flooded', 1: 'volcanic' } });
   assert.deepEqual(kept(), []);
+});
+test('underground order: a number whose legendary geode every team reaches keeps no bay waiting: the bays take the next numbers', async () => {
+  // As above, but number 2's legendary geode lies on floor 3, which every team gets past: whoever takes number 2 later
+  // finds it, so no bay waits for it
+  const deep = {};
+  for (const i of [1, 2, 3]) Object.assign(deep, { [`s${i}`]: { volcanic: 12, flooded: 2 }, [`v${i}`]: { volcanic: 4, flooded: 1 }, [`f${i}`]: { volcanic: 1, flooded: 8 } });
+  const g = ugGame({
+    simulate: ugDepths(deep), roll: (_key, seed, i) => (seed === '2:3' && i === 2 ? 0.9 : 0), geode: 3,
+    ug: { THEMES: UG_TWO, PER_DAY: 4 }, under: { extra: 1, next: { 0: 'volcanic', 1: 'flooded' } }, mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)),
+  });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(ugSteps(out.plan), [[0, 0, 'volcanic', 0], [1, 1, 'flooded', 0], [2, null], [3, null], [4, null]]);
+});
+test("underground order: a free bay whose tunnel's two teams both go from other bays sends the three going deepest there of the Pokémon the order leaves", async () => {
+  // The s's then the v's lead every tunnel: two bays take them, so the third gets the deepest three left, the w's
+  const deep = {};
+  for (const i of [1, 2, 3]) Object.assign(deep, { [`s${i}`]: 10, [`v${i}`]: 5, [`w${i}`]: 3, [`z${i}`]: 1 });
+  const g = ugGame({
+    simulate: async (team) => ({ floors: team.reduce((sum, m) => sum + deep[m.uid], 0) }),
+    ug: { THEMES: [...UG_TWO, { key: 'crystal', name: 'Cristaux', types: [] }] }, under: { extra: 2, next: { 0: 'volcanic', 1: 'flooded', 2: 'crystal' } },
+    mons: Object.keys(deep).map((uid, i) => ugMon(uid, 100 - i)),
+  });
+  const out = await ugTeamsOf(g);
+  const sent = Array.from(out.plan.steps).filter((x) => x.bay != null).map((x) => [x.k, ugUids(x), x.floors]).sort((a, b) => b[2] - a[2]);
+  assert.deepEqual(sent, [[0, ['s1', 's2', 's3'], 30], [1, ['v1', 'v2', 'v3'], 15], [null, ['w1', 'w2', 'w3'], 9]]);
 });
 test('mining record: each expedition counts once; a team keeps its deepest run whatever order its Pokémon went in; a malformed record starts over', () => {
   const g = ugGame({ simulate: async () => ({ floors: 0 }), stored: { 'cc-ugLog': '{"teams":5}' } });
@@ -2738,6 +2765,14 @@ test('battles: Candy Factory runs start fresh from floor 1 even after today\'s, 
   g.state.candy.run = null;
   assert.equal(g.run('btApply("candy:2026-03-01")'), true);
   assert.deepEqual(Array.from(g.state.eventTeams.candy), Array.from(res.best.uids));
+});
+test('battles: a Candy Factory team in place short of a full one is offered full, even when the one more adds no floor', async () => {
+  // Five strong ones in place and a weak one whose power adds no floor to theirs: the five alone get as far
+  const mons = [...Array.from({ length: 5 }, (_, i) => ({ uid: `a${i + 1}`, id: 301 + i, power: 100 })), { uid: 'w', id: 310, power: 5 }];
+  const g = dailyGame({ mons, teams: { candy: ['a1', 'a2', 'a3', 'a4', 'a5'] } });
+  const res = await battleOf(g, 'candy');
+  assert.deepEqual(Array.from(res.now.uids), ['a1', 'a2', 'a3', 'a4', 'a5']);
+  assert.deepEqual(Array.from(res.best.uids), ['a1', 'a2', 'a3', 'a4', 'a5', 'w']);
 });
 
 // The Battle Tower on a fake game, kept as the game's Tower module keeps it: this week's run in the save, and a cache of
