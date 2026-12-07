@@ -2416,9 +2416,9 @@ test("build check: any of the game's own bundles passes under the verified BUILD
 });
 // The Underground on a fake game, the game's simulate and fixedRoll faked; every wall roll that is not money finds a
 // geode of the given tier. Each simulation yields a turn to the page in between.
-function ugGame({ simulate, roll = () => 0, geode = 0, mons = [], ug = {}, under = {}, dex = {}, stored = {} }) {
+function ugGame({ simulate, roll = () => 0, geode = 0, mons = [], ug = {}, under = {}, dex = {}, stored = {}, holdsOne = () => false }) {
   const g = game({ stored, more: () => ({ Underground: { dayKey: () => 'd1', themeOf: (key) => ({ key }), arceusOut: () => false, progress: () => null, simulate } }) });
-  Object.assign(g.ns.Game, { fixedRoll: roll, statsOf: (mon) => ({ hp: mon.power }), can: () => null, DEX: dex, getMon: (uid) => g.state.mons.find((m) => m.uid === uid) || null });
+  Object.assign(g.ns.Game, { fixedRoll: roll, statsOf: (mon) => ({ hp: mon.power }), can: () => null, holdsOne, DEX: dex, getMon: (uid) => g.state.mons.find((m) => m.uid === uid) || null });
   Object.assign(g.ns.CONFIG, { UNDERGROUND: {
     OPEN_BADGE: 'Forêt', PER_DAY: 2, PER_BOUGHT: [1, 1, 2], SLOTS: 1, SLOT_BUY: [150, 500, 1000], STEP_MS: 2800, GUARD_EVERY: 0,
     START_FLOORS: [], START_BONUS: {}, MILESTONES: [], GEODE_UP: [], GEM_PRICE: [100, 170, 340, 1000], THEMES: [{ key: 'volcanic', name: 'Volcaniques', types: [] }],
@@ -2456,6 +2456,17 @@ test('underground teams: each tunnel gets the three going deepest in the simulat
     ['volcanic', [[['a1', 'a2', 'a3'], 90, 1], [['b1', 'b2', 'b3'], 30, 1]]],
     ['flooded', [[['c1', 'c2', 'c3'], 60, 1], [['b1', 'b2', 'b3'], 30, 1]]],
   ]);
+});
+test("underground teams: no three the game's team picker keeps from going together, two plain ones of a kind or Zekrom with Black Kyurem", async () => {
+  // Black Kyurem (64601) and Zekrom (644) go deepest, then two plain Dragonite (149) and a shiny one. As the game's
+  // holdsOne has it, Zekrom never goes with Black Kyurem, and a team holds one plain Dragonite and a shiny one besides.
+  const apart = [[643, [646, 64602]], [644, [646, 64601]]], being = (m) => `${m.shiny ? 'shiny' : 'mon'}:${m.id}`;
+  const mons = [['bk', 64601, 50], ['zk', 644, 40], ['d1', 149, 30], ['d2', 149, 30], ['sh', 149, 25, true], ['w', 1, 5]].map(([uid, id, floors, shiny], i) => ({ uid, id, power: 600 - i * 10, shiny: !!shiny, floors }));
+  const byUid = new Map(mons.map((m) => [m.uid, m]));
+  const holdsOne = (uids, m) => Array.from(uids, (u) => byUid.get(u)).some((o) => being(o) === being(m) || apart.some(([a, list]) => (o.id === a && list.includes(m.id)) || (m.id === a && list.includes(o.id))));
+  const g = ugGame({ simulate: async (team) => ({ floors: team.reduce((sum, m) => sum + m.floors, 0) }), holdsOne, mons });
+  const out = await ugTeamsOf(g);
+  assert.deepEqual(Array.from(out.rows[0].teams, (t) => [ugUids(t), t.floors]), [[['bk', 'd1', 'sh'], 105], [['d2', 'w', 'zk'], 75]]);
 });
 test('underground teams: a team starts deeper when only from there it reaches a legendary geode, and from floor 1 when it falls on the floor it would start on', async () => {
   // From floor 1 the strong three get 10 floors deep and any other team 3; started at floor 25 the strong three get to 32
