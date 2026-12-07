@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.12.1
+// @version      5.13.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.12.1';
+  const VERSION = '5.13.0';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -211,11 +211,11 @@
       shAhead: (n) => `场后为异色 · 第 ${n} 场`, shNextUp: (n) => `下一场即为异色 · 第 ${n} 场`,
       shAheadBerry: (n, b) => `场后为异色（需${b}生效）· 第 ${n} 场`, shNextUpBerry: (n, b) => `下一场即为异色（需${b}生效）· 第 ${n} 场`, shPlainNext: (n, k, b) => `不使用${b}的下一只：第 ${n} 场，还要 ${k} 场`,
       shSeqLabel: '后续野生异色', shGap: (k) => `间隔 ${k} 场`, shAbout: (s) => `约 ${s}后`,
-      shCatchBerry: (b) => `需先使用${b}`, shCatchEat: (b) => `届时自动使用${b}`,
+      shCatchBerry: (b) => `需先使用${b}`, shCatchEat: (b) => `届时自动使用${b}`, shDrawEat: (b) => `选定后届时自动使用${b}`,
       shStepHere: (n, s, k) => (k > 0 ? `第 ${n} 场异色在第 ${s} 步，还剩 ${k} 步` : `第 ${n} 场异色在本步`), shNotRun: (n) => `第 ${n} 场异色不在本轮`, shShiny: '异色',
       shTargets: '异色目标', shSearch: '搜索宝可梦，设为异色目标', shOwned: '已有异色', shAdd: '添加',
-      shAuto: '异色定位', shAutoTip: (a, b) => `下一只异色进入 ${a} 场内时，前往能让它落在目标上的章节等待，并在合适时机重开，排在前面的目标优先；需要${b}才能捕获时，届时从游戏「消耗品」使用。捕获由游戏的自动捕捉完成`,
-      shAutoPick: '自动选定', shAutoPickTip: (a) => `自动选定：下一只异色进入 ${a} 场内、未选定且异色目标都落不到时，选定「推荐」中攻略名次最高、一球可捕获的宝可梦。可改选；取消后该场不再自动选定`,
+      shAuto: '异色定位', shAutoTip: (a, b) => `下一只异色进入 ${a} 场内时，前往能让它落在目标上的章节等待，并在合适时机重开，排在前面的目标优先；需要${b}才能捕获时，届时从游戏「消耗品」使用，选定的宝可梦要吃蕉香果或谜芝果才出现时也一样。捕获由游戏的自动捕捉完成`,
+      shAutoPick: '自动选定', shAutoPickTip: (a) => `自动选定：下一只异色进入 ${a} 场内、未选定且异色目标都落不到时，选定「推荐」中攻略名次最高、一球可捕获、不用吃蕉香果或谜芝果的宝可梦。可改选；取消后该场不再自动选定`,
       shCanBe: (n) => `第 ${n} 场可捕获`, shCanBeNone: (n) => `第 ${n} 场在可安排的范围内无可捕获的宝可梦`, shWhenBerry: (b) => `（需${b}）`,
       shOptWorth: (k) => `推荐 ${k}`, shOptAll: (k) => `全部 ${k}`, shOptNoWorth: (k) => `本场没有目标或推荐的宝可梦；「全部」中有 ${k} 种`,
       shOptRec: (k, to) => `攻略推荐第 ${k} 名${to ? `，进化为${to}` : ''}`,
@@ -312,7 +312,7 @@
         shNext: '野生战斗按顺序编号：编号决定是否异色、遇到哪只，以及投球能否捕获。战斗中途重开或换章，编号会退回。',
         shList: '亮星为异色；暗星需果子生效才是异色。右侧为该场选定的宝可梦。',
         shTargets: '异色临近时，排在前面的目标优先；下方还可为单场另选一只。',
-        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序；选定的宝可梦因时段、天气、进度等变化这一场抓不到时标为「失效」并写明原因，期间按异色目标安排，能抓时自动换回。「推荐」含异色目标、攻略推荐（奖牌数字为攻略名次）和游戏「稀有」宝可梦（标「稀有」，还没有异色的排前面；异色各项能力值高 10%，已有异色的也列出；不会自动选定）。没标条件的现在就能落到；前面带时段、天气或潮汐图标和时间的，是未来 24 小时里换成这些条件时这一场才会是它（按游戏自己的时钟和天气预报，果子按现在的算），要在那段时间打到这一场；选定它会标「待条件」，到时自动安排。名字后的「出现」是这一场异色以该形态出现的机会，形态每次重开重新抽；捕获由场次固定，列出的都抓得住。果子图标表示需要捕获果子，灰色表示届时不会自动使用。',
+        shOpts: '选定后，该场异色只为它安排，之后恢复目标顺序；选定的宝可梦因时段、天气、进度等变化这一场抓不到时标为「失效」并写明原因，期间按异色目标安排，能抓时自动换回。「推荐」含异色目标、攻略推荐（奖牌数字为攻略名次）和游戏「稀有」宝可梦（标「稀有」，还没有异色的排前面；异色各项能力值高 10%，已有异色的也列出；不会自动选定）。没标条件的现在就能落到；前面带时段、天气或潮汐图标和时间的，是未来 24 小时里换成这些条件时这一场才会是它（按游戏自己的时钟和天气预报，正在生效的果子只算到用完），要在那段时间打到这一场；选定它会标「待条件」，到时自动安排。名字后的「出现」是这一场异色以该形态出现的机会，形态每次重开重新抽；捕获由场次固定，列出的都抓得住。果子图标表示需要该果子，灰色表示届时不会自动使用：捕获果子让球抓得住；蕉香果、谜芝果改变这一场出现哪只（不改变是否异色），背包里有时也列出只有吃了才出现的，悬停可看何时使用，开着异色定位选定后会届时自动使用。正在生效的果子按最近的速度算到那一场前用完的，不再计入。',
         eggs: '根据存档推算孵化器、下一颗蛋与异色蛋。',
         slots: '绿色：余额足以转到该次；小奖后为该转所得代币。',
         pachi: '中间的洞有时会留住弹珠并给出道具；每次进洞的奖品是固定的。',
@@ -405,11 +405,11 @@
       shAhead: (n) => `wild battles to go · shiny battle ${n}`, shNextUp: (n) => `The next wild battle is shiny · battle ${n}`,
       shAheadBerry: (n, b) => `wild battles to go · shiny battle ${n} while a ${b} is active`, shNextUpBerry: (n, b) => `The next wild battle is shiny while a ${b} is active · battle ${n}`, shPlainNext: (n, k, b) => `Without a ${b}: battle ${n}, ${k} to go`,
       shSeqLabel: 'Wild shinies ahead', shGap: (k) => `${k} ordinary`, shAbout: (s) => `in about ${s}`,
-      shCatchBerry: (b) => `needs a ${b} first`, shCatchEat: (b) => `eats a ${b} in time`,
+      shCatchBerry: (b) => `needs a ${b} first`, shCatchEat: (b) => `eats a ${b} in time`, shDrawEat: (b) => `eats a ${b} in time once picked`,
       shStepHere: (n, s, k) => (k > 0 ? `Shiny battle ${n} at step ${s}, ${k} to go` : `Shiny battle ${n} is at this step`), shNotRun: (n) => `Shiny battle ${n} is not on this run`, shShiny: 'Shiny',
       shTargets: 'Shiny targets', shSearch: 'Search a Pokémon to target its shiny', shOwned: 'shiny owned', shAdd: 'Add',
-      shAuto: 'Steer to shinies', shAutoTip: (a, b) => `Within ${a} wild battles of the next shiny, moves to the chapter where it can land on a target and waits there, then restarts at the right moment, earlier targets first; when the one ball needs a ${b}, taps the ${b} in the game's Consumables box in time; the game's auto capture catches it`,
-      shAutoPick: 'Pick for me', shAutoPickTip: (a) => `Pick for me: when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the best-ranked guide pick in Worth it whose one ball holds. Change it, or cancel it and that shiny gets no automatic pick`,
+      shAuto: 'Steer to shinies', shAutoTip: (a, b) => `Within ${a} wild battles of the next shiny, moves to the chapter where it can land on a target and waits there, then restarts at the right moment, earlier targets first; when the one ball needs a ${b}, taps the ${b} in the game's Consumables box in time, and likewise the Nanab or Enigma Berry a pick needs to appear; the game's auto capture catches it`,
+      shAutoPick: 'Pick for me', shAutoPickTip: (a) => `Pick for me: when the next shiny is within ${a} wild battles, has no pick and lands on no target, picks the best-ranked guide pick in Worth it whose one ball holds and that needs no Nanab or Enigma Berry. Change it, or cancel it and that shiny gets no automatic pick`,
       shCanBe: (n) => `What battle ${n} can catch`, shCanBeNone: (n) => `Battle ${n} catches nothing anywhere still in reach`, shWhenBerry: (b) => ` (with a ${b})`,
       shOptWorth: (k) => `Worth it ${k}`, shOptAll: (k) => `All ${k}`, shOptNoWorth: (k) => `No target or guide pick at this battle; All has ${k}`,
       shOptRec: (k, to) => `Guide rank ${k}${to ? `, evolves into ${to}` : ''}`,
@@ -506,7 +506,7 @@
         shNext: 'Wild battles are numbered in order: the number fixes shiny or not, the species and whether the one ball lands. Leaving mid-battle hands the number back.',
         shList: 'A bright star is a shiny; a dim one is shiny only while a berry is active. On the right, the Pokémon picked for that battle.',
         shTargets: 'When a shiny is near, earlier targets go first; below you can also pick one for a single battle.',
-        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. A pick this battle can no longer catch (time of day, weather, progress…) is marked not catchable now, with why; meanwhile steering goes for your targets, and the pick takes over again once it can be caught. Worth it lists shiny targets, guide picks (the medal number is the guide rank) and Pokémon the game ranks Rare, marked Rare, those whose shiny you do not have first (a shiny has 10% higher stats, so those you have are listed too; never picked for you). A row with no conditions can be landed now; one led by time of day, weather or tide icons and a time is what this battle gives only once those hold, in the next 24 hours by the game\'s own clock and weather forecast (berries as they are now), so the battle has to come then; picked, it waits for its time and is steered for then. The chance after the name is how often the shiny shows as that form, drawn anew on each restart; the capture is fixed by the battle, so each one listed is caught. A berry icon means it needs a capture berry; greyed, it will not be eaten for you.',
+        shOpts: 'Pick one: that shiny is steered for it alone, then your targets take over. A pick this battle can no longer catch (time of day, weather, progress…) is marked not catchable now, with why; meanwhile steering goes for your targets, and the pick takes over again once it can be caught. Worth it lists shiny targets, guide picks (the medal number is the guide rank) and Pokémon the game ranks Rare, marked Rare, those whose shiny you do not have first (a shiny has 10% higher stats, so those you have are listed too; never picked for you). A row with no conditions can be landed now; one led by time of day, weather or tide icons and a time is what this battle gives only once those hold, in the next 24 hours by the game\'s own clock and weather forecast (a berry working now counts until it runs out), so the battle has to come then; picked, it waits for its time and is steered for then. The chance after the name is how often the shiny shows as that form, drawn anew on each restart; the capture is fixed by the battle, so each one listed is caught. A berry icon means it needs that berry; greyed, it will not be eaten for you. A capture berry gets the ball to hold; a Nanab or Enigma Berry changes which Pokémon this battle is (not whether it is shiny): with one in your bag, what only it gives is listed too, its tooltip says when to eat it, and once picked with steering on it is eaten in time. A berry working now that runs out before the battle at your recent pace no longer counts.',
         eggs: 'The incubator, the next egg and the next shiny egg, worked out from your save.',
         slots: 'Green: your money lasts until that spin. Small: the coins that spin pays.',
         pachi: 'The middle hole sometimes keeps a ball and gives an item; which item each kept ball gives is fixed in advance.',
@@ -566,6 +566,7 @@
   // The switch that eats a shiny berry for a battle only a berry makes shiny, its pending click, tries and state
   let berryAuto = store.get('berryAuto', false) === true, berryQueued = null, berryRun = { n: -1, tries: 0 }, berryState = null;
   let catchQueued = null, catchRun = { n: -1, tries: 0 }, catchState = null;   // the capture berry steering eats
+  let drawQueued = null, drawRun = { n: -1, key: null, tries: 0 }, drawState = null;   // the draw berries a pick needs
   let casinoView = oneOf(store.get('casinoView', 'slots'), ['slots', 'pachi'], 'slots');
   let ugFrom = Math.max(1, Math.floor(+store.get('ugFrom', 1) || 1));   // the underground forecast's start floor
   let shinyView = savedTab === 'eggs' ? 'eggs' : oneOf(store.get('shinyView', 'wild'), ['wild', 'eggs'], 'wild');
@@ -614,10 +615,11 @@
   const caughtHere = (id) => ownedIn(id);
   // ---------- Berry buffs (game v0.5.22) ----------
   // The game keeps one buff per family in S.buffs[family] = { key, until, side }, working while `until` is ahead of its
-  // clock, read here on the real clock, so draws made ahead on the game's clock (shinyLater) keep the berries as they
-  // are now. One eaten on the side an unfinished link leaves from (side "from") does nothing in the region the link
-  // opened. A wild draw weighs a species by the rare berry when its tier is rare, and by the Pokédex berry while the
-  // species is not registered in that region's Pokédex. Read only: nothing here eats or changes a buff.
+  // clock, read here on the real clock, so draws made ahead on the game's clock (shinyLater) see those working now, and
+  // drawBoosts tells which still work then. One eaten on the side an unfinished link leaves from (side "from") does
+  // nothing in the region the link opened. A wild draw weighs a species by the rare berry when its tier is rare, and by
+  // the Pokédex berry while the species is not registered in that region's Pokédex. Read only: nothing here eats or
+  // changes a buff.
   function berryMult(family, reg) {
     try {
       const G = NS.Game, b = G.S.buffs?.[family], berry = b && NS.CONFIG?.BUFF_BERRIES?.[b.key];
@@ -626,13 +628,16 @@
       return +berry.mult > 1 ? +berry.mult : 1;
     } catch { return 1; }
   }
-  const berryLeft = (family, reg) => { try { return berryMult(family, reg) > 1 ? Math.max(0, NS.Game.S.buffs[family].until - NS.Game.now()) : 0; } catch { return 0; } };
+  const berryLeft = (family, reg) => { try { return berryMult(family, reg) > 1 ? Math.max(0, NS.Game.S.buffs[family].until - NS.Game.time()) : 0; } catch { return 0; } };
   const homeOf = (reg) => { try { return NS.Game.homeKey(reg) ?? reg; } catch { return reg; } };
   const berryOn = (reg) => berryMult('rare', reg) > 1 || berryMult('dex', reg) > 1;
-  function boostOf(id, reg) {
+  // The berry weight a species drawn in a region gets: the rare berry's when its tier is rare, times the Pokédex
+  // berry's while the species is not registered there. bm sets the two (by family) for a draw at another time or with
+  // berries eaten for it (drawBoosts); null takes those working now.
+  function boostOf(id, reg, bm = null) {
     let rare = false;
     try { rare = NS.Game.tierOf(id)?.key === 'rare'; } catch {}
-    return (rare ? berryMult('rare', reg) : 1) * (regCaught(id, homeOf(reg)) ? 1 : berryMult('dex', reg));
+    return (rare ? (bm ? bm.rare : berryMult('rare', reg)) : 1) * (regCaught(id, homeOf(reg)) ? 1 : bm ? bm.dex : berryMult('dex', reg));
   }
   // zonePool's shares with the berries working in the chapter's region. The game weighs each species it can draw by
   // that species' boost, so every share that is on scales by its boost and the shares that are on keep their total;
@@ -952,18 +957,18 @@
     }
     return chain;
   }
-  function previewStages(id, level, ch, boosted = true) {
+  function previewStages(id, level, ch, boosted = true, bm = null) {
     const chain = previewChain(id, level, ch), odds = NS.CONFIG.STAGE_ODDS;
-    const entries = chain.map((id, i) => ({ id, p: odds[i] * (boosted ? previewBoost(id, ch) : 1) }));
+    const entries = chain.map((id, i) => ({ id, p: odds[i] * (boosted ? previewBoost(id, ch, bm) : 1) }));
     const total = entries.reduce((n, e) => n + e.p, 0);
     return entries.map((e) => ({ id: e.id, p: e.p / total }));
   }
-  // The berry weight a species drawn in the chapter's region gets
-  const previewBoost = (id, ch) => boostOf(id, regionOfCh(ch));
-  function previewBoostPool(pool, ch) {
-    if (!berryOn(regionOfCh(ch))) return pool;
+  // The berry weight a species drawn in the chapter's region gets, with the berries bm sets (those working now if null)
+  const previewBoost = (id, ch, bm = null) => boostOf(id, regionOfCh(ch), bm);
+  function previewBoostPool(pool, ch, bm = null) {
+    if (bm ? !(bm.rare > 1 || bm.dex > 1) : !berryOn(regionOfCh(ch))) return pool;
     return pool.map((e) => ({ ...e, w: e.w * previewStages(e.id, e.max, ch, false)
-      .reduce((n, s) => n + s.p * previewBoost(s.id, ch), 0) }));
+      .reduce((n, s) => n + s.p * previewBoost(s.id, ch, bm), 0) }));
   }
   function previewAreas(areas, ch, lv) {
     const pool = [], game = NS.Game, story = NS.STORY;
@@ -1058,7 +1063,8 @@
     for (const e of pool) if ((value -= e.w) <= 0) return { id: e.id, level: e.min + Math.floor(roll() * (e.max - e.min + 1)) };
     return { id: pool[0].id, level: pool[0].min };
   }
-  function previewWild(node, ch, number) {
+  // bm: the draw berries the battle meets (drawBoosts), those working now when null
+  function previewWild(node, ch, number, bm = null) {
     const game = NS.Game, story = NS.STORY;
     let slot = 0;
     const roll = () => game.fixedRoll('wildsp', number, slot++);
@@ -1069,7 +1075,7 @@
       const choices = [...Object.entries(NS.CONFIG.PHENOMENA.KINDS[node.phenom].pool), ...Object.entries(weather && node.phenomW[weather] || {})];
       let value = roll() * choices.reduce((n, [, w]) => n + w, 0), kind = choices[0][0];
       for (const [k, w] of choices) if ((value -= w) <= 0) { kind = k; break; }
-      if (kind === 'local') { encounter = previewDraw(previewBoostPool(pool, ch), roll); local = true; }
+      if (kind === 'local') { encounter = previewDraw(previewBoostPool(pool, ch, bm), roll); local = true; }
       else if (kind === 'evolved') {
         const ids = pool.map((e) => (NS.EVOLUTIONS[e.id] || []).find((v) => previewInRegion(v.to, ch) && !game.isLegend(v.to))?.to).filter(Boolean);
         encounter = ids.length ? { id: ids[Math.floor(roll() * ids.length)], level: Math.min(NS.CONFIG.MAX_LEVEL, level + (NS.CONFIG.WILD_EVOLVED_LEVELS || 0)) }
@@ -1079,11 +1085,11 @@
       const myth = story.regionOf(ch).mythical;
       encounter = myth && !node.event && !node.way && roll() < story.MEW_CHANCE
         ? { id: myth.id, level: story.levelAt(ch, myth.level), myth: true }
-        : previewDraw(previewBoostPool(previewPool(node, ch), ch), roll);
+        : previewDraw(previewBoostPool(previewPool(node, ch), ch, bm), roll);
     }
     let entries = [{ id: encounter.id, p: 1 }];
     if (node.way) entries[0].id = previewChain(encounter.id, encounter.level, node.dexCh ?? ch, true, Infinity).at(-1);
-    else if (!node.event && (!node.phenom || local)) entries = previewStages(encounter.id, encounter.level, ch);
+    else if (!node.event && (!node.phenom || local)) entries = previewStages(encounter.id, encounter.level, ch, true, bm);
     const merged = new Map();
     for (const e of entries) {
       let id = e.id;
@@ -2010,14 +2016,14 @@
     return [...list.values()].sort((a, b) => a.n - b.n);
   }
   // When to eat the strongest shiny berry for battle h, which only a berry makes shiny. The active berry covers it when it
-  // makes that battle shiny and, at the recent pace, lasts until then. Otherwise eat late, so the berry's time runs on
-  // past h: once h is BERRY_LEAD minutes away at the recent pace but no fewer than BERRY_NEAR battles, and never earlier
-  // than a berry eaten then lasts with a tenth to spare; within BERRY_BLIND battles while no pace is known. Another of
-  // the same berry adds its time to the active one.
+  // makes that battle shiny and, at the recent pace, lasts until then. Otherwise eat late (eatSpan), so the berry's time
+  // runs on past h. Another of the same berry adds its time to the active one.
   const BERRY_BLIND = 5, BERRY_LEAD = 5, BERRY_NEAR = 3;
+  // How many battles ahead of one to eat a berry for it: BERRY_LEAD minutes at the recent pace but no fewer than
+  // BERRY_NEAR battles, and never more than a berry eaten then lasts with a tenth to spare; BERRY_BLIND with no pace yet
+  const eatSpan = (pace) => (pace ? Math.min(Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9), Math.max(BERRY_NEAR, Math.ceil(pace * BERRY_LEAD / 60))) : BERRY_BLIND);
   function berryWhen(h, f, pace) {
-    const k = h.n - f.w, full = Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9);
-    const span = pace ? Math.min(full, Math.max(BERRY_NEAR, Math.ceil(pace * BERRY_LEAD / 60))) : BERRY_BLIND;
+    const k = h.n - f.w, span = eatSpan(pace);
     const covered = [curRegion(), ...(h.away || [])].some((reg) => shinyAt(h.n, reg)) && (!pace || f.left >= k / pace * HOUR);
     return { n: h.n, covered, now: !covered && k <= span, at: h.n - span };
   }
@@ -2086,6 +2092,35 @@
     const m = berryMult('capture', reg), pace = pacePerHour();
     return m > 1 && pace && berryLeft('capture', reg) < (n - wildNext()) / pace * HOUR ? 1 : m;
   }
+  // ---------- Draw berries ----------
+  // The rare and Pokédex berries change which species a wild battle draws, not whether it is shiny: the game weighs the
+  // table by them as the battle starts. Battle n meets, in a region, each one working now while it lasts until then (at
+  // the recent pace, and no sooner than `after` ms from now for a draw at a later moment), and the berries eaten for it
+  // (draws, their keys), unless eaten on the side an unfinished link leaves from, where they do nothing in the region it
+  // opened.
+  const DRAW_FAMILIES = ['rare', 'dex'];
+  function drawBoosts(n, reg, draws = [], after = 0) {
+    const pace = pacePerHour(), wait = Math.max(after, pace ? Math.max(0, n - wildNext()) / pace * HOUR : 0), out = {};
+    for (const f of DRAW_FAMILIES) { const m = berryMult(f, reg); out[f] = m > 1 && berryLeft(f, reg) <= wait ? 1 : m; }
+    for (const key of draws) {
+      const b = NS.CONFIG?.BUFF_BERRIES?.[key];
+      if (b && DRAW_FAMILIES.includes(b.family) && berryFits(reg)) out[b.family] = Math.max(out[b.family], +b.mult || 1);
+    }
+    return out;
+  }
+  const heldCount = (key) => { try { return Math.max(0, +NS.Game.itemCount(key) || 0); } catch { return 0; } };
+  // The draw berries to list what battle n gives with: of each family the strongest in the bag, when it weighs the draw
+  // more than what battle n meets; each alone, then both. The first, none.
+  function drawWorlds(n) {
+    const keys = [], meets = drawBoosts(n, curRegion());
+    for (const f of DRAW_FAMILIES) {
+      const top = topBerry(f);
+      if (top && heldCount(top[0]) > 0 && +top[1].mult > meets[f]) keys.push(top[0]);
+    }
+    return [[], ...keys.map((k) => [k]), ...(keys.length > 1 ? [keys] : [])];
+  }
+  // The draw berries steering can eat for battle n: those its pick needs, in the bag, with steering on
+  const landDraw = (n) => (shinyAuto && n !== pickOff ? (choiceAt(n)?.draws || []).filter((k) => heldCount(k) > 0) : []);
   // Steering eats the strongest capture berry for a shiny whose one ball needs it: with its switch on and one held
   const landEats = () => { try { const top = topBerry('capture'); return shinyAuto && !!top && +NS.Game.itemCount(top[0]) > 0; } catch { return false; } };
   // Whether the one ball after battle n catches a species: with the capture berry it meets (ok), only after the
@@ -2095,13 +2130,15 @@
     const berry = !ok && top && catchChance(id, top[1].mult) > need ? top[0] : null;
     return { ok, berry, eat: !!berry && eat };
   }
-  // What battle n gives on a node: its draw, each species with catchOdds, a veiled one caught by nothing; and in it the
-  // species steering goes for (hits). p adds up those caught, with the berry steering eats.
-  function landOdds(node, ch, n) {
+  // What battle n gives on a node, with the draw berries it meets and those eaten for it (draws): its draw, each species
+  // with catchOdds, a veiled one caught by nothing; and in it the species steering goes for (hits). p adds up those
+  // caught, with the capture berry steering eats.
+  function landOdds(node, ch, n, draws = []) {
+    const reg = regionOfCh(ch);
     let r = null;
-    try { r = previewWild(node, ch, n); } catch {}
+    try { r = previewWild(node, ch, n, drawBoosts(n, reg, draws)); } catch {}
     if (!r?.entries?.length) return { p: 0, hits: [], entries: [] };
-    const reg = regionOfCh(ch), ids = landIds(n), eat = landEats();
+    const ids = landIds(n), eat = landEats();
     const entries = r.entries.map((e) => (veiledOn(node, e.id) ? { ...e, ok: false, berry: null, eat: false, veiled: true } : { ...e, ...catchOdds(e.id, n, reg, eat) }));
     const hits = entries.filter((e) => ids.has(e.id) && !e.veiled);
     return { p: hits.reduce((s, e) => s + (e.ok || e.eat ? e.p : 0), 0), hits, entries };
@@ -2125,13 +2162,14 @@
     if (step.veil && !ADV().gifts?.[step.veil.after]) { node.veil = step.veil.types || []; node.veilIds = step.veil.ids; }
     return { ...node, type: 'wild', areas: step.areas };
   }
+  // Kept a minute, by battle, the species steering goes for and the draw berries counted on
   let landCache = { key: '', map: new Map() };
-  function landOddsAt(ch, at, n) {
+  function landOddsAt(ch, at, n, draws = []) {
     let key = '';
-    try { key = [n, Math.floor(Date.now() / 60000), NS.DAYTIME?.phase?.().key, JSON.stringify(NS.Game.S.buffs || {}), [...landIds(n)].join(), landEats()].join('|'); } catch {}
+    try { key = [Math.floor(Date.now() / 60000), NS.DAYTIME?.phase?.().key, JSON.stringify(NS.Game.S.buffs || {}), landEats()].join('|'); } catch {}
     if (landCache.key !== key) landCache = { key, map: new Map() };
-    const k = ch + ':' + at.i;
-    if (!landCache.map.has(k)) landCache.map.set(k, landOdds(routeNode(ch, at), ch, n));
+    const k = [n, [...landIds(n)].join(), draws.join(), ch, at.i].join('|');
+    if (!landCache.map.has(k)) landCache.map.set(k, landOdds(routeNode(ch, at), ch, n, draws));
     return landCache.map.get(k);
   }
   // Chapters whose route steps can give one of the species now (any species when ids is null), from the minute-cached
@@ -2169,18 +2207,24 @@
     const live = b?.kind === 'wild' && Number.isInteger(b.wk) && b.wk === w - 1 && b.enemies?.[0]?.shiny ? b.enemies[0] : null;
     const next = live ? { n: b.wk, mult: 1, berry: null } : landNext();
     if (!next) return null;
-    const n = next.n, ids = landIds(n);
+    const ids = landIds(next.n);
     if (!ids.size) return null;
-    const plan = { n, w, live, ids, berry: next.berry, far: n - w > LAND_AHEAD, stay: null, move: null, later: null, goal: new Set(ids) };
+    // A pick needing draw berries is planned without them first, and counts on them (draws) only when no place lands it
+    // otherwise; never for a battle on now, its species drawn
+    const draws = live ? [] : landDraw(next.n), plan = landWith(adv, w, live, next, ids, []);
+    return draws.length && ![plan.stay, plan.move, plan.later].some((o) => o?.g > 0) ? landWith(adv, w, live, next, ids, draws) : plan;
+  }
+  function landWith(adv, w, live, next, ids, draws) {
+    const n = next.n, plan = { n, w, live, ids, draws, berry: next.berry, far: n - w > LAND_AHEAD, stay: null, move: null, later: null, goal: new Set(ids) };
     const at = live || plan.far ? null : numberedAhead(adv).find((x) => x.n === n);
-    if (at && shinyAt(n, regionOfCh(adv.chapter), next.mult)) plan.stay = { i: at.i, ...landOdds(adv.nodes[at.i], adv.chapter, n) };
+    if (at && shinyAt(n, regionOfCh(adv.chapter), next.mult)) plan.stay = { i: at.i, ...landOdds(adv.nodes[at.i], adv.chapter, n, draws) };
     // A move now puts the shiny at index d of the fresh run, a restart once j battles are left at index j
     const d = n - wildAfterMove(), moves = [], later = [];
     for (const ch of landChapters(ids)) {
       if (!shinyAt(n, regionOfCh(ch), next.mult)) continue;
       const list = freshWilds(ch);
       for (let j = Math.min(d, list.length - 1); j >= 0; j--) {
-        const o = landOddsAt(ch, list[j], n);
+        const o = landOddsAt(ch, list[j], n, draws);
         if (o.p > 0) (j === d ? moves : later).push({ ch, step: list[j].step, j, ...o });
       }
     }
@@ -2227,7 +2271,7 @@
   function landTick() {
     try { normShinyPicks(); } catch {}
     const t = T(), adv = ADV(), done = landRun.n;
-    catchState = null;
+    catchState = drawState = null;
     // The shiny planned before is over once the save passes it and its battle has ended:
     // name it when the game caught a target or the pick with it, even if no further shiny is in reach
     if (done >= 0 && wildNext() > done && !(adv.battle?.kind === 'wild' && adv.battle.wk === done)) {
@@ -2260,6 +2304,7 @@
     if (a.kind === 'none') { status = t.shNoWay(plan.n); return; }
     landing = plan;
     try { catchTick(plan, a.o); } catch { catchState = null; }
+    try { drawTick(plan); } catch { drawState = null; }
     if (a.kind === 'here' || a.kind === 'stay' || a.kind === 'wait') {
       cancelQueued();
       status = a.kind === 'here' ? t.shHere(rawName(plan.live.id)) : a.kind === 'stay' ? t.shStay(plan.n, a.o.i + 1, whoText(a.o)) : t.shWait(plan.n, plan.n - plan.w, a.o.j, whoText(a.o));
@@ -2290,24 +2335,25 @@
     cancelQueued();
     tick(true);
   }
-  // Picking a species from what a shiny can be steers for it alone with that shiny; picking it again cancels it
-  function chooseShiny(id, n) {
+  // Picking a species from what a shiny can be steers for it alone with that shiny, counting on the draw berries its row
+  // needs (draws), which steering eats in time; picking it again cancels it
+  function chooseShiny(id, n, draws = []) {
     if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(n) || n < 0) return;
-    const who = trainerKey();
-    setChoice(n, choiceFor(n) !== id ? { n, id, who } : shinyAutoPick ? { n, id: 0, who } : null);
+    const who = trainerKey(), keep = draws.filter((k) => DRAW_FAMILIES.includes(NS.CONFIG?.BUFF_BERRIES?.[k]?.family));
+    setChoice(n, choiceFor(n) !== id ? { n, id, who, ...(keep.length ? { draws: keep } : {}) } : shinyAutoPick ? { n, id: 0, who } : null);
     if (landRun.n === n) landRun = { n: -1, moves: 0 };
     cancelQueued();
     tick(true);
   }
   // With the switch on, the next shiny within LAND_AHEAD battles that has no pick and lands on no target gets one: of
   // what it can be in reach whose one ball holds, or holds after a capture berry in the bag, the guide's best-ranked
-  // recommendation. It stays while it stays in reach; you can change or cancel it.
+  // recommendation, never one only draw berries give. It stays while it stays in reach; you can change or cancel it.
   function autoChoose() {
     const next = shinyAutoPick ? landNext() : null;
     if (!next || next.n - wildNext() > LAND_AHEAD) return;
     const c = choiceAt(next.n);
     if (c && !c.auto) return;
-    const r = shinyRows(next.n, next.mult), can = r.rows.filter((o) => o.ok || o.eat);
+    const r = shinyRows(next.n, next.mult), can = r.rows.filter((o) => (o.ok || o.eat) && !o.draws);
     if (c && can.some((o) => o.base === r.pick)) return;
     const best = can.some((o) => o.target != null) ? null : can.filter((o) => o.rec).sort((a, b) => a.rec.rank - b.rec.rank)[0];
     if (best || c) setChoice(next.n, best ? { n: next.n, id: best.id, who: trainerKey(), auto: true } : null);
@@ -2320,6 +2366,7 @@
   }
   function setShinyAuto(on) {
     shinyAuto = on; cancelQueued(); clearTimeout(catchQueued); catchQueued = null; catchRun = { n: -1, tries: 0 }; landRun = { n: -1, moves: 0 }; notice = '';
+    clearTimeout(drawQueued); drawQueued = null; drawRun = { n: -1, key: null, tries: 0 };
     store.set('shinyAuto', shinyAuto); syncControls(); tick(true);
   }
   // ---------- Shiny berry ----------
@@ -2372,8 +2419,7 @@
   function catchDue(plan, o) {
     const top = topBerry('capture');
     if (!top || !o?.hits?.some((e) => e.eat && (plan.live ? plan.ids : plan.goal).has(e.id))) return null;
-    const k = plan.n - plan.w, pace = pacePerHour(), full = Math.floor(pace * (+NS.CONFIG?.BUFF_MIN || 60) / 60 * 0.9);
-    const span = pace ? Math.min(full, Math.max(BERRY_NEAR, Math.ceil(pace * BERRY_LEAD / 60))) : BERRY_BLIND;
+    const k = plan.n - plan.w, span = eatSpan(pacePerHour());
     return { key: top[0], n: plan.n, now: !!plan.live || k <= span, at: plan.n - span };
   }
   function catchTick(plan, o) {
@@ -2400,10 +2446,45 @@
       } catch {}
     }, randInt(1500, 4000));
   }
-  // Every species battle n can be where steering can still put it: on this run, or on a fresh run of any chapter steering
-  // uses, at a step a restart can still give n (reach). Each species keeps its best place: in reach, the one ball holding,
-  // then the larger share; places counts those in reach.
-  function shinyOptions(n, mult = 1) {
+  // ---------- Draw berries for a pick ----------
+  // A pick only draw berries give, planned with them, has steering eat each one battle n does not meet yet the capture
+  // berry's way: by its cell in the game's Consumables box after the usual 1.5–4 second wait, once the battle is
+  // eatSpan battles away, so the berry still works as the battle starts and its species is drawn. Two tries a berry and
+  // shiny.
+  function drawDue(plan) {
+    if (plan.live || !plan.draws?.length) return null;
+    const meets = drawBoosts(plan.n, curRegion()), B = NS.CONFIG.BUFF_BERRIES;
+    const key = plan.draws.find((k) => meets[B[k].family] < +B[k].mult);
+    if (!key) return null;
+    const span = eatSpan(pacePerHour());
+    return { key, n: plan.n, now: plan.n - plan.w <= span, at: plan.n - span };
+  }
+  function drawTick(plan) {
+    const due = drawDue(plan);
+    if (!due) return;
+    const say = (k, n = due.n) => { drawState = { k, n, key: due.key }; }, same = (r) => r.n === due.n && r.key === due.key;
+    if (!due.now) return say('at', due.at);
+    if (!(heldCount(due.key) > 0)) return say('none');
+    if (same(drawRun) && drawRun.tries >= BERRY_TRIES) return say('failed');
+    if (!berryCell(due.key)) return say('nobag');
+    say('soon');
+    if (drawQueued) return;
+    drawQueued = setTimeout(() => {
+      drawQueued = null;
+      try {
+        if (off || !shinyAuto || !ownsGameLock() || document.hidden || special(ADV())) return;
+        const p = landPlan(), a = p && !p.far ? landAct(p) : null, again = a && a.kind !== 'none' ? drawDue(p) : null;
+        const cell = again && again.now && same(again) && berryCell(again.key);
+        if (!cell) return;
+        drawRun = { n: due.n, key: due.key, tries: same(drawRun) ? drawRun.tries + 1 : 1 };
+        cell.click();
+      } catch {}
+    }, randInt(1500, 4000));
+  }
+  // Every species battle n can be where steering can still put it, with the draw berries eaten for it (draws): on this
+  // run, or on a fresh run of any chapter steering uses, at a step a restart can still give n (reach). Each species keeps
+  // its best place: in reach, the one ball holding, then the larger share; places counts those in reach.
+  function shinyOptions(n, mult = 1, draws = []) {
     const adv = ADV(), out = new Map(), d = n - wildAfterMove();
     const score = (x) => (x.reach ? 4 : 0) + (x.ok ? 2 : x.berry ? 1 : 0);
     const add = (o, place) => {
@@ -2415,7 +2496,7 @@
       }
     };
     const at = adv && !special(adv) ? numberedAhead(adv).find((x) => x.n === n) : null;
-    if (at && shinyAt(n, regionOfCh(adv.chapter), mult)) add(landOdds(adv.nodes[at.i], adv.chapter, n), { ch: adv.chapter, stay: at.i, reach: true });
+    if (at && shinyAt(n, regionOfCh(adv.chapter), mult)) add(landOdds(adv.nodes[at.i], adv.chapter, n, draws), { ch: adv.chapter, stay: at.i, reach: true });
     for (const ch of landChapters(null)) {
       if (!shinyAt(n, regionOfCh(ch), mult)) continue;
       const list = freshWilds(ch);
@@ -2423,7 +2504,7 @@
         if (k && list[k - 1].step === w.step) return;
         let to = k;
         while (list[to + 1]?.step === w.step) to++;
-        add(landOddsAt(ch, w, n), { ch, step: w.step, from: k, to, reach: k <= d });
+        add(landOddsAt(ch, w, n, draws), { ch, step: w.step, from: k, to, reach: k <= d });
       });
     }
     return [...out.values()];
@@ -2434,14 +2515,15 @@
   // the species the battle's fixed roll lands on, while day and night routes and rooms open only at low tide change
   // which steps a fresh run holds. So the draws are made again at each moment of the next 24 hours where one of those
   // changes (changeTimes), on the game's clock: Game.setClock, put back before anything else runs, and only while the
-  // game has not set its clock itself (as it does catching up), with the berries as they are now. In a chapter, a
-  // moment whose time of day, tide and step weathers match one made already gives the same, and one matching now what
-  // shinyOptions gives. Past a change of season, a step whose habitat changes with the seasons is left out (the game's
+  // game has not set its clock itself (as it does catching up). The berries battle n meets there are those working now
+  // that last until then, and a moment one runs out is one more change (drawBoosts). In a chapter, a moment whose time of
+  // day, tide, step weathers and berries match one made already gives the same, and one matching now what shinyOptions
+  // gives. Past a change of season, a step whose habitat changes with the seasons is left out (the game's
   // habitat tables read the season off the real clock), and so is this run's step once a roamer in its chapter moves on
   // (its weather goes with it). Each species in reach keeps its earliest moment and place, the moments right after it
   // that still give it there (until: null past the 24 hours), and what differs there from now: the time of day, the
   // step's weather ('clear' for none) or the tide. A step's draw is kept while what it reads stays (the battle, the
-  // berries working, the chapters unlocked, the region, a link, Pokédex registrations), so a new minute or battle only
+  // berries eaten, the chapters unlocked, the region, a link, Pokédex registrations), so a new minute or battle only
   // reads the weather and tides again.
   let shinyLaterDraws = { key: '', map: new Map() }, shinyLaterCache = { key: '', nodes: null, val: [] };
   function shinyLater(n, mult = 1) {
@@ -2454,7 +2536,8 @@
     const key = [drawKey, mult, Math.floor(now / 60000), d, at?.i ?? '', landEats()].join('|');
     if (shinyLaterCache.key === key && shinyLaterCache.nodes === adv.nodes) return shinyLaterCache.val;
     if (shinyLaterDraws.key !== drawKey) shinyLaterDraws = { key: drawKey, map: new Map() };
-    const drawn = shinyLaterDraws.map, times = changeTimes(now);
+    const ends = DRAW_FAMILIES.map((f) => berryLeft(f, curRegion())).filter((ms) => ms > 0 && ms <= AHEAD).map((ms) => now + ms);
+    const drawn = shinyLaterDraws.map, times = [...new Set([...changeTimes(now), ...ends])].sort((a, b) => a - b);
     let seasonEnd = Infinity;
     try { seasonEnd = NS.DAYTIME.seasonUntil(now); } catch {}
     const seasons = new Set((NS.DAYTIME?.SEASONS || []).map((s) => s.key));
@@ -2466,11 +2549,11 @@
     };
     const wx = (node) => { try { return NS.WEATHER.current(node) || ''; } catch { return ''; } };
     const tide = (t) => { try { return NS.STORY.lowTide(t) ? 'tide-low' : 'tide-high'; } catch { return ''; } };
-    // A step's draw, kept by its key (none for this run's step)
-    const draw = (node, ch, k) => {
+    // A step's draw with the berries bm sets, kept by its key (none for this run's step)
+    const draw = (node, ch, k, bm) => {
       if (k && drawn.has(k)) return drawn.get(k);
       let r = null;
-      try { r = previewWild(node, ch, n); } catch {}
+      try { r = previewWild(node, ch, n, bm); } catch {}
       const out = (r?.entries || []).filter((e) => !veiledOn(node, e.id));
       if (k) drawn.set(k, out);
       return out;
@@ -2492,19 +2575,23 @@
       places.push({ ch: adv.chapter, nodes: [node], tides: false, seasonal: [!!node?.special || seasonal(node)], stay: at.i, until: roamUntil.get(adv.chapter) ?? Infinity });
     }
     // What a place's draws depend on at time t (now when null): the time of day, the tide where a step waits for one,
-    // and each step's weather
-    const stateOf = (p, t) => ({ ph: phaseAt(t), tide: p.tides ? tide(t ?? now) : '', wx: p.nodes.map(wx) });
-    const sigOf = (s, past) => [s.ph, s.tide, s.wx.join(','), past ? 1 : 0].join('|');
-    // A step whose time of day, tide and weather are those now is numbered and drawn as shinyOptions has it: left out
+    // each step's weather, and the draw berries battle n meets there (bm, bk as text)
+    const stateOf = (p, t) => {
+      const bm = drawBoosts(n, regionOfCh(p.ch), [], t == null ? 0 : t - now);
+      return { ph: phaseAt(t), tide: p.tides ? tide(t ?? now) : '', wx: p.nodes.map(wx), bm, bk: `${bm.rare}:${bm.dex}` };
+    };
+    const sigOf = (s, past) => [s.ph, s.tide, s.wx.join(','), s.bk, past ? 1 : 0].join('|');
+    // A step whose time of day, tide, weather and berries are those now is numbered and drawn as shinyOptions has it: left
+    // out
     const runDraws = (p, t, s, past) => {
-      const same = (i) => s.ph === p.s0.ph && s.tide === p.s0.tide && s.wx[i] === p.s0.wx[i];
-      if (p.stay != null) return (past && p.seasonal[0]) || same(0) ? [] : [{ i: 0, entries: draw(p.nodes[0], p.ch, null) }];
+      const same = (i) => s.ph === p.s0.ph && s.tide === p.s0.tide && s.wx[i] === p.s0.wx[i] && s.bk === p.s0.bk;
+      if (p.stay != null) return (past && p.seasonal[0]) || same(0) ? [] : [{ i: 0, entries: draw(p.nodes[0], p.ch, null, s.bm) }];
       const list = freshWilds(p.ch, t), out = [];
       list.forEach((w, k) => {
         if ((k && list[k - 1].step === w.step) || k > d || (past && p.seasonal[w.i]) || same(w.i)) return;
         let to = k;
         while (list[to + 1]?.step === w.step) to++;
-        out.push({ i: w.i, step: w.step, from: k, to, entries: draw(p.nodes[w.i], p.ch, `${p.ch}|${w.i}|${s.ph}|${s.wx[w.i]}`) });
+        out.push({ i: w.i, step: w.step, from: k, to, entries: draw(p.nodes[w.i], p.ch, `${p.ch}|${w.i}|${s.ph}|${s.wx[w.i]}|${s.bk}`, s.bm) });
       });
       return out;
     };
@@ -2576,21 +2663,26 @@
   const rareTier = (id) => { try { return ['rare', 'legendary', 'unique'].includes(NS.Game.tierOf(id)?.key); } catch { return false; } };
   // The rows of what battle n can catch: those worth catching (the pick, the targets in order, the guide's
   // recommendations by rank, then the Rare ones, those whose shiny the save lacks first: a shiny's stats are 10% higher,
-  // so one the save holds is worth another; on a tie, those caught now before those caught later) or, with all, every
-  // line after them; with both counts. With later, the lines battle n gives in reach only at another time of day,
-  // weather or tide in the next 24 hours join (ahead), each at its earliest moment.
+  // so one the save holds is worth another; on a tie, those needing no berry, then those caught now before those caught
+  // later) or, with all, every line after them; with both counts. With later, the lines battle n gives in reach only at
+  // another time of day, weather or tide in the next 24 hours join (ahead), each at its earliest moment. Then those only
+  // draw berries in the bag give now (drawWorlds), each with the berries it needs (draws), fewest first. opts holds
+  // every option so found.
   function shinyRows(n, mult = 1, all = false, later = false) {
-    const opts = shinyOptions(n, mult), id = choiceFor(n), pick = id == null ? null : lineBase(id);
-    const lines = shinyLines(opts.filter((o) => o.reach && (o.ok || o.berry)));
-    const ahead = later ? shinyLater(n, mult).filter((o) => o.ok || o.berry) : [];
-    if (ahead.length) {
-      const nowLines = new Set(lines.map((x) => x.base));
-      lines.push(...shinyLines(ahead).filter((x) => !nowLines.has(x.base)));
+    const id = choiceFor(n), pick = id == null ? null : lineBase(id), opts = [], lines = [], seen = new Set();
+    const take = (list) => { for (const x of list) if (!seen.has(x.base)) { seen.add(x.base); lines.push(x); } };
+    let ahead = [];
+    for (const draws of drawWorlds(n)) {
+      const o = shinyOptions(n, mult, draws).map((x) => (draws.length ? { ...x, draws } : x));
+      opts.push(...o);
+      take(shinyLines(o.filter((x) => x.reach && (x.ok || x.berry))));
+      if (later && !draws.length) take(shinyLines(ahead = shinyLater(n, mult).filter((x) => x.ok || x.berry)));
     }
     const worth = lines.filter((x) => x.target != null || x.rec || x.rare || x.base === pick);
     const rows = (all ? lines : worth).sort((a, b) => (b.base === pick) - (a.base === pick)
       || (a.target ?? 1e9) - (b.target ?? 1e9) || (a.rec?.rank ?? 1e9) - (b.rec?.rank ?? 1e9) || b.rare - a.rare
-      || shinyOwned(a.id) - shinyOwned(b.id) || (a.at ?? 0) - (b.at ?? 0) || b.ok - a.ok || b.p - a.p || a.id - b.id);
+      || shinyOwned(a.id) - shinyOwned(b.id) || (a.draws?.length || 0) - (b.draws?.length || 0) || (a.at ?? 0) - (b.at ?? 0)
+      || b.ok - a.ok || b.p - a.p || a.id - b.id);
     return { rows, opts, ahead, worth: worth.length, all: lines.length, pick };
   }
   // Why battle n lands a target nowhere, over the places steering uses: a route gives it, but n is another Pokémon there
@@ -5320,7 +5412,7 @@
       const shpick = e.target.closest('[data-shpick]');
       if (shpick) { toggleShinyPick(+shpick.dataset.shpick); return; }
       const choose = e.target.closest('[data-shchoose]');
-      if (choose) { chooseShiny(+choose.dataset.shchoose, +choose.dataset.shn); return; }
+      if (choose) { chooseShiny(+choose.dataset.shchoose, +choose.dataset.shn, (choose.dataset.shdraw || '').split(',').filter(Boolean)); return; }
       const optPage = e.target.closest('[data-shopt-page]');
       if (optPage) { shinyOptPage = Math.max(0, shinyOptPage + +optPage.dataset.shoptPage); render(true); return; }
       const optView = e.target.closest('[data-shopt-view]');
@@ -6007,7 +6099,8 @@
     const cap = topBerry('capture');
     const steerTip = t.shAutoTip(LAND_AHEAD, cap ? itemName(cap[0]) : '') + '\n' + t.shAutoPickTip(LAND_AHEAD) + (f.top ? '\n' + t.shEatTip(itemName(f.top[0]), BERRY_BLIND) : '');
     const tog = (act, on, label) => `<button class="cc-tog${on ? ' cc-on' : ''}" type="button" data-act="${act}" aria-pressed="${on}"><span>${label}</span><span class="cc-switch"><i></i></span></button>`;
-    let steer = tog('shauto', shinyAuto, t.shAuto) + (shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : '') + tog('shautopick', shinyAutoPick, t.shAutoPick);
+    let steer = tog('shauto', shinyAuto, t.shAuto) + (shinyAuto && catchState ? sub(EAT[catchState.k](esc(itemName(catchState.key)), catchState.n)) : '')
+      + (shinyAuto && drawState ? sub(EAT[drawState.k](esc(itemName(drawState.key)), drawState.n)) : '') + tog('shautopick', shinyAutoPick, t.shAutoPick);
     // The list for the region you are in, with the shinies only another opened region gives up to its last row
     const list = shinyList(f);
     let seq = '';
@@ -6052,10 +6145,12 @@
       const pages = Math.ceil(r.rows.length / SHINY_REC);
       shinyOptPage = Math.max(0, Math.min(shinyOptPage, pages - 1));
       const pageRows = r.rows.slice(shinyOptPage * SHINY_REC, (shinyOptPage + 1) * SHINY_REC);
-      // A row: the name and chance, then the guide rank, the capture berry and an owned shiny as marks before where
-      // and when; one this battle gives only later starts with what differs then (time of day, weather, tide) and when.
-      // The full place, route included, is its title
-      const cueName = (k) => (k === 'clear' ? t.shClear : cond(k).name);
+      // A row: the name and chance, then the guide rank, the draw berries it needs, the capture berry and an owned shiny
+      // as marks before where and when; one this battle gives only later starts with what differs then (time of day,
+      // weather, tide) and when. The full place, route included, is its title. A draw berry steering does not eat says
+      // when to eat one for this battle.
+      const cueName = (k) => (k === 'clear' ? t.shClear : cond(k).name), eatAt = eatSpan(pace);
+      const eatWhen = wn - f.w <= eatAt ? t.shBerryNow : t.shBerryAt(wn - eatAt);
       const rows = pageRows.map((o) => {
         const on = o.base === r.pick, label = on ? t.shUnchoose : t.shChoose;
         // Line two wraps only between its parts, never inside "battles 1–3"
@@ -6068,9 +6163,13 @@
         const to = o.rec && lineDepth(o.rec.target) > lineDepth(o.id) ? rawName(o.rec.target) : '';
         const rank = o.rec ? `<span class="cc-rk" title="${esc(t.shOptRec(o.rec.rank, to))}">${ico('medal')}${o.rec.rank}</span>`
           : o.rare ? `<span class="cc-rk cc-rare" title="${esc(t.shOptRareTip(!shinyOwned(o.id)))}">${t.shOptRare}</span>` : '';
+        const draws = (o.draws || []).map((k) => {
+          const auto = shinyAuto && heldCount(k) > 0, b = itemName(k);
+          return `<img class="cc-bi${auto ? '' : ' cc-need'}" src="${esc(itemSrc(k))}" width="16" height="16" alt="" title="${esc(auto ? (on ? t.shCatchEat(b) : t.shDrawEat(b)) : `${t.shCatchBerry(b)} · ${eatWhen}`)}">`;
+        }).join('');
         const berry = o.ok ? '' : `<img class="cc-bi${o.eat ? '' : ' cc-need'}" src="${esc(itemSrc(o.berry))}" width="16" height="16" alt="" title="${esc(o.eat ? t.shCatchEat(itemName(o.berry)) : t.shCatchBerry(itemName(o.berry)))}">`;
         const owned = shinyOwned(o.id) ? `<span class="cc-shown" title="${esc(t.shOwned)}">${spark(true)}</span>` : '';
-        return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 32, 28, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim" title="${esc(t.shOptShareTip(rawName(o.id)))}">${t.shOptShare(pctText(o.p))}</span></b><small class="cc-wrap" title="${esc(full)}">${rank}${berry}${owned}${cue}${place}${o.places > 1 ? ` · ${nw(t.shMorePlaces(o.places - 1))}` : ''}</small></span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" type="button" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}" title="${label}">${ico(on ? 'x' : 'check')}<span>${label}</span></button></li>`;
+        return `<li class="cc-qi cc-ri${on ? ' cc-chosen' : ''}"><span class="cc-sp">${spr(o.id, 32, 28, true)}</span><span class="cc-qn"><b>${nameOf(o.id)}${o.target != null ? `<span class="cc-chip-n">${o.target + 1}</span>` : ''} <span class="cc-dim" title="${esc(t.shOptShareTip(rawName(o.id)))}">${t.shOptShare(pctText(o.p))}</span></b><small class="cc-wrap" title="${esc(full)}">${rank}${draws}${berry}${owned}${cue}${place}${o.places > 1 ? ` · ${nw(t.shMorePlaces(o.places - 1))}` : ''}</small></span><button class="cc-radd cc-pick${on ? ' cc-in' : ''}" type="button" data-shchoose="${on ? chosen : o.id}" data-shn="${wn}"${!on && o.draws ? ` data-shdraw="${esc(o.draws.join(','))}"` : ''} title="${label}">${ico(on ? 'x' : 'check')}<span>${label}</span></button></li>`;
       }).join('');
       const pager = pages > 1 ? `<div class="cc-pages"><button class="cc-radd" type="button" data-shopt-page="-1"${shinyOptPage ? '' : ' disabled'} aria-label="${t.dexPrev}">${ico('left')}</button><span>${t.dexPage(shinyOptPage + 1, pages)}</span><button class="cc-radd" type="button" data-shopt-page="1"${shinyOptPage < pages - 1 ? '' : ' disabled'} aria-label="${t.dexNext}">${ico('right')}</button></div>` : '';
       // Why this battle cannot land a species anywhere in reach: only at another time of day, weather or tide, a place

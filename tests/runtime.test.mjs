@@ -1208,6 +1208,27 @@ test('preview: a habitat draw applies an active berry exactly once', () => {
   g.ns.Game.fixedRoll = () => .3; assert.equal(drawAt(g).entries[0].id, 20);
   delete g.state.buffs.rare; assert.equal(drawAt(g).entries[0].id, 1);
 });
+test('preview: a berry eaten for a battle weighs its draw as one working then; one working now stops counting once it runs out before the battle at the recent pace', () => {
+  const g = previewGame(); g.adv.nodes[0].habitat = 'test'; g.ns.HABITATS.test = { base: { 1: 1, 20: 1 } };
+  g.ns.Adventure.zonePool = () => [{ id: 20, w: 1, min: 5, max: 5, on: true }, { id: 1, w: 1, min: 5, max: 5, on: true }];
+  g.ns.Game.tierOf = id => ({ key: id === 20 ? 'rare' : 'normal' });
+  g.state.dex[1] = { regs: { unova: true } }; g.state.dex[20] = { regs: { unova: true } };
+  g.ns.CONFIG.BUFF_BERRIES.razz = { family: 'rare', mult: 3 };
+  g.ns.Game.fixedRoll = () => .3;   // 1 with no berry, 20 under it
+  g.state.wildN = 50;
+  const draw = (k, draws = []) => g.run(`previewWild(ADV().nodes[0], ADV().chapter, ${50 + k}, drawBoosts(${50 + k}, "unova", ${JSON.stringify(draws)})).entries[0].id`);
+  assert.equal(draw(0), 1); assert.equal(draw(0, ['razz']), 20);
+  // Ten minutes left: before the pace is known it counts; at 10 battles an hour it covers the next battle (6 minutes
+  // away), not the one after (12)
+  g.state.buffs.rare = { key: 'razz', until: Date.now() + 600000 };
+  assert.equal(draw(2), 20);
+  g.run('paceLog.splice(0, paceLog.length, { t: Date.now() - 3600e3, n: 40 }, { t: Date.now(), n: 50 })');
+  assert.equal(draw(1), 20); assert.equal(draw(2), 1);
+  assert.equal(draw(2, ['razz']), 20);
+  // One eaten on the side a link leaves from does nothing in the region it opened
+  delete g.state.buffs.rare; g.ns.Game.homeKey = (reg) => reg; g.state.link = { to: 'unova', side: 'from' };
+  assert.equal(draw(0, ['razz']), 1);
+});
 
 // Encounter shares under the berries the game has active. Species 1 and 3 are ordinary, 2 is rare; the fixture zonePool
 // gives every species of a node the same 10 share, which is what the game reports with no berry active.
@@ -1740,6 +1761,58 @@ test('shiny landing: a target whose one ball needs the capture berry is steered 
   assert.match(live.g.frames.at(-1), /异色333出现了/); assert.equal(live.g.timers.size, 1);
   live.g.fire(); assert.equal(live.clicks.length, 1); assert.deepEqual(live.g.calls, []);
 });
+// With an Enigma Berry working as battle 101 starts, its draws anywhere are 444, a species the save has not caught;
+// without, this run's step 2 is 1 and the forest is 333. Clicking the berry's cell in the bag eats one.
+function drawGame({ have = 1, stored = {} } = {}) {
+  const g = shinyGame({ stored }), clicks = [];
+  g.ns.CONFIG.BUFF_BERRIES.enigma = { family: 'dex', mult: 3 };
+  g.ns.Game.DEX[444] = { captureRate: 255, types: ['normal'] };
+  g.run('previewWild = (node, ch, n, bm) => ({ kind: "guess", level: 5, entries: [{ id: bm && bm.dex > 1 ? 444 : node.species?.[0] ?? 1, p: 1 }] })');
+  g.run('shinyRecs = () => []');
+  g.ns.Game.itemCount = (key) => (key === 'enigma' ? have : 0);
+  g.document.querySelector = (sel) => (sel !== '#bag-panel .bag-cell[data-k="enigma"]' ? null : { click() {
+    clicks.push(g.state.wildN); have--; g.state.buffs.dex = { key: 'enigma', until: Date.now() + 3600e3 };
+  } });
+  return { ...g, clicks, setHave: (k) => { have = k; } };
+}
+test('shiny draw berry: what the shiny is only with a berry in the bag is listed with that berry; Pick for me passes it over', () => {
+  const g = drawGame();
+  const rows = () => JSON.parse(g.run('JSON.stringify(shinyRows(101, 1, true).rows.map((r) => [r.id, r.draws || null]))'));
+  assert.deepEqual(rows(), [[333, null], [1, null], [444, ['enigma']]]);
+  g.setHave(0); assert.deepEqual(rows(), [[333, null], [1, null]]);
+  // One working until the battle draws it as things are: nothing to eat
+  g.setHave(1); g.state.buffs.dex = { key: 'enigma', until: Date.now() + 3600e3 };
+  assert.deepEqual(rows(), [[444, null]]);
+  // Pick for me takes the best-ranked one that needs no berry
+  const auto = drawGame({ stored: { 'cc-shinyPicks': '[]', 'cc-shinyAutoPick': 'true' } });
+  auto.run('shinyRecs = () => [{ target: 444, id: 444, rank: 1 }, { target: 1, id: 1, rank: 4 }]');
+  auto.run('tick()');
+  assert.deepEqual(JSON.parse(auto.values.get('cc-shinyChoice')), [{ n: 101, id: 1, who: '1:7', auto: true }]);
+  assert.deepEqual(auto.clicks, []);
+});
+test('shiny draw berry: a pick only the berry gives has steering count on it and eat one in time, once; with none held the targets take over', () => {
+  // With no pace, eaten within 5 battles of the battle
+  assert.deepEqual(JSON.parse(drawGame().run('JSON.stringify(drawDue({ n: 110, w: 100, draws: ["enigma"] }))')), { key: 'enigma', n: 110, now: false, at: 105 });
+  const g = drawGame();
+  g.run('chooseShiny(444, 101, ["enigma", "mystery"])');
+  assert.deepEqual(JSON.parse(g.values.get('cc-shinyChoice')), [{ n: 101, id: 444, who: '1:7', draws: ['enigma'] }]);
+  // No place gives 444 without it: this run's step 2 does with it, and one is eaten a battle ahead
+  g.run('tick()');
+  assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：444/); assert.equal(g.timers.size, 1);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(drawState)')), { k: 'soon', n: 101, key: 'enigma' });
+  g.fire(); assert.deepEqual(g.clicks, [100]);
+  // Working until then, it is not eaten again, and the run still lands 444
+  g.run('tick()');
+  assert.equal(g.timers.size, 0); assert.equal(g.run('drawState'), null); assert.match(g.frames.at(-1), /第 101 场在本轮第 2 步：444/);
+  // None held: the pick gives way to the targets, and nothing is eaten
+  const none = drawGame({ have: 0 });
+  none.run('chooseShiny(444, 101, ["enigma"])'); none.run('tick()');
+  assert.match(none.frames.at(-1), /重开到.+333/); none.fire(); assert.deepEqual(none.clicks, []);
+  // Steering off eats none
+  const off = drawGame({ stored: { 'cc-shinyAuto': 'false' } });
+  off.run('chooseShiny(444, 101, ["enigma"])'); off.run('tick()');
+  assert.equal(off.timers.size, 0); assert.deepEqual(off.clicks, []);
+});
 test('shiny pick: the next shiny lists every species it can be where steering can still put it; a pick steers for it alone until it passes', () => {
   const g = shinyGame();
   const opts = () => JSON.parse(g.run('JSON.stringify(shinyOptions(101).map((o) => [o.id, o.reach, o.ok, o.stay != null ? "run" : "ch" + o.ch, o.places]).sort())'));
@@ -1881,6 +1954,17 @@ test('shiny pick: the options add what the shiny can be at another time of day o
   const rows = (later) => JSON.parse(g.run(`JSON.stringify(shinyRows(101, 1, true, ${later}).rows.map((r) => [r.id, r.keys || null]))`));
   assert.deepEqual(rows(true), [[333, null], [1, null], [60, ['rain']], [41, ['night']]]);
   assert.deepEqual(rows(false), [[333, null], [1, null]]);
+});
+test('shiny pick: a draw berry working now counts in the next 24 hours only until it runs out, which is a moment of its own', () => {
+  const g = laterGame();
+  g.ns.CONFIG.BUFF_BERRIES.enigma = { family: 'dex', mult: 3 };
+  g.ns.Game.DEX[444] = { captureRate: 255, types: ['normal'] };
+  g.run(`previewWild = ((draw) => (node, ch, n, bm) => (bm && bm.dex > 1 ? { kind: 'guess', level: 5, entries: [{ id: 444, p: 1 }] } : draw(node)))(previewWild)`);
+  // Working until half past the first hour: the forest's rain then gives 60, the cave by day 1
+  g.state.buffs.dex = { key: 'enigma', until: g.base + 1.5 * g.H };
+  const later = JSON.parse(g.run(`JSON.stringify(shinyLater(101).filter((o) => o.id === 1 || o.id === 60).map((o) => [o.id, (o.at - ${g.base}) / ${g.H}]).sort((a, b) => a[0] - b[0]))`));
+  assert.deepEqual(later, [[1, 1.5], [60, 1.5]]);
+  assert.deepEqual(JSON.parse(g.run('JSON.stringify(shinyRows(101, 1, true, false).rows.map((r) => r.id))')), [444]);
 });
 test('shiny pick: one the shiny can be only later is never picked for you; picked, the targets steer until its time comes, then it takes over', () => {
   const auto = laterGame({ 'cc-shinyPicks': '[]', 'cc-shinyAutoPick': 'true' });
