@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.15.0
+// @version      5.15.1
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.15.0';
+  const VERSION = '5.15.1';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -256,7 +256,7 @@
       ugToday: '今天', ugLeft: (n, of) => `还能派 ${n}/${of} 次`, ugNextNo: (n) => `下一次是 ${n} 号`,
       ugBay: (b) => `${b} 号栏位`, ugFree: '空闲', ugBack: '已回来，可领取', ugFloor: (f, of) => `第 ${f}/${of} 层`, ugIn: (d) => `${d}后回来`,
       ugThen: (x) => `之后：${x}`, ugUnknownTheme: '通道未定',
-      ugPlan: '推荐队伍', ugCalc: '计算', ugRecalc: '重新计算', ugStop: '停止', ugCalcing: (a, b) => `计算中 ${a}/${b}`,
+      ugPlan: '推荐队伍', ugCalc: '计算', ugRecalc: '重新计算', ugStop: '停止', ugCalcing: (p) => `计算中 ${p}%`,
       ugTeamsNone: '为每条通道找出一队和二队。',
       ugTeamsStale: '之后派出过探险，或者已经过了一天；重新计算更准。', ugCandyRedo: (n) => `有 ${n} 只宝可梦在这之后进了糖果工厂，派不出去；重新计算。`, ugPlanFail: '计算失败，请重试。',
       ugNoneLeft: '今天的次数用完了。', ugNoTeam: '可派的宝可梦不足 3 只。',
@@ -278,7 +278,7 @@
       btLegends: '传说', btElite: '精英·传说', btLeague: '精英·联盟', btGyms: '道馆',
       btTabs: { raid: '团体战', zone: '传说', elite: '精英', league: '联盟', gym: '道馆' },
       btCalc: '计算', btRecalc: '重新计算', btStop: '停止', btApply: '应用', btNow: '当前', btBest: '最佳',
-      btWorking: (n) => `模拟中，已打 ${n} 场`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
+      btWorking: (p) => `模拟中 ${p}%`, btWon: (w, n) => `${n} 场赢 ${w} 场`,
       btSame: '已是最佳', btApplied: '已应用', btRate: (p) => `胜率 ${p}%`, btNoWin: '都打不过', btNoWinBest: '都打不过；最佳是离赢最近的队伍', btAll: '全部计算', btQueued: '排队中',
       btAwayIn: (s, d) => `${s} 在地下探险，${d}后回来，领取后才能应用`, btAwayBack: (s) => `${s} 已探险回来，领取后才能应用`, btAwayTag: '探险中',
       btNoMons: '没有能在这里出战的宝可梦', btFail: '计算失败，请重试。', btNone: '现在没有可以计算的对战。',
@@ -450,7 +450,7 @@
       ugToday: 'Today', ugLeft: (n, of) => `${n} of ${of} left`, ugNextNo: (n) => `next #${n}`,
       ugBay: (b) => `Bay ${b}`, ugFree: 'Free', ugBack: 'Back, ready to collect', ugFloor: (f, of) => `floor ${f}/${of}`, ugIn: (d) => `back in ${d}`,
       ugThen: (x) => `then ${x}`, ugUnknownTheme: 'tunnel not drawn yet',
-      ugPlan: 'Teams', ugCalc: 'Work it out', ugRecalc: 'Again', ugStop: 'Stop', ugCalcing: (a, b) => `Working it out ${a}/${b}`,
+      ugPlan: 'Teams', ugCalc: 'Work it out', ugRecalc: 'Again', ugStop: 'Stop', ugCalcing: (p) => `Working it out ${p}%`,
       ugTeamsNone: 'Finds each tunnel a first and a second team.',
       ugTeamsStale: 'Expeditions have left or a new day began since; work it out again for a closer fit.', ugCandyRedo: (n) => `${n} of these went on a Candy Factory run since and cannot go; work it out again.`, ugPlanFail: 'Could not work it out; try again.',
       ugNoneLeft: 'No expeditions left today.', ugNoTeam: 'Fewer than 3 Pokémon can go.',
@@ -472,7 +472,7 @@
       btLegends: 'Legends', btElite: 'Elite legends', btLeague: 'Elite leagues', btGyms: 'Gyms',
       btTabs: { raid: 'Raids', zone: 'Legends', elite: 'Elite', league: 'Leagues', gym: 'Gyms' },
       btCalc: 'Work it out', btRecalc: 'Again', btStop: 'Stop', btApply: 'Apply', btNow: 'Current', btBest: 'Best',
-      btWorking: (n) => `Playing it out: ${n} fights`, btWon: (w, n) => `Won ${w} of ${n}`,
+      btWorking: (p) => `Playing it out ${p}%`, btWon: (w, n) => `Won ${w} of ${n}`,
       btSame: 'Already best', btApplied: 'Applied', btRate: (p) => `Wins ${p}%`, btNoWin: 'No team wins', btNoWinBest: 'No team wins; the best comes closest', btAll: 'Work out all', btQueued: 'Queued',
       btAwayIn: (s, d) => `${s} out on an expedition, back in ${d}; Apply once collected`, btAwayBack: (s) => `${s} back from the expedition; Apply once collected`, btAwayTag: 'On an expedition',
       btNoMons: 'No Pokémon can fight here', btFail: 'Could not work it out; try again.', btNone: 'No fight to work out right now.',
@@ -3430,10 +3430,12 @@
     const pool = ugPool(st), themes = st.C.THEMES.map((x) => x.key), starts = ugStarts(st);
     const out = { n0: st.n, day: st.day, pool: pool.length, rows: [], plan: null };
     if (pool.length < 3) return out;
-    // The simulations the tunnels and the order take, about, for the progress bar (the order's second round adds its own)
-    const one = UG_PICK + (starts.length - 1) * UG_NUMS;
-    const per = 2 * one, hold = Math.min(st.left, UG_HOLD), known = ugBays(st).filter((b) => b.next).length;
-    job.total = themes.length * per + known * ((2 * hold + 1) * starts.length + UG_ONE);
+    // The simulations the tunnels and the order take, about, for the progress bar: each bay whose next tunnel is known,
+    // and each tunnel drawn after them, plays its two teams on the numbers it may take from each start floor and
+    // searches again for a number it takes
+    const one = UG_PICK + (starts.length - 1) * UG_NUMS, per = 2 * one, K = Math.min(st.left, UG_HOLD), known = ugBays(st).filter((b) => b.next).length;
+    const drawn = known && known < K ? (ugDrawn(st) || []).length : 0;
+    job.total = themes.length * per + known * ((2 * K + 1) * starts.length + UG_ONE) + drawn * (2 * (K - known) * starts.length + UG_ONE);
     const searches = new Map();
     for (const [i, th] of themes.entries()) {
       const { teams, pick } = await ugTunnel(th, pool, starts, st.n, job);
@@ -3495,7 +3497,8 @@
     if (!K || !bays.length) return null;
     const drawn = bays.length < K ? (ugDrawn(st) || []).map((th) => ({ bay: null, th, drawn: true, teams: teamsOf(th) })) : [];
     const all = [...bays, ...drawn];
-    if (drawn.length) job.total += drawn.reduce((s, d) => s + d.teams.length, 0) * (K - bays.length) * starts.length + drawn.length * UG_ONE;
+    // The order's simulations left, reckoned again now its teams are known, then as its numbers are taken
+    job.total = job.done + all.reduce((s, b) => s + b.teams.length * (K - (b.drawn ? bays.length : 0)) * starts.length + UG_ONE, 0);
     // Three Pokémon on number p from the start floor bringing the most there
     const play = async (mons, th, p) => {
       let top = null;
@@ -3571,7 +3574,8 @@
     // picked (a free bay picked with none, always)
     const chosen = (best?.picks || []).sort((a, b) => a.p - b.p);
     const uidsOf = (x) => (x.k == null ? x.rest || [] : all[x.i].teams[x.k].mons).map((m) => m.uid);
-    for (const x of chosen) {
+    for (const [j, x] of chosen.entries()) {
+      job.total = job.done + (chosen.length - j) * UG_ONE;
       const b = all[x.i], got = await searches.get(b.th)?.(new Set(chosen.filter((y) => y !== x).flatMap(uidsOf)), [st.n + x.p]);
       if (!got) continue;
       const mons = got.ps.map((p) => p.mon), top = await play(mons, b.th, x.p);
@@ -4054,7 +4058,12 @@
     for (const t of [...(full.length > now.length ? [] : [now]), full, fill(opt), fill([]), fill(now, true)]) if (t.length && !starts.some((s) => s.join() === t.join())) starts.push(t);
     const candy = f.kind === 'candy', screen = candy ? BT_CANDY_SCREEN : BT_SCREEN, confirm = candy ? BT_CANDY_CONFIRM : BT_CONFIRM;
     const cands = btCands(pool, candy ? BT_CANDY_CANDS : BT_CANDS), before = (x, y) => x.s > y.s || (x.s === y.s && outN(x.team) < outN(y.team));
-    const t0 = Date.now();
+    // The runs this takes, about, for the progress shown: the starts, two rounds of swaps (one taking over, one finding
+    // none better) and the final runs, each team's once; each round reckons again from its own swaps, as if one more
+    // followed, and once none follows only the final runs are left
+    const nf = candy ? BT_CANDY_FINAL : BT_FINAL, round = (k) => k * screen + Math.min(BT_KEEP, k) * confirm, t0 = Date.now();
+    const finals = (team) => new Set([team ? team.join() : null, ...(now.length ? [now.join()] : []), ...(now.length && full.length > now.length ? [full.join()] : [])]).size * nf;
+    job.total = job.runs + round(starts.length) + 2 * round(size * Math.max(1, cands.length - size)) + finals(null);
     let best = await btTop(starts, score, before, screen, confirm);
     for (let r = 0; r < BT_ROUNDS && !(best.s === 1 && !outN(best.team)) && Date.now() - t0 < BT_CAP; r++) {
       const next = [];
@@ -4062,13 +4071,14 @@
         const team = best.team.map((x, j) => (j === i ? u : x));
         if (!best.team.includes(u) && btFits(f, team)) next.push(team);
       }
+      job.total = job.runs + round(next.length) * (r + 1 < BT_ROUNDS ? 2 : 1) + finals(null);
       const won = await btTop(next, score, before, screen, confirm);
       if (!won || !before(won, best)) break;
       best = won;
     }
+    job.total = job.runs + finals(best.team);
     // Played on runs not used to pick: the runs won and how close the others come; for the Candy Factory the floor
     // reached on average and at best
-    const nf = f.kind === 'candy' ? BT_CANDY_FINAL : BT_FINAL;
     const final = async (team) => {
       const rs = await play(team, 1000, nf);
       return { uids: team, wins: rs.filter((r) => r.win).length, n: nf, prog: rs.reduce((s, r) => s + r.prog, 0) / nf, floor: rs.reduce((s, r) => s + (r.floor || 0), 0) / nf, top: Math.max(0, ...rs.map((r) => r.floor || 0)) };
@@ -4256,7 +4266,10 @@
       if (t && t.mine.length === mine && t.allies.length === two && !starts.some((s) => s.mine.join() === t.mine.join() && s.allies.join() === t.allies.join())) starts.push(t);
     }
     if (!starts.length) return { none: true, at: Date.now() };
-    const cands = btCands(pool, BT_CANDS), t0 = Date.now();
+    const cands = btCands(pool, BT_CANDS), t0 = Date.now(), round = (k) => k * BT_SCREEN + Math.min(BT_KEEP, k) * BT_CONFIRM;
+    const key = (t) => `${t.mine.join()}|${t.allies.join()}`, finals = (t) => (cur && !(t && key(t) === key(cur)) ? 2 : 1) * BT_FINAL;
+    // The runs this takes, about, for the progress shown, reckoned as the best team's search does
+    job.total = job.runs + round(starts.length) + 2 * round(mine * Math.max(1, cands.length - mine) + two * Math.max(1, ranked.length - two)) + finals(null);
     let best = await btTop(starts, score, better, BT_SCREEN, BT_CONFIRM);
     for (let r = 0; r < BT_ROUNDS && Date.now() - t0 < BT_CAP; r++) {
       const { mine: ms, allies: as } = best.team, next = [];
@@ -4265,10 +4278,12 @@
         if (!ms.includes(u) && btFits(f, t.mine)) next.push(t);
       }
       for (let j = 0; j < two; j++) for (const a of ranked) if (!as.includes(a)) next.push({ mine: ms, allies: as.map((x, l) => (l === j ? a : x)) });
+      job.total = job.runs + round(next.length) * (r + 1 < BT_ROUNDS ? 2 : 1) + finals(null);
       const won = await btTop(next, score, better, BT_SCREEN, BT_CONFIRM);
       if (!won || !better(won, best)) break;
       best = won;
     }
+    job.total = job.runs + finals(best.team);
     // Played on runs not used to pick: the runs won, how close the others come, and the turns the boss held
     const final = async (t) => {
       const rs = await play(t, 1000, BT_FINAL), won = rs.filter((r) => r.win);
@@ -6379,7 +6394,10 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
     const btn = ugJob ? `<button type="button" class="cc-radd" data-ug="stop">${t.ugStop}</button>`
       : `<button type="button" class="cc-radd" data-ug="plan"${st.left ? '' : ' disabled'}>${ugBest ? t.ugRecalc : t.ugCalc}</button>`;
     let body;
-    if (ugJob) body = `<div class="cc-empty">${t.ugCalcing(ugJob.done, ugJob.total)}</div><div class="cc-bar"><i style="width:${Math.min(100, Math.round(100 * ugJob.done / Math.max(1, ugJob.total)))}%"></i></div>`;
+    if (ugJob) {
+      const p = (ugJob.shown = Math.max(ugJob.shown || 0, Math.min(99, Math.round((100 * ugJob.done) / Math.max(1, ugJob.total)))));
+      body = `<div class="cc-empty">${t.ugCalcing(p)}</div><div class="cc-bar"><i style="width:${p}%"></i></div>`;
+    }
     else if (!ugBest) body = `<div class="cc-empty">${st.left ? t.ugTeamsNone : t.ugNoneLeft}</div>`;
     else if (ugBest.failed) body = `<div class="cc-empty">${t.ugPlanFail}</div>`;
     else if (!ugBest.rows.length) body = `<div class="cc-empty">${t.ugNoTeam}</div>`;
@@ -6617,7 +6635,12 @@ ${jack(L7, f.seven, afford)}${jack(LBAR, f.bar, afford)}${jack(f.small ? three(f
       : queued ? `<button type="button" class="cc-radd" disabled>${t.btQueued}</button>`
       : `<button type="button" class="cc-radd" data-bt-calc="${esc(f.key)}"${btJob || btAll || off ? ' disabled' : ''}>${r && !r.failed ? t.btRecalc : t.btCalc}</button>`;
     let body = '';
-    if (job) body = `<div class="cc-btc">${t.btWorking(job.runs)}</div><div class="cc-bar"><i style="width:${Math.min(95, Math.round((100 * (Date.now() - job.t0)) / (BT_MS + 5000)))}%"></i></div>`;
+    // How far it has got, by the runs it takes for the searches that reckon them, else by the time searches take; never
+    // going back when a search finds it has more to play
+    if (job) {
+      const p = (job.shown = Math.max(job.shown || 0, job.total ? Math.min(99, Math.round((100 * job.runs) / job.total)) : Math.min(95, Math.round((100 * (Date.now() - job.t0)) / (BT_MS + 5000)))));
+      body = `<div class="cc-btc">${t.btWorking(p)}</div><div class="cc-bar"><i style="width:${p}%"></i></div>`;
+    }
     else if (btDaily(f) && !f.day) body = `<div class="cc-btc">${t.btNoDay}</div>`;
     else if (f.kind === 'raid' && !f.ready) body = `<div class="cc-btc">${t.btRaidNoDay}</div>`;
     else if (f.kind === 'raid' && !f.drawn && !f.done) body = `<div class="cc-btc">${t.btRaidNoAllies}</div>`;
