@@ -2552,6 +2552,16 @@ test("underground teams: no three the game's team picker keeps from going togeth
   const out = await ugTeamsOf(g);
   assert.deepEqual(Array.from(out.rows[0].teams, (t) => [ugUids(t), t.floors]), [[['bk', 'd1', 'sh'], 105], [['d2', 'w', 'zk'], 75]]);
 });
+test('underground teams: three that go deep only together are found when alone each falls to the same guard', async () => {
+  // Alone every Pokémon falls on floor 9; together a three gets 30 floors deeper for each part of the tunnel it covers.
+  // The six strongest cover one part, the two weakest the others: only one of the six with both of those covers all.
+  const parts = ['a', 'a', 'a', 'a', 'a', 'a', 'b', 'c'];
+  const mons = parts.map((part, i) => ({ uid: `x${i + 1}`, id: 1, power: 900 - 10 * i, part }));
+  const g = ugGame({ simulate: async (team) => ({ floors: team.length === 1 ? 9 : 10 + 30 * new Set(team.map((m) => m.part)).size }), mons });
+  const [first] = (await ugTeamsOf(g)).rows[0].teams;
+  assert.equal(first.floors, 100);
+  assert.deepEqual(Array.from(first.mons, (m) => m.part).sort(), ['a', 'b', 'c']);
+});
 test('underground teams: a team starts deeper when only from there it reaches a legendary geode, and from floor 1 when it falls on the floor it would start on', async () => {
   // From floor 1 the strong three get 10 floors deep and any other team 3; started at floor 25 the strong three get to 32
   // while the others fall on floor 25. Only the next expedition's wall roll on floor 30 finds a geode, a legendary one.
@@ -2808,6 +2818,14 @@ test('battles: when no team wins, the team from the box coming closest is still 
   assert.deepEqual(Array.from(res.best.uids), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
   assert.equal(g.run('btApply("zone:145")'), true);
   assert.deepEqual(Array.from(g.state.eventTeams['zone:145']), ['kyurem', 'f1', 'f2', 'f3', 'f4', 'f5']);
+});
+test('battles: a team in place short of a full one stays the best as it is when filled up it wins fewer of the same runs', async () => {
+  // Five in place reach the 140 every run asks; the one Pokémon left in the box drags any team it joins below it
+  const five = [1, 2, 3, 4, 5].map((id) => ({ uid: `a${id}`, id, power: 30 }));
+  const g = battleGame({ need: () => 140, zoneTeam: five.map((m) => m.uid), mons: [...five, { uid: 'drag', id: 6, power: -40 }] });
+  const res = await battleOf(g);
+  assert.deepEqual([res.now.wins, res.best.wins], [60, 60]);
+  assert.deepEqual(Array.from(res.best.uids), five.map((m) => m.uid));
 });
 test('battles: Pokémon out on an expedition count as the box\'s, under the game\'s rules; Apply waits until they are collected', async () => {
   // Every run asks 140 power. The Kyurem out on an expedition with five others gets there; the weaker one in the box does

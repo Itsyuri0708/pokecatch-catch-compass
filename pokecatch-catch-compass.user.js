@@ -2,7 +2,7 @@
 // @name         PokeCatch Tools
 // @name:zh-CN   PokeCatch 工具箱
 // @namespace    seal.pokecatch.catchcompass
-// @version      5.13.1
+// @version      5.14.0
 // @description  Poke'Catch toolbox: what each chapter lets you catch now and has given you so far, a full Pokédex with every source, a hunting queue that travels and replays on its own, the next wild shiny and steering it to a target, the next daycare eggs, the Game Corner slot results and what the pachinko's middle hole gives next, what each Underground expedition brings with each tunnel's best teams and a mining record, your odds in legend, Elite and gym fights with the best team from your PC, and today's raid with its allies, Arceus, the Pokéblock boss, the Candy Factory and the Battle Tower worked out.
 // @description:zh-CN  Poke'Catch 工具箱：本章能抓什么、挂图拿到了什么、完整图鉴和获取途径、自动跑图的捕捉队列、下一只野生异色和卡异色、培育屋接下来的蛋、游戏城老虎机结果和弹珠台中间洞的奖品预测、地下通道每次探险的奖励、每条通道的推荐队伍和挖矿记录、传说/精英/道馆对战的胜率和 PC 里的最佳队伍，以及今日团体战（连同同伴）、阿尔宙斯、宝可方块首领、糖果工厂和对战塔的模拟。
 // @license      MIT
@@ -96,7 +96,7 @@
   if (window.__catchCompass) return;
   window.__catchCompass = true;
   // Egg Stargazing, now the Eggs tab, stands down when it sees either flag
-  const VERSION = '5.13.1';
+  const VERSION = '5.14.0';
   window.__pcTools = VERSION;
   window.__eggQuery = true;
   // After a server tool warning the script stays off for good: no hook, no panel, no moves
@@ -3314,14 +3314,21 @@
     return (hit + 0.5) / (take + 0.5);
   }
   // ---- Teams for each tunnel: the first team, and the second from the Pokémon left ----
-  // Found by the game's own simulate, in the game's sandbox, which saves nothing. In each tunnel the UG_SOLO Pokémon
-  // strongest there by stats and types each go alone; the UG_TOP deepest alone then go in threes the game lets go
-  // together (ugCanGo), the UG_TRY threes deepest alone together first. A number's dice decide close fights at a guard,
-  // so the UG_KEEP deepest threes go again on the next numbers too, UG_NUMS in all, and the deepest on average is the
-  // team. The second team is found the same way among the Pokémon left, so both can leave together. Each team then
-  // starts from the floor you have opened that brings the most on those numbers: legendary geodes, then geodes, then
-  // floors. The order a team goes in hardly matters (its Pokémon fight one at a time), so a team goes deepest alone first.
-  const UG_SOLO = 12, UG_TOP = 8, UG_TRY = 20, UG_KEEP = 4, UG_NUMS = 3;
+  // Found by the game's own simulate, in the game's sandbox, which saves nothing. How deep three go together is no sum
+  // of how deep each goes alone (alone, nearly all fall to the same guard): it turns on how their types meet the
+  // tunnel's foes and on each number's dice, so threes are played, never guessed. The candidates are the UG_CANDS
+  // strongest by stats and the UG_CANDS strongest by stats and types (ugFit) of the Pokémon left. A search starts from
+  // the threes already played that those Pokémon can make and the UG_SEEDS threes of the candidates strongest by either
+  // measure: the UG_KEEP deepest of them on the next number go on the numbers after too, UG_NUMS in all, and the deepest
+  // on average is where it starts. Then, up to UG_ROUNDS times, each place of that three takes each other candidate the
+  // game lets go with the two left (ugCanGo); the UG_KEEP deepest of those on the next number go on the others too, and
+  // the deepest on average takes over when it gets deeper. The second team is found the same way among the Pokémon
+  // left, so both can leave together. Each team then starts from the floor you have opened that brings the most on
+  // those numbers: legendary geodes, then geodes, then floors. A team's Pokémon go strongest first: the order hardly
+  // matters, as they fight one at a time.
+  const UG_CANDS = 10, UG_SEEDS = 12, UG_KEEP = 3, UG_ROUNDS = 3, UG_NUMS = 3;
+  // The simulations a search takes, about, for the progress bar
+  const UG_PICK = UG_SEEDS + 3 * UG_KEEP * (UG_NUMS - 1) + 2 * 3 * UG_CANDS;
   let ugBest = null, ugJob = null;
   // A team's floors in a tunnel from a start floor on a number, each played once a search (the plan meets many the team
   // search played), whatever order its Pokémon go in: the game's simulate gets as deep in any
@@ -3348,30 +3355,48 @@
   // Kyurem or Black Kyurem)
   const ugCanGo = (ps) => ps.every((p, i) => !NS.Game.holdsOne(ps.slice(0, i).map((q) => q.mon.uid), p.mon));
   async function ugTunnel(th, pool, starts, n0, job) {
-    const nums = Array.from({ length: UG_NUMS }, (_, k) => n0 + k), score = (p) => p.power * p.fit[th], alone = new Map();
-    // The UG_SOLO strongest there of the Pokémon a set of uids leaves, each gone alone once a search, deepest alone first
-    const rank = async (taken) => {
-      const list = pool.filter((p) => !taken.has(p.mon.uid)).sort((a, b) => score(b) - score(a)).slice(0, UG_SOLO);
-      for (const p of list) if (!alone.has(p)) alone.set(p, await ugSim([p.mon], th, 1, n0, job));
-      return list.sort((a, b) => alone.get(b) - alone.get(a) || score(b) - score(a));
-    };
-    // Each three's floors on each number, by its uids: a later search meets threes an earlier one played
+    const nums = Array.from({ length: UG_NUMS }, (_, k) => n0 + k), score = (p) => p.power * p.fit[th], power = (p) => p.power;
+    const keyOf = (ps) => ps.map((p) => p.mon.uid).sort().join('|');
+    // Each three's floors on each number, by its uids: a later search starts from the threes an earlier one played
     const played = new Map();
     const play = async (ps, k) => {
-      const key = ps.map((p) => p.mon.uid).sort().join('|');
+      const key = keyOf(ps);
       if (!played.has(key)) played.set(key, { ps, at: [] });
       const x = played.get(key);
       if (x.at[k] == null) x.at[k] = await ugSim(ps.map((p) => p.mon), th, 1, nums[k], job);
       return x;
     };
+    // Of some threes, the UG_KEEP deepest on the next number, played on the others too: the deepest on average, of two
+    // as deep the deeper on the next number
+    const deepest = async (list) => {
+      const first = new Set();
+      for (const ps of list) first.add(await play(ps, 0));
+      const few = [...first].sort((a, b) => b.at[0] - a.at[0]).slice(0, UG_KEEP);
+      for (const x of few) for (let k = 1; k < UG_NUMS; k++) await play(x.ps, k);
+      return few.sort((a, b) => ugMean(b.at) - ugMean(a.at) || b.at[0] - a.at[0])[0] || null;
+    };
     // The three going deepest here among the Pokémon a set of uids leaves
     const pick = async (taken) => {
-      const free = (await rank(taken)).slice(0, UG_TOP), sum = (ps) => ps.reduce((s, p) => s + alone.get(p), 0);
-      const tried = [];
-      for (const ps of ugThrees(free).filter(ugCanGo).sort((a, b) => sum(b) - sum(a)).slice(0, UG_TRY)) tried.push(await play(ps, 0));
-      const few = tried.sort((a, b) => b.at[0] - a.at[0]).slice(0, UG_KEEP);
-      for (const x of few) for (let k = 1; k < UG_NUMS; k++) await play(x.ps, k);
-      return few.sort((a, b) => ugMean(b.at) - ugMean(a.at))[0] || null;
+      const free = pool.filter((p) => !taken.has(p.mon.uid)), top = (f) => [...free].sort((a, b) => f(b) - f(a)).slice(0, UG_CANDS);
+      const cands = [...new Set([...top(power), ...top(score)])], sum = (f) => (ps) => ps.reduce((s, p) => s + f(p), 0);
+      const seeds = [...played.values()].map((x) => x.ps).filter((ps) => ps.every((p) => !taken.has(p.mon.uid))), seen = new Set(seeds.map(keyOf));
+      const all = ugThrees(cands).filter(ugCanGo), byScore = [...all].sort((a, b) => sum(score)(b) - sum(score)(a)), byPower = [...all].sort((a, b) => sum(power)(b) - sum(power)(a));
+      for (let i = 0, fresh = 0; fresh < UG_SEEDS && i < all.length; i++) {
+        for (const ps of [byScore[i], byPower[i]]) if (fresh < UG_SEEDS && !seen.has(keyOf(ps))) { seen.add(keyOf(ps)); seeds.push(ps); fresh++; }
+      }
+      let cur = await deepest(seeds);
+      for (let r = 0; cur && r < UG_ROUNDS; r++) {
+        const next = [];
+        for (let i = 0; i < 3; i++) for (const p of cands) {
+          if (cur.ps.includes(p)) continue;
+          const ps = cur.ps.map((q, j) => (j === i ? p : q));
+          if (ugCanGo(ps)) next.push(ps);
+        }
+        const won = await deepest(next);
+        if (!won || ugMean(won.at) <= ugMean(cur.at)) break;
+        cur = won;
+      }
+      return cur && { ps: [...cur.ps].sort((a, b) => b.power - a.power), at: cur.at };
     };
     // A three found, from the start floor you have opened bringing the most on those numbers
     const team = async (x) => {
@@ -3396,10 +3421,10 @@
     const pool = ugPool(st), themes = st.C.THEMES.map((x) => x.key), starts = ugStarts(st);
     const out = { n0: st.n, day: st.day, pool: pool.length, rows: [], plan: null };
     if (pool.length < 3) return out;
-    // The simulations the tunnels and the order take at most, for the progress bar (the order's second round adds its own)
-    const k = Math.min(UG_TOP, pool.length), one = Math.min(UG_TRY, k * (k - 1) * (k - 2) / 6) + UG_KEEP * (UG_NUMS - 1) + (starts.length - 1) * UG_NUMS;
-    const per = Math.min(UG_SOLO, pool.length) + 2 * one, hold = Math.min(st.left, UG_HOLD), known = ugBays(st).filter((b) => b.next).length;
-    job.total = themes.length * per + known * ((2 * hold + 1) * starts.length + UG_TRY + UG_KEEP * (UG_NUMS - 1));
+    // The simulations the tunnels and the order take, about, for the progress bar (the order's second round adds its own)
+    const one = UG_PICK + (starts.length - 1) * UG_NUMS;
+    const per = 2 * one, hold = Math.min(st.left, UG_HOLD), known = ugBays(st).filter((b) => b.next).length;
+    job.total = themes.length * per + known * ((2 * hold + 1) * starts.length + UG_PICK);
     const searches = new Map();
     for (const [i, th] of themes.entries()) {
       const { teams, pick } = await ugTunnel(th, pool, starts, st.n, job);
@@ -3995,8 +4020,8 @@
     };
     let opt = [];
     try { opt = A.counterTeam(pool.map((p) => ({ uid: p.mon.uid, value: p.value, dot: p.dot, para: p.para, legend: p.legend })), size, f.kind === 'elite' ? NS.CONFIG.ELITE.LEGENDS : Infinity) || []; } catch {}
-    // A team in place short of a full one goes filled up with the strongest that fit, never as it is: a Pokémon more
-    // never fights worse, and a few runs' luck must not keep a team half full
+    // A team in place short of a full one is searched from filled up with the strongest that fit; as it is, it is only
+    // weighed at the end
     const full = fill(now), starts = [];
     for (const t of [...(full.length > now.length ? [] : [now]), full, fill(opt), fill([]), fill(now, true)]) if (t.length && !starts.some((s) => s.join() === t.join())) starts.push(t);
     let n = f.kind === 'candy' ? BT_CANDY_SCREEN : BT_SCREEN, best = null;
@@ -4030,12 +4055,14 @@
     // The team in place keeps the team held, as the game shows it, which its rules may cut down
     const cur = now.length ? { ...(await final(now)), held } : null;
     let top = await final(best.team);
-    // The best must win more of these runs than the team in place. When neither wins any, the one coming closer is
-    // offered all the same, so a fight not won yet is fought at full strength, not with a team half full. The Candy
-    // Factory's must reach further on average. A team in place short of a full one is weighed filled up, so what is
-    // offered is full: the best, or else the team in place with the strongest that fit added.
-    const bar = cur && full.length > now.length ? await final(full) : cur;
-    if (bar && !(f.kind === 'candy' ? top.floor > bar.floor : top.wins > bar.wins || (!top.wins && !bar.wins && top.prog > bar.prog))) top = bar;
+    // The best must win more of these runs than the team in place; when neither wins any, come closer; for the Candy
+    // Factory, reach further on average. A team in place short of a full one is weighed filled up with the strongest
+    // that fit as well, which stands for it unless the team as it is does better on these runs (one Pokémon more changes
+    // how the game's engine plays a fight, and can lose it): so what is offered never does worse than the team in place.
+    const beats = (a, b) => (f.kind === 'candy' ? a.floor > b.floor : a.wins > b.wins || (!a.wins && !b.wins && a.prog > b.prog));
+    let bar = cur;
+    if (cur && full.length > now.length) { const filled = await final(full); if (!beats(cur, filled)) bar = filled; }
+    if (bar && !beats(top, bar)) top = bar;
     return { now: cur, best: top, pool: pool.length, at: Date.now(), when };
   }
   // The Pokéblock boss: the game settles its attack from the day and the team in order (BlocBoss.plan, which its attack
